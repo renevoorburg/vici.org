@@ -116,6 +116,39 @@ class Session
         return $_SESSION['lang'];
     }
 
+    /**
+     * Ordered fallback chain for language-dependent content: the active
+     * language first, then the browser's Accept-Language preferences in
+     * quality order, then any remaining available language. Use this when
+     * content may not exist in the active language.
+     */
+    public function getLanguageChain(): array
+    {
+        $chain = [$this->getLanguage()];
+
+        $header = $_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '';
+        $values = [];
+        foreach (explode(',', $header) as $item) {
+            $parts = explode(';q=', $item);
+            $values[strtolower(trim($parts[0]))] = isset($parts[1]) ? (float)$parts[1] : 1.0;
+        }
+        arsort($values);
+        foreach ($values as $value => $quality) {
+            // reduce region variants (nl-NL) to the base language
+            $base = substr($value, 0, 2);
+            if (in_array($base, $this->availableLanguages) && !in_array($base, $chain)) {
+                $chain[] = $base;
+            }
+        }
+
+        foreach ($this->availableLanguages as $lang) {
+            if (!in_array($lang, $chain)) {
+                $chain[] = $lang;
+            }
+        }
+        return $chain;
+    }
+
     public function setLanguage(string $language) : void
     {
         $_SESSION['lang'] = $language;

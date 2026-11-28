@@ -52,7 +52,7 @@ class ItemPage extends PageRenderer
         $nearbySites = $siteRepo->findNearbySites($site->representativeLocation->latitude, $site->representativeLocation->longitude);
         $relevantMuseums = $siteRepo->findRelevantMuseums($site->representativeLocation->latitude, $site->representativeLocation->longitude);
 
-        $preferredLocaleLanguage = $site->locales->preferredLocaleLanguage($session->getLanguage());
+        $preferredLocaleLanguage = $site->locales->preferredLocaleLanguage($session->getLanguageChain());
 
         $this->assign('mainSite', $site);
         if ($isAdmin) {
@@ -65,7 +65,7 @@ class ItemPage extends PageRenderer
         $this->assign('relevantMuseums', $relevantMuseums);
 
         $tagRepo = new \Vici\Model\Site\Tag\TagRepository($db);
-        $this->assign('site_tags', $tagRepo->getForSite($site->id, $session->getLanguage()));
+        $this->assign('site_tags', $tagRepo->getForSite($site->id, $session->getLanguageChain()));
         $this->assign('site_type', $site->type);
         $this->assign('classification_description', $this->session->translator->get("markerdef." . $site->type->id));  
         $this->assign('classification_title', $this->session->translator->get($site->type->title));

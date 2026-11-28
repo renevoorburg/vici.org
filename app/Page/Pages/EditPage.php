@@ -334,7 +334,7 @@ class EditPage extends PageRenderer
         $this->assign('ext_ids', $extIds);
 
         $tagRepo = new TagRepository($db);
-        $this->assign('site_tags', !$isNew ? $tagRepo->getForSite($site->id, $lang) : []);
+        $this->assign('site_tags', !$isNew ? $tagRepo->getForSite($site->id, $this->session->getLanguageChain()) : []);
         $this->assign('f_tags', $posted ? ($_POST['frm_tags'] ?? '') : '');
 
         // second step: description inputs for tags just created

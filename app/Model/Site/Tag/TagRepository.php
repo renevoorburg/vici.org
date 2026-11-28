@@ -92,29 +92,43 @@ class TagRepository
 
     /**
      * Tags linked to a site, for the pills on the detail page. The label is
-     * resolved in $preferredLang when available, otherwise any language.
-     * has_text signals whether a theme page exists in the label's language.
+     * resolved along $langChain (active language, then browser preferences,
+     * then any language — see Session::getLanguageChain). has_text signals
+     * whether a theme page exists in the label's language.
      */
-    public function getForSite(int $pntId, string $preferredLang): array
+    public function getForSite(int $pntId, array $langChain): array
     {
+        if ($langChain === []) {
+            return [];
+        }
+        // FIELD() orders the labels per tag along the preference chain;
+        // grouping per tag then picks the most preferred one
+        $order = implode(',', array_map(
+            fn($l) => "'" . str_replace("'", '', $l) . "'",
+            $langChain
+        ));
         $stmt = $this->db->prepare(
-            "SELECT l.ptl_tag,
-                    COALESCE(pref.tl_label, anyl.tl_label) AS label,
-                    COALESCE(pref.tl_slug, anyl.tl_slug)   AS slug,
-                    COALESCE(pref.tl_lang, anyl.tl_lang)   AS label_lang,
-                    (COALESCE(pref.tl_text, anyl.tl_text) IS NOT NULL
-                     AND COALESCE(pref.tl_text, anyl.tl_text) <> '') AS has_text
+            "SELECT l.ptl_tag, tl.tl_label AS label, tl.tl_slug AS slug,
+                    tl.tl_lang AS label_lang,
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '') AS has_text
              FROM pnt_tag_lnk l
-             LEFT JOIN tag_labels pref
-               ON pref.tl_tag = l.ptl_tag AND pref.tl_lang = :lang
-             LEFT JOIN tag_labels anyl
-               ON anyl.tl_tag = l.ptl_tag AND anyl.tl_lang = (
-                    SELECT MIN(tl_lang) FROM tag_labels WHERE tl_tag = l.ptl_tag)
+             JOIN tag_labels tl ON tl.tl_tag = l.ptl_tag
              WHERE l.ptl_pnt = :pnt
-             ORDER BY label"
+             ORDER BY l.ptl_tag, FIELD(tl.tl_lang, $order)"
         );
-        $stmt->execute(['lang' => $preferredLang, 'pnt' => $pntId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt->execute(['pnt' => $pntId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $seen = [];
+        $result = [];
+        foreach ($rows as $row) {
+            if (isset($seen[$row['ptl_tag']])) {
+                continue;
+            }
+            $seen[$row['ptl_tag']] = true;
+            $result[] = $row;
+        }
+        usort($result, fn($a, $b) => strcasecmp($a['label'], $b['label']));
+        return $result;
     }
 
     /**
