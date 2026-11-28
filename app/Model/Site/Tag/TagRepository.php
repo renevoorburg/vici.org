@@ -183,8 +183,8 @@ class TagRepository
         $stmt = $this->db->query(
             "SELECT t.tag_id, t.tag_predicate, t.tag_object,
                     COUNT(DISTINCT l.ptl_pnt) AS use_count,
-                    GROUP_CONCAT(CONCAT(tl.tl_label, ' (', tl.tl_lang, ')') ORDER BY tl.tl_lang SEPARATOR ', ') AS labels,
-                    GROUP_CONCAT(IF(tl.tl_descr IS NOT NULL AND tl.tl_descr <> '',
+                    GROUP_CONCAT(DISTINCT CONCAT(tl.tl_label, ' (', tl.tl_lang, ')') ORDER BY tl.tl_lang SEPARATOR ', ') AS labels,
+                    GROUP_CONCAT(DISTINCT IF(tl.tl_descr IS NOT NULL AND tl.tl_descr <> '',
                         CONCAT(tl.tl_descr, ' (', tl.tl_lang, ')'), NULL)
                         ORDER BY tl.tl_lang SEPARATOR ', ') AS descriptions
              FROM tags t
