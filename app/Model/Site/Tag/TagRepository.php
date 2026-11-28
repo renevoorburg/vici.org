@@ -20,6 +20,18 @@ class TagRepository
     }
 
     /**
+     * Normalize a slug: collapse whitespace runs into single underscores
+     * and strip characters that cannot appear unencoded in a URL path.
+     * Case is preserved (cf. legacy slugs like Vasio_Vocontiorum).
+     */
+    public static function normalizeSlug(string $slug): string
+    {
+        $slug = preg_replace('/\s+/u', '_', trim($slug));
+        $slug = preg_replace('/[^\p{L}\p{N}_-]/u', '', $slug);
+        return mb_substr($slug, 0, 63);
+    }
+
+    /**
      * Autocomplete: labels starting with $prefix in $lang, most-used first.
      */
     public function suggest(string $prefix, string $lang, int $limit = 10): array
@@ -71,7 +83,7 @@ class TagRepository
              VALUES (:tag, :lang, :label, :slug, :descr, NOW())"
         )->execute([
             'tag' => $tagId, 'lang' => $lang, 'label' => $label,
-            'slug' => $label, 'descr' => ($descr !== '' ? $descr : null),
+            'slug' => self::normalizeSlug($label), 'descr' => ($descr !== '' ? $descr : null),
         ]);
         return $tagId;
     }
@@ -280,7 +292,8 @@ class TagRepository
                tl_descr = VALUES(tl_descr), tl_text = VALUES(tl_text),
                tl_modified = NOW()"
         )->execute([
-            'tag' => $tagId, 'lang' => $lang, 'label' => $label, 'slug' => $slug,
+            'tag' => $tagId, 'lang' => $lang, 'label' => $label,
+            'slug' => self::normalizeSlug($slug),
             'descr' => ($descr !== null && $descr !== '' ? $descr : null),
             'text' => ($text !== null && trim($text) !== '' ? $text : null),
         ]);
