@@ -8,6 +8,7 @@ use Vici\Model\Site\SiteRepository;
 use Vici\Model\Site\SiteTypeRepository;
 use Vici\Model\Site\Edit\SiteFormData;
 use Vici\Model\Site\Image\ImageUploader;
+use Vici\Model\Site\Tag\TagRepository;
 use Vici\Model\Site\Line\KmlImporter;
 use Vici\Model\License\LicenseRepository;
 use Vici\Identifiers\ExternalIdentifiers;
@@ -96,9 +97,48 @@ class EditPage extends PageRenderer
 
         $userId = $this->session->getUser()->getId();
         $newId = $siteRepo->save($data, $userId, $this->session->getLanguage());
+        $this->processTags($newId, $userId);
 
         header('Location: /vici/' . $newId);
         exit;
+    }
+
+    /**
+     * Link/unlink tags posted with the site form. Labels are interpreted in
+     * the active language; a non-existing tag is created on the fly, and
+     * frm_tag_descr is stored only for the first newly created tag.
+     */
+    private function processTags(int $siteId, int $userId): void
+    {
+        $tagRepo = new TagRepository($this->session->getDBConnector());
+        $lang = $this->session->getLanguage();
+        $changed = false;
+
+        foreach ((array)($_POST['remove_tags'] ?? []) as $tagId) {
+            $tagRepo->unlink((int)$tagId, $siteId);
+            $changed = true;
+        }
+
+        $descr = trim((string)($_POST['frm_tag_descr'] ?? ''));
+        $created = 0;
+        foreach (explode(',', (string)($_POST['frm_tags'] ?? '')) as $label) {
+            $label = mb_substr(trim($label), 0, 63);
+            if (mb_strlen($label) < 2) {
+                continue;
+            }
+            $isNew = !$tagRepo->labelExists($label, $lang);
+            $tagId = $tagRepo->findOrCreate($label, $lang, ($isNew && $created === 0) ? $descr : null);
+            if ($isNew) {
+                $created++;
+            }
+            $tagRepo->link($tagId, $siteId, $userId);
+            $changed = true;
+        }
+
+        if ($changed) {
+            $siteRepo = new SiteRepository($this->session->getDBConnector());
+            $siteRepo->touchEditStamp($siteId, $userId);
+        }
     }
 
     private function handleImagePost($site, $db): void
@@ -268,6 +308,11 @@ class EditPage extends PageRenderer
         $this->assign('f_start', $posted ? ($_POST['start_yr'] ?? '') : (!$isNew ? ($site->period->startQualifier ?: $site->period->startYear) : ''));
         $this->assign('f_end', $posted ? ($_POST['end_yr'] ?? '') : (!$isNew ? $this->endYearDisplay($site) : ''));
         $this->assign('ext_ids', $extIds);
+
+        $tagRepo = new TagRepository($db);
+        $this->assign('site_tags', !$isNew ? $tagRepo->getForSite($site->id, $lang) : []);
+        $this->assign('f_tags', $posted ? ($_POST['frm_tags'] ?? '') : '');
+        $this->assign('f_tag_descr', $posted ? ($_POST['frm_tag_descr'] ?? '') : '');
 
         $this->assign('form_errors', array_map(
             fn($e) => $this->session->translator->get($e),

@@ -381,4 +381,11 @@ return [
     'Expires in' => 'Läuft ab in',
     'Triggered by' => 'Ausgelöst durch',
     'None' => 'Keine',
+
+    // tags:
+    'Tags' => 'Tags',
+    'Identifiers & tags' => 'Identifikatoren & Tags',
+    'comma-separated tags' => 'kommagetrennte Tags',
+    'unlink' => 'entknüpfen',
+    'Short description (only stored when the tag is newly created)' => 'Kurzbeschreibung (nur gespeichert, wenn der Tag neu ist)',
 ];

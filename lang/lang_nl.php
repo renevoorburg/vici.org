@@ -388,4 +388,11 @@ return [
     'Expires in' => 'Verloopt over',
     'Triggered by' => 'Getriggerd door',
     'None' => 'Geen',
+
+    // tags:
+    'Tags' => 'Tags',
+    'Identifiers & tags' => 'Identifiers & tags',
+    'comma-separated tags' => 'komma-gescheiden tags',
+    'unlink' => 'ontkoppelen',
+    'Short description (only stored when the tag is newly created)' => 'Korte beschrijving (alleen opgeslagen als de tag nieuw is)',
 ];

@@ -181,3 +181,55 @@ function initExtIdChecker() {
         }
     });
 }
+
+// Autocomplete for the tags input: suggestions after 2+ characters for the
+// last comma-separated segment, most-used first. Clicking a suggestion
+// replaces the segment being typed.
+function initTagSuggest() {
+    var input = document.getElementById('frm_tags');
+    var box = document.getElementById('tag_suggestions');
+    if (!input || !box) return;
+    var timer = null;
+
+    function lastSegment() {
+        var parts = input.value.split(',');
+        return parts[parts.length - 1].trim();
+    }
+
+    function replaceLastSegment(label) {
+        var parts = input.value.split(',');
+        parts[parts.length - 1] = ' ' + label;
+        input.value = parts.join(',').replace(/^,\s*/, '').trim() + ' ';
+        box.innerHTML = '';
+        input.focus();
+    }
+
+    function suggest() {
+        var q = lastSegment();
+        if (q.length < 2) {
+            box.innerHTML = '';
+            return;
+        }
+        fetch('/api/tags?q=' + encodeURIComponent(q), {
+            headers: { 'Accept': 'application/json' }
+        }).then(function (r) { return r.json(); }).then(function (items) {
+            if (lastSegment() !== q) return;
+            box.innerHTML = '';
+            items.forEach(function (item) {
+                var row = document.createElement('div');
+                row.className = 'tag-suggestion';
+                row.textContent = item.tl_label + ' (' + item.use_count + '×)';
+                row.addEventListener('click', function () { replaceLastSegment(item.tl_label); });
+                box.appendChild(row);
+            });
+        }).catch(function () {});
+    }
+
+    input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(suggest, 300);
+    });
+    input.addEventListener('blur', function () {
+        setTimeout(function () { box.innerHTML = ''; }, 200);
+    });
+}

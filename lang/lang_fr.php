@@ -381,4 +381,11 @@ return [
     'Expires in' => 'Expire dans',
     'Triggered by' => 'Déclenché par',
     'None' => 'Aucun',
+
+    // tags:
+    'Tags' => 'Étiquettes',
+    'Identifiers & tags' => 'Identifiants & étiquettes',
+    'comma-separated tags' => 'étiquettes séparées par des virgules',
+    'unlink' => 'dissocier',
+    'Short description (only stored when the tag is newly created)' => 'Courte description (enregistrée seulement si l’étiquette est nouvelle)',
 ];

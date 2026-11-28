@@ -63,6 +63,9 @@ class ItemPage extends PageRenderer
         $this->assign('preferredLocaleLanguage', $preferredLocaleLanguage);
         $this->assign('nearbySites', $nearbySites);
         $this->assign('relevantMuseums', $relevantMuseums);
+
+        $tagRepo = new \Vici\Model\Site\Tag\TagRepository($db);
+        $this->assign('site_tags', $tagRepo->getForSite($site->id, $session->getLanguage()));
         $this->assign('site_type', $site->type);
         $this->assign('classification_description', $this->session->translator->get("markerdef." . $site->type->id));  
         $this->assign('classification_title', $this->session->translator->get($site->type->title));
@@ -159,6 +162,17 @@ class ItemPage extends PageRenderer
         }
         if ($sameAs !== []) {
             $jsonLd['sameAs'] = $sameAs;
+        }
+        // tags without predicate/object as schema:keywords (TAGS.md);
+        // tags with predicate/object are exported in the RDF serialization
+        $keywords = [];
+        foreach ($tagRepo->getForRdf($site->id) as $tr) {
+            if (empty($tr['tag_predicate']) && !empty($tr['tl_label'])) {
+                $keywords[] = $tr['tl_label'];
+            }
+        }
+        if ($keywords !== []) {
+            $jsonLd['keywords'] = implode(', ', array_unique($keywords));
         }
 
         $this->assign('title', $docTitle);

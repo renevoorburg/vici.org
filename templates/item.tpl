@@ -80,11 +80,14 @@
                             </ul>
                         </div>
                         <div class="meta-identifiers">
-                            <h3>{$identifier_metadata|default:"Identifiers"}</h3>
+                            <h3>{$identifier_metadata|default:"Identifiers & tags"}</h3>
                             <ul class="identifier-list">
                             <li><a href="https://vici.org/vici/{$mainSite->id|escape}" class="hover">vici:{$mainSite->id|escape}</a></li>
                             {foreach $mainSite->identifiers as $identifier}
                             <li><a href="{$identifier->uri|escape}" class="hover">{$identifier->getQname()|escape}</a></li>
+                            {/foreach}
+                            {foreach $site_tags as $tag}
+                            <li class="pill-tag"><a class="tag-pill" href="{if $tag.has_text}/tag/{$tag.slug|escape:'url'}{else}/search?q={$tag.label|escape:'url'}{/if}">{$tag.label|escape}</a></li>
                             {/foreach}
                             </ul>
                         </div>

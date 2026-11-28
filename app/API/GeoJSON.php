@@ -66,6 +66,11 @@ class GeoJSON extends APICall
             $focusLineRestrictSQL =  'AND line_pnt_id='.(int)$_GET['focus'];
         }
 
+        // theme pages (TAGS.md) show only points carrying a given tag:
+        $tagId = isset($_GET['tag']) ? (int)$_GET['tag'] : 0;
+        $tagPointRestrictSQL = $tagId > 0 ? " AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = $tagId) " : '';
+        $tagLineRestrictSQL  = $tagId > 0 ? " AND line_pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = $tagId) " : '';
+
         $showZoomedArea = !isset($_GET['focus']) && isset($_GET['zoom']) && isset($_GET['bounds']);
 
         // First we deal with the lines:
@@ -85,6 +90,7 @@ class GeoJSON extends APICall
                     . $perspectiveLineJoinSQL
                     . "WHERE pnt_hide=0 AND line_hide=0 AND $zoom >= pldata_fromzoom AND $zoom < pldata_tozoom "
                     . $perspectiveRestrictSQL
+                    . $tagLineRestrictSQL
                     . "AND (($minLat < line_ne_lat) AND ($maxLat > line_sw_lat) AND ($minLng < line_ne_lng) AND ($maxLng > line_sw_lng)) ";            
         } else {
             // line query everything:
@@ -93,7 +99,8 @@ class GeoJSON extends APICall
                     . "LEFT JOIN plines ON line_pnt_id=pnt_id "
                     . "LEFT JOIN pline_data ON line_id=pldata_pline_id "
                     . "WHERE pnt_hide=0 AND line_hide=0 AND pldata_tozoom=99 "
-                    . $focusLineRestrictSQL;
+                    . $focusLineRestrictSQL
+                    . $tagLineRestrictSQL;
         }
 
         $stmt = $this->db->prepare($sql);
@@ -146,6 +153,7 @@ class GeoJSON extends APICall
                     . "AND pnt_lat > $minLat AND pnt_lat < $maxLat AND pnt_lng > $minLng AND pnt_lng < $maxLng "
                     .$zoomRestrictSQL
                     .$perspectiveRestrictSQL
+                    .$tagPointRestrictSQL
                     .$additionalPointsSQL ;
         } else {
             $sql  = "SELECT pnt_id, pnt_name, pnt_kind, pnt_lat, pnt_lng, pnt_visible, pnt_dflt_short, pnt_promote, pkind_low, pkind_high, pkind_zindex, psum_pnt_name, psum_short, img_path, pmeta_loc_accuracy, "
@@ -158,7 +166,8 @@ class GeoJSON extends APICall
                     . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
                     . "LEFT JOIN psummaries ON pnt_id=psum_pnt_id AND psum_lang='".$lng."' "
                     . "WHERE pnt_hide=0 "
-                    . $focusPointRestrictSQL;
+                    . $focusPointRestrictSQL
+                    . $tagPointRestrictSQL;
         }
 
         $stmt = $this->db->prepare($sql);

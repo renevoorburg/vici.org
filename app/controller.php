@@ -31,6 +31,10 @@ switch ($session->getRequestedAction()) {
         $accessControl->setIsSitemapRequest(true);
         $action = fn() => (new Pages\SitemapPage($session))->display();
         break;
+    case 'sitemap-tags.xml':
+        $accessControl->setIsSitemapRequest(true);
+        $action = fn() => (new Pages\SitemapTagsPage($session))->display();
+        break;
     case 'favicon.ico':
         $action = function () {
             $path = __DIR__ . '/assets/favicon.ico';
@@ -83,6 +87,15 @@ switch ($session->getRequestedAction()) {
                     $action = fn() => null;
                 }
                 break;
+            case 'tags':
+                $accessControl->setRequiresAuthenticatedUser(true);
+                if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+                    $action = fn() => (new ApiPage\TagApiController($session))->suggest();
+                } else {
+                    http_response_code(405);
+                    $action = fn() => null;
+                }
+                break;
             default:
                 http_response_code(404);
                 $action = fn() => null;
@@ -92,6 +105,11 @@ switch ($session->getRequestedAction()) {
     case 'image':
         $accessControl->setIsRateLimitedAnonymously(true);
         $action = fn() => (new Pages\ImagePage($session))->display();
+        break;
+    case 'tag':
+        $accessControl->setIsRateLimitedAnonymously(true);
+        $accessControl->setIsContentPage(true);
+        $action = fn() => (new Pages\TagThemePage($session))->display();
         break;
     case 'search':
         $accessControl->setIsRateLimitedAnonymously(true);
@@ -178,6 +196,10 @@ switch ($session->getRequestedAction()) {
     case 'accesscontrol':
         $accessControl->setRequiresAuthenticatedUser(true);
         $action = fn() => (new Pages\AccessControlPage($session))->display();
+        break;
+    case 'tags':
+        $accessControl->setRequiresAuthenticatedUser(true);
+        $action = fn() => (new Pages\TagsAdminPage($session))->display();
         break;
     case 'add':
         $accessControl->setRequiresAuthenticatedUser(true);

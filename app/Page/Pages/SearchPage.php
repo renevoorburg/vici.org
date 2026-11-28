@@ -23,7 +23,7 @@ class SearchPage extends PageRenderer
         if (mb_strlen($q) < 2) {
             $sites = [];
         } else {
-            $sites = $siteRepo->search($q);
+            $sites = $siteRepo->search($q, $this->session->getLanguage());
         }
         $this->assign('sites', $sites);
         $this->assign('query', $q);

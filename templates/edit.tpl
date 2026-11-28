@@ -143,6 +143,21 @@
                     </span>
                 {/foreach}
             </div>
+
+            <div class="vici-full-row" id="tagbox">
+                <label class="vici-label vici-label--section" for="frm_tags">{$edit_label_tags|default:"Tags"}</label>
+                {if $site_tags}
+                <div class="tag-current">
+                    {foreach from=$site_tags item=tag}
+                    <label class="tag-pill tag-pill--edit"><input type="checkbox" name="remove_tags[]" value="{$tag.ptl_tag|escape}"> {$tag.label|escape} <span class="vici-hint">({$edit_tag_unlink|default:"unlink"})</span></label>
+                    {/foreach}
+                </div>
+                {/if}
+                <input class="vici-input" type="text" id="frm_tags" name="frm_tags" value="{$f_tags|escape}" autocomplete="off" placeholder="{$edit_tags_placeholder|default:"comma-separated tags"|escape:'html'}">
+                <div id="tag_suggestions" aria-live="polite"></div>
+                <label class="vici-label" for="frm_tag_descr">{$edit_tag_descr_label|default:"Short description (only stored when the tag is newly created)"}</label>
+                <input class="vici-input" type="text" id="frm_tag_descr" name="frm_tag_descr" value="{$f_tag_descr|escape}">
+            </div>
         </div>
 
         <div>
@@ -255,6 +270,7 @@ document.getElementById('frm_ownership')?.addEventListener('change', function ()
 <script>
 editPage();
 initExtIdChecker();
+initTagSuggest();
 (function () {
     var coordsField = document.getElementById('coords_frm');
     var lng = 12.5, lat = 41.9, zoom = 5;

@@ -1,0 +1,44 @@
+-- Tags and theme pages; see TAGS.md.
+-- Labels are unique per language case-insensitively (utf8mb4_general_ci).
+-- tl_slug is the effective URL slug; it defaults to the label and can be
+-- overridden by an admin. tl_text holds the theme page HTML; a theme page
+-- exists for a language only while tl_text is non-empty.
+
+CREATE TABLE IF NOT EXISTS tags (
+    tag_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    tag_predicate VARCHAR(255) NULL DEFAULT NULL,  -- chosen from tag_predicates
+    tag_object VARCHAR(255) NULL DEFAULT NULL      -- validated as URI by the admin UI
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS tag_predicates (
+    tp_predicate VARCHAR(255) PRIMARY KEY,
+    tp_note VARCHAR(255) NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT IGNORE INTO tag_predicates (tp_predicate, tp_note) VALUES
+    ('https://schema.org/about', 'generic subject'),
+    ('https://schema.org/additionalType', 'extra type/classification'),
+    ('http://purl.org/dc/terms/subject', 'Dublin Core subject');
+
+CREATE TABLE IF NOT EXISTS tag_labels (
+    tl_tag INT UNSIGNED NOT NULL,
+    tl_lang VARCHAR(2) NOT NULL,
+    tl_label VARCHAR(63) NOT NULL,
+    tl_slug VARCHAR(63) NOT NULL,               -- effective URL slug; default = label
+    tl_descr VARCHAR(255) NULL DEFAULT NULL,    -- optional short description
+    tl_text MEDIUMTEXT NULL DEFAULT NULL,       -- theme page HTML for this language
+    tl_modified DATETIME NULL DEFAULT NULL,
+    PRIMARY KEY (tl_tag, tl_lang),
+    UNIQUE KEY uq_tag_label_lang (tl_lang, tl_label),
+    UNIQUE KEY uq_tag_slug_lang (tl_lang, tl_slug),
+    FULLTEXT KEY ft_tag_label (tl_label)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS pnt_tag_lnk (
+    ptl_tag INT UNSIGNED NOT NULL,
+    ptl_pnt INT UNSIGNED NOT NULL,
+    ptl_user INT UNSIGNED NOT NULL,
+    ptl_added DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (ptl_pnt, ptl_tag),
+    KEY idx_ptl_tag (ptl_tag)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

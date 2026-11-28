@@ -222,6 +222,7 @@ function ViciWidget(element, options) {
                 return "";
             }
         })(),
+        tagParam : (options.tagFilter) ? '&tag=' + parseInt(options.tagFilter) : '',
         requireParam : (options.focus) ? '&require=' + options.focus : ''
     };
     mapState.langReq = (mapState.lang === (navigator.language.substring(0, 2) || navigator.userLanguage).substring(0, 2)) ? '' : '&lang='+mapState.lang;
@@ -765,7 +766,7 @@ function ViciWidget(element, options) {
         }
         geojsonAbort = new AbortController();
 
-        fetch(baseUrl + "/geojson.php?bounds=" + snappedView.bounds + "&zoom=" + snappedView.zoom + mapState.modelParam + mapState.perspectiveParam + mapState.langReq + mapState.requireParam, {
+        fetch(baseUrl + "/geojson.php?bounds=" + snappedView.bounds + "&zoom=" + snappedView.zoom + mapState.modelParam + mapState.perspectiveParam + mapState.langReq + mapState.requireParam + mapState.tagParam, {
             headers: {
                 'X-Vici-Token': options.viciToken
             },

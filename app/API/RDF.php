@@ -159,6 +159,26 @@ class RDF extends APICall
             echo '  skos:exactMatch <', $this->sanitizeUri($identifier->uri), '> ;', "\n";
         }
 
+        // tags (TAGS.md): predicate+object when the admin set them,
+        // otherwise the labels as schema:keywords per language
+        $tagRows = (new \Vici\Model\Site\Tag\TagRepository($this->db))->getForRdf($id);
+        $emittedPairs = [];
+        $keywords = [];
+        foreach ($tagRows as $tr) {
+            if (!empty($tr['tag_predicate']) && !empty($tr['tag_object'])) {
+                $pair = $tr['tag_predicate'] . ' ' . $tr['tag_object'];
+                if (!isset($emittedPairs[$pair])) {
+                    $emittedPairs[$pair] = true;
+                    echo '  <', $this->sanitizeUri($tr['tag_predicate']), '> <', $this->sanitizeUri($tr['tag_object']), '> ;', "\n";
+                }
+            } elseif (!empty($tr['tl_label'])) {
+                $keywords[$tr['tl_lang']][] = $tr['tl_label'];
+            }
+        }
+        foreach ($keywords as $lang => $labels) {
+            echo '  sdo:keywords ', $this->ttlLiteral(implode(', ', array_unique($labels)), $lang ?: null), " ;\n";
+        }
+
         if ($site->period->startYear) {
             if ($site->period->endYear > date("Y")) {
                 echo '  sdo:startDate ', $this->ttlLiteral($site->period->startQualifier ?: (string)$site->period->startYear), " ;\n";
