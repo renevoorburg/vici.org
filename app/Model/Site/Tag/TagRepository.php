@@ -183,7 +183,10 @@ class TagRepository
         $stmt = $this->db->query(
             "SELECT t.tag_id, t.tag_predicate, t.tag_object,
                     COUNT(DISTINCT l.ptl_pnt) AS use_count,
-                    GROUP_CONCAT(CONCAT(tl.tl_label, ' (', tl.tl_lang, ')') ORDER BY tl.tl_lang SEPARATOR ', ') AS labels
+                    GROUP_CONCAT(CONCAT(tl.tl_label, ' (', tl.tl_lang, ')') ORDER BY tl.tl_lang SEPARATOR ', ') AS labels,
+                    GROUP_CONCAT(IF(tl.tl_descr IS NOT NULL AND tl.tl_descr <> '',
+                        CONCAT(tl.tl_descr, ' (', tl.tl_lang, ')'), NULL)
+                        ORDER BY tl.tl_lang SEPARATOR ', ') AS descriptions
              FROM tags t
              LEFT JOIN pnt_tag_lnk l ON l.ptl_tag = t.tag_id
              LEFT JOIN tag_labels tl ON tl.tl_tag = t.tag_id
@@ -191,6 +194,40 @@ class TagRepository
              ORDER BY use_count DESC, t.tag_id"
         );
         return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+    }
+
+    /**
+     * Labels in one language for a set of tag ids — used by the second
+     * step of the edit flow, which offers a description per new tag.
+     */
+    public function getLabelsInLang(array $tagIds, string $lang): array
+    {
+        $tagIds = array_values(array_filter(array_map('intval', $tagIds)));
+        if ($tagIds === []) {
+            return [];
+        }
+        $in = implode(',', $tagIds);
+        $stmt = $this->db->prepare(
+            "SELECT tl_tag, tl_label FROM tag_labels WHERE tl_tag IN ($in) AND tl_lang = :lang ORDER BY tl_label"
+        );
+        $stmt->execute(['lang' => $lang]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Store a description only when none exists yet, so the edit flow's
+     * second step never overwrites a description written by someone else.
+     */
+    public function setDescriptionIfEmpty(int $tagId, string $lang, string $descr): void
+    {
+        $descr = trim($descr);
+        if ($descr === '') {
+            return;
+        }
+        $this->db->prepare(
+            "UPDATE tag_labels SET tl_descr = :descr, tl_modified = NOW()
+             WHERE tl_tag = :tag AND tl_lang = :lang AND (tl_descr IS NULL OR tl_descr = '')"
+        )->execute(['descr' => $descr, 'tag' => $tagId, 'lang' => $lang]);
     }
 
     public function getTag(int $tagId): ?array

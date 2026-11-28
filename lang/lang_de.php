@@ -387,5 +387,10 @@ return [
     'Identifiers & tags' => 'Identifikatoren & Tags',
     'comma-separated tags' => 'kommagetrennte Tags',
     'unlink' => 'entknüpfen',
-    'Short description (only stored when the tag is newly created)' => 'Kurzbeschreibung (nur gespeichert, wenn der Tag neu ist)',
+    'Describe the new tags' => 'Beschreibe die neuen Tags',
+    'You just created the tags below. Optionally add a short description per tag (stored in the current language). You can also skip this step.' => 'Du hast die folgenden Tags gerade erstellt. Füge optional pro Tag eine Kurzbeschreibung hinzu (in der aktuellen Sprache gespeichert). Du kannst diesen Schritt auch überspringen.',
+    'Save descriptions' => 'Beschreibungen speichern',
+    'Skip' => 'Überspringen',
+    'descriptions' => 'Beschreibungen',
+    'edit' => 'bearbeiten',
 ];

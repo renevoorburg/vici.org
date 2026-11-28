@@ -81,17 +81,21 @@
                     <tr>
                         <th>id</th>
                         <th>{$tagsadmin_labels|default:"labels"}</th>
+                        <th>{$tagsadmin_descr_col|default:"descriptions"}</th>
                         <th>{$tagsadmin_uses|default:"uses"}</th>
                         <th>predicate → object</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
                 {foreach $tags as $t}
                     <tr>
-                        <td><a href="/tags?id={$t.tag_id|escape}">{$t.tag_id|escape}</a></td>
+                        <td>{$t.tag_id|escape}</td>
                         <td>{$t.labels|default:''|escape}</td>
+                        <td>{$t.descriptions|default:''|escape}</td>
                         <td>{$t.use_count|escape}</td>
                         <td>{if $t.tag_predicate}{$t.tag_predicate|escape} → {$t.tag_object|escape}{/if}</td>
+                        <td><a class="vici-btn vici-btn--compact" href="/tags?id={$t.tag_id|escape}">{$tagsadmin_edit|default:"edit"}</a></td>
                     </tr>
                 {/foreach}
                 </tbody>

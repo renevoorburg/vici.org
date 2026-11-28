@@ -1615,6 +1615,37 @@ main.tagpage {
     white-space: nowrap;
 }
 
+/* second step of the edit flow: descriptions for newly created tags */
+.tag-step2 {
+    border: 1px solid #dce9f5;
+    border-radius: 0.25rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}
+.tag-step2 legend {
+    font-weight: 600;
+    padding: 0 0.3em;
+}
+.tag-step2 .vici-input {
+    margin-bottom: 0.6rem;
+}
+.vici-btn--link {
+    background: none;
+    color: #1e3a8a;
+    padding: 0.5rem 0.6rem;
+    text-decoration: underline;
+}
+.vici-btn--link:hover {
+    background: none;
+    color: #1a3478;
+}
+.vici-btn--compact {
+    padding: 0.15rem 0.5rem;
+    font-size: 0.85rem;
+    text-decoration: none;
+    display: inline-block;
+}
+
 /* admin-only box in the image column listing hidden linked images;
    always on its own line below the images */
 .hidden-images-box {

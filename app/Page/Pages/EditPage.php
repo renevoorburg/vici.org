@@ -71,6 +71,10 @@ class EditPage extends PageRenderer
             $this->assignFormVars($site, $tab, $db);
             return;
         }
+        // second step of the data flow: descriptions for newly created tags
+        if (isset($_POST['tag_descrs']) && $site !== null) {
+            $this->handleTagDescrPost($site->id);
+        }
         switch ($tab) {
             case 'image':
                 $this->handleImagePost($site, $db);
@@ -97,39 +101,58 @@ class EditPage extends PageRenderer
 
         $userId = $this->session->getUser()->getId();
         $newId = $siteRepo->save($data, $userId, $this->session->getLanguage());
-        $this->processTags($newId, $userId);
+        $createdTags = $this->processTags($newId, $userId);
 
-        header('Location: /vici/' . $newId);
+        // second step: offer a description input per newly created tag
+        if ($createdTags !== []) {
+            header('Location: /edit/' . $newId . '?newtags=' . implode(',', $createdTags));
+        } else {
+            header('Location: /vici/' . $newId);
+        }
+        exit;
+    }
+
+    /**
+     * Descriptions for newly created tags — the second step of the edit
+     * flow. Stored per tag in the active language, only when empty.
+     */
+    private function handleTagDescrPost(int $siteId): void
+    {
+        $tagRepo = new TagRepository($this->session->getDBConnector());
+        $lang = $this->session->getLanguage();
+        foreach ((array)($_POST['tag_descrs'] ?? []) as $tagId => $descr) {
+            $tagRepo->setDescriptionIfEmpty((int)$tagId, $lang, (string)$descr);
+        }
+        header('Location: /vici/' . $siteId);
         exit;
     }
 
     /**
      * Link/unlink tags posted with the site form. Labels are interpreted in
-     * the active language; a non-existing tag is created on the fly, and
-     * frm_tag_descr is stored only for the first newly created tag.
+     * the active language; a non-existing tag is created on the fly.
+     * Returns the ids of newly created tags.
      */
-    private function processTags(int $siteId, int $userId): void
+    private function processTags(int $siteId, int $userId): array
     {
         $tagRepo = new TagRepository($this->session->getDBConnector());
         $lang = $this->session->getLanguage();
         $changed = false;
+        $created = [];
 
         foreach ((array)($_POST['remove_tags'] ?? []) as $tagId) {
             $tagRepo->unlink((int)$tagId, $siteId);
             $changed = true;
         }
 
-        $descr = trim((string)($_POST['frm_tag_descr'] ?? ''));
-        $created = 0;
         foreach (explode(',', (string)($_POST['frm_tags'] ?? '')) as $label) {
             $label = mb_substr(trim($label), 0, 63);
             if (mb_strlen($label) < 2) {
                 continue;
             }
             $isNew = !$tagRepo->labelExists($label, $lang);
-            $tagId = $tagRepo->findOrCreate($label, $lang, ($isNew && $created === 0) ? $descr : null);
+            $tagId = $tagRepo->findOrCreate($label, $lang);
             if ($isNew) {
-                $created++;
+                $created[] = $tagId;
             }
             $tagRepo->link($tagId, $siteId, $userId);
             $changed = true;
@@ -139,6 +162,7 @@ class EditPage extends PageRenderer
             $siteRepo = new SiteRepository($this->session->getDBConnector());
             $siteRepo->touchEditStamp($siteId, $userId);
         }
+        return $created;
     }
 
     private function handleImagePost($site, $db): void
@@ -312,7 +336,14 @@ class EditPage extends PageRenderer
         $tagRepo = new TagRepository($db);
         $this->assign('site_tags', !$isNew ? $tagRepo->getForSite($site->id, $lang) : []);
         $this->assign('f_tags', $posted ? ($_POST['frm_tags'] ?? '') : '');
-        $this->assign('f_tag_descr', $posted ? ($_POST['frm_tag_descr'] ?? '') : '');
+
+        // second step: description inputs for tags just created
+        $newTags = [];
+        if (!$posted && !$isNew && isset($_GET['newtags'])) {
+            $ids = array_filter(array_map('intval', explode(',', (string)$_GET['newtags'])));
+            $newTags = $tagRepo->getLabelsInLang($ids, $lang);
+        }
+        $this->assign('new_tags', $newTags);
 
         $this->assign('form_errors', array_map(
             fn($e) => $this->session->translator->get($e),

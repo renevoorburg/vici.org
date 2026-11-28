@@ -394,5 +394,10 @@ return [
     'Identifiers & tags' => 'Identifiers & tags',
     'comma-separated tags' => 'komma-gescheiden tags',
     'unlink' => 'ontkoppelen',
-    'Short description (only stored when the tag is newly created)' => 'Korte beschrijving (alleen opgeslagen als de tag nieuw is)',
+    'Describe the new tags' => 'Beschrijf de nieuwe tags',
+    'You just created the tags below. Optionally add a short description per tag (stored in the current language). You can also skip this step.' => 'Je hebt de onderstaande tags zojuist aangemaakt. Voeg eventueel per tag een korte beschrijving toe (opgeslagen in de huidige taal). Je kunt deze stap ook overslaan.',
+    'Save descriptions' => 'Beschrijvingen opslaan',
+    'Skip' => 'Overslaan',
+    'descriptions' => 'beschrijvingen',
+    'edit' => 'bewerk',
 ];

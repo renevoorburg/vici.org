@@ -387,5 +387,10 @@ return [
     'Identifiers & tags' => 'Identifiants & étiquettes',
     'comma-separated tags' => 'étiquettes séparées par des virgules',
     'unlink' => 'dissocier',
-    'Short description (only stored when the tag is newly created)' => 'Courte description (enregistrée seulement si l’étiquette est nouvelle)',
+    'Describe the new tags' => 'Décrire les nouvelles étiquettes',
+    'You just created the tags below. Optionally add a short description per tag (stored in the current language). You can also skip this step.' => 'Vous venez de créer les étiquettes ci-dessous. Ajoutez éventuellement une courte description par étiquette (enregistrée dans la langue actuelle). Vous pouvez aussi sauter cette étape.',
+    'Save descriptions' => 'Enregistrer les descriptions',
+    'Skip' => 'Passer',
+    'descriptions' => 'descriptions',
+    'edit' => 'modifier',
 ];
