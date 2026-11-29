@@ -397,7 +397,7 @@ return [
     'show /tag page' => 'afficher la page /tag',
     'view' => 'voir',
     'theme page text' => 'texte de la page thématique',
-    'An empty label removes that language version. The slug defaults to the label; a theme page is shown only where text is present and the toggle is on.' => 'Un label vide supprime cette version linguistique. Le slug est par défaut le label ; une page thématique n’est affichée que si un texte est présent et le commutateur activé.',
+    'An empty label removes that language version. Clearing the slug of an existing language removes its theme page URL and frees the slug; a new language with an empty slug gets one derived from the label. A theme page is shown only where a slug and text are present and the toggle is on.' => 'Un label vide supprime cette version linguistique. Un slug vide pour une langue existante supprime l’URL de la page thématique et libère le slug ; une nouvelle langue sans slug en obtient un dérivé du label. Une page thématique n’est affichée que si un slug et un texte sont présents et le commutateur activé.',
     'You can only link existing tags here. Manage tags via the “Tags” menu.' => 'Vous ne pouvez lier que des tags existants ici. Gérez les tags via le menu « Tags ».',
     'These tags do not exist: %s — remove them or choose existing tags.' => 'Ces tags n’existent pas : %s — supprimez-les ou choisissez des tags existants.',
     'These tags do not exist: %s — remove them or choose existing tags. You can create new tags via the “Tags” menu.' => 'Ces tags n’existent pas : %s — supprimez-les ou choisissez des tags existants. Vous pouvez créer de nouveaux tags via le menu « Tags ».',

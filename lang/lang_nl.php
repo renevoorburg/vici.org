@@ -404,7 +404,7 @@ return [
     'show /tag page' => 'toon /tag-pagina',
     'view' => 'bekijk',
     'theme page text' => 'tekst voor de themapagina',
-    'An empty label removes that language version. The slug defaults to the label; a theme page is shown only where text is present and the toggle is on.' => 'Een leeg label verwijdert die taalversie. De slug is standaard het label; een themapagina wordt alleen getoond als er tekst is én de toggle aan staat.',
+    'An empty label removes that language version. Clearing the slug of an existing language removes its theme page URL and frees the slug; a new language with an empty slug gets one derived from the label. A theme page is shown only where a slug and text are present and the toggle is on.' => 'Een leeg label verwijdert die taalversie. Een lege slug bij een bestaande taal verwijdert de URL van de themapagina en maakt de slug vrij; een nieuwe taal zonder slug krijgt er een afgeleid van het label. Een themapagina wordt alleen getoond als er een slug én tekst is en de toggle aan staat.',
     'You can only link existing tags here. Manage tags via the “Tags” menu.' => 'Je kunt hier alleen bestaande tags koppelen. Beheer tags via het “Tags” menu.',
     'These tags do not exist: %s — remove them or choose existing tags.' => 'Deze tags bestaan niet: %s — verwijder ze of kies bestaande tags.',
     'These tags do not exist: %s — remove them or choose existing tags. You can create new tags via the “Tags” menu.' => 'Deze tags bestaan niet: %s — verwijder ze of kies bestaande tags. Je kunt nieuwe tags aanmaken via het “Tags” menu.',

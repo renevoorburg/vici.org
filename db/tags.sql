@@ -5,8 +5,9 @@
 -- tl_slug is the effective URL slug; it defaults to the label and can be
 -- overridden by an admin. It is globally unique because /tag/{slug}
 -- carries no language — even sibling languages of one tag need distinct
--- slugs. tl_text holds the theme page HTML; a theme page exists for a
--- language only while tl_text is non-empty AND tl_enabled=1.
+-- slugs. A NULL slug means the language has no theme page URL. tl_text
+-- holds the theme page HTML; a theme page exists for a language only
+-- while tl_slug IS NOT NULL AND tl_text is non-empty AND tl_enabled=1.
 
 CREATE TABLE IF NOT EXISTS tags (
     tag_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -39,7 +40,7 @@ CREATE TABLE IF NOT EXISTS tag_labels (
     tl_tag INT UNSIGNED NOT NULL,
     tl_lang VARCHAR(2) NOT NULL,
     tl_label VARCHAR(63) NOT NULL,
-    tl_slug VARCHAR(63) NOT NULL,               -- effective URL slug; default = label
+    tl_slug VARCHAR(63) NULL DEFAULT NULL,      -- effective URL slug; default = label; NULL = no theme page URL
     tl_descr VARCHAR(255) NULL DEFAULT NULL,    -- optional short description
     tl_text MEDIUMTEXT NULL DEFAULT NULL,       -- theme page HTML for this language
     tl_enabled TINYINT(1) NOT NULL DEFAULT 0,   -- admin toggle: show the theme page
@@ -49,6 +50,11 @@ CREATE TABLE IF NOT EXISTS tag_labels (
     UNIQUE KEY uq_tag_slug (tl_slug),
     FULLTEXT KEY ft_tag_label (tl_label)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- slugs became nullable: clearing the slug of a language row removes the
+-- theme page URL for that language and frees the slug for reuse (NULLs
+-- never collide in the unique key). Idempotent for existing installs.
+ALTER TABLE tag_labels MODIFY tl_slug VARCHAR(63) NULL DEFAULT NULL;
 
 CREATE TABLE IF NOT EXISTS pnt_tag_lnk (
     ptl_tag INT UNSIGNED NOT NULL,

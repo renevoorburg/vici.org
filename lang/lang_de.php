@@ -397,7 +397,7 @@ return [
     'show /tag page' => '/tag-Seite anzeigen',
     'view' => 'ansehen',
     'theme page text' => 'Text für die Themenseite',
-    'An empty label removes that language version. The slug defaults to the label; a theme page is shown only where text is present and the toggle is on.' => 'Ein leeres Label entfernt diese Sprachversion. Der Slug ist standardmäßig das Label; eine Themenseite wird nur angezeigt, wenn Text vorhanden ist und der Schalter aktiv ist.',
+    'An empty label removes that language version. Clearing the slug of an existing language removes its theme page URL and frees the slug; a new language with an empty slug gets one derived from the label. A theme page is shown only where a slug and text are present and the toggle is on.' => 'Ein leeres Label entfernt diese Sprachversion. Ein leerer Slug bei einer bestehenden Sprache entfernt die URL der Themenseite und gibt den Slug frei; eine neue Sprache ohne Slug erhält einen vom Label abgeleiteten. Eine Themenseite wird nur angezeigt, wenn ein Slug und Text vorhanden sind und der Schalter aktiv ist.',
     'You can only link existing tags here. Manage tags via the “Tags” menu.' => 'Du kannst hier nur bestehende Tags verknüpfen. Tags verwaltest du über das Menü „Tags“.',
     'These tags do not exist: %s — remove them or choose existing tags.' => 'Diese Tags existieren nicht: %s — entferne sie oder wähle bestehende Tags.',
     'These tags do not exist: %s — remove them or choose existing tags. You can create new tags via the “Tags” menu.' => 'Diese Tags existieren nicht: %s — entferne sie oder wähle bestehende Tags. Du kannst neue Tags über das Menü „Tags“ erstellen.',

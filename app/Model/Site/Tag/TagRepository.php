@@ -188,7 +188,7 @@ class TagRepository
         $stmt = $this->db->prepare(
             "SELECT l.ptl_tag, tl.tl_label AS label, tl.tl_slug AS slug,
                     tl.tl_lang AS label_lang,
-                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND tl.tl_enabled = 1) AS has_text
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL) AS has_text
              FROM pnt_tag_lnk l
              JOIN tag_labels tl ON tl.tl_tag = l.ptl_tag
              WHERE l.ptl_pnt = ?
@@ -251,7 +251,8 @@ class TagRepository
     {
         $stmt = $this->db->prepare(
             "SELECT tl_lang, tl_slug FROM tag_labels
-             WHERE tl_tag = :tag AND tl_text IS NOT NULL AND tl_text <> '' AND tl_enabled = 1"
+             WHERE tl_tag = :tag AND tl_text IS NOT NULL AND tl_text <> '' AND tl_enabled = 1
+               AND tl_slug IS NOT NULL"
         );
         $stmt->execute(['tag' => $tagId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -306,6 +307,7 @@ class TagRepository
         $stmt = $this->db->query(
             "SELECT tl_slug, DATE(tl_modified) AS lastmod
              FROM tag_labels WHERE tl_text IS NOT NULL AND tl_text <> '' AND tl_enabled = 1
+               AND tl_slug IS NOT NULL
              ORDER BY tl_slug"
         );
         return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
@@ -368,16 +370,13 @@ class TagRepository
     {
         $exists = $this->labelRowExists($tagId, $lang);
         if ($slug === '') {
-            // an empty slug field keeps the current slug of an existing
-            // row; for a new row the slug is derived from the label, with
-            // a numeric suffix when that slug is already taken
             if ($exists) {
-                $stmt = $this->db->prepare(
-                    "SELECT tl_slug FROM tag_labels WHERE tl_tag = :tag AND tl_lang = :lang"
-                );
-                $stmt->execute(['tag' => $tagId, 'lang' => $lang]);
-                $slug = (string)$stmt->fetchColumn();
+                // clearing the slug of an existing row removes the theme
+                // page URL for that language and frees the slug for reuse
+                $slug = null;
             } else {
+                // a new row always gets a slug, derived from the label,
+                // with a numeric suffix when that slug is already taken
                 $base = self::normalizeSlug($label);
                 if ($base === '') {
                     throw new \RuntimeException('The label does not produce a usable slug.');

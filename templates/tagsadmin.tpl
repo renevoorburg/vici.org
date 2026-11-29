@@ -39,7 +39,7 @@
                         <div class="taglang-toggle">
                             <label class="vici-label" for="enabled_{$l.lang}">{$tagsadmin_enabled|default:"theme page"}</label>
                             <label><input type="checkbox" id="enabled_{$l.lang}" name="enabled_{$l.lang}" {if $l.row && $l.row.tl_enabled}checked{/if}> {$tagsadmin_enabled_label|default:"show /tag page"}</label>
-                            {if $l.row && $l.row.tl_text && $l.row.tl_enabled}
+                            {if $l.row && $l.row.tl_text && $l.row.tl_enabled && $l.row.tl_slug}
                             <a class="vici-btn vici-btn--compact" href="/tag/{$l.row.tl_slug|escape:'url'}">{$tagsadmin_view|default:"view"}</a>
                             {/if}
                         </div>
@@ -51,7 +51,7 @@
                     {/if}
                 </fieldset>
                 {/foreach}
-                <p class="vici-hint">{if $is_admin}{$tagsadmin_label_hint|default:"An empty label removes that language version. The slug defaults to the label; a theme page is shown only where text is present and the toggle is on."}{else}{$tagsadmin_label_hint_trusted|default:"An empty label removes that language version."}{/if}</p>
+                <p class="vici-hint">{if $is_admin}{$tagsadmin_label_hint|default:"An empty label removes that language version. Clearing the slug of an existing language removes its theme page URL and frees the slug; a new language with an empty slug gets one derived from the label. A theme page is shown only where a slug and text are present and the toggle is on."}{else}{$tagsadmin_label_hint_trusted|default:"An empty label removes that language version."}{/if}</p>
                 <input type="submit" class="vici-btn" value="{$tagsadmin_save|default:"Save labels"}">
             </form>
 
