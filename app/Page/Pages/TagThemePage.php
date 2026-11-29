@@ -9,7 +9,8 @@ use Vici\Model\Site\Tag\TagRepository;
 /**
  * Theme page for a tag (see TAGS.md): /tag/{slug}. The slug's label row
  * determines the content language. The page exists only while the admin
- * has written text for that language — otherwise a 404.
+ * has written text for that language and has not disabled it — otherwise
+ * a 404.
  */
 class TagThemePage extends PageRenderer
 {
@@ -24,7 +25,7 @@ class TagThemePage extends PageRenderer
         $repo = new TagRepository($session->getDBConnector());
         $row = $repo->resolveSlug($slug);
 
-        if ($row === null || empty($row['tl_text'])) {
+        if ($row === null || empty($row['tl_text']) || empty($row['tl_enabled'])) {
             http_response_code(404);
             $this->setTemplate('notfound.tpl');
             $this->assign('title', $session->translator->get('Page not found'));

@@ -393,4 +393,9 @@ return [
     'Skip' => 'Überspringen',
     'descriptions' => 'Beschreibungen',
     'edit' => 'bearbeiten',
+    'theme page' => 'Themenseite',
+    'show /tag page' => '/tag-Seite anzeigen',
+    'view' => 'ansehen',
+    'theme page text' => 'Text für die Themenseite',
+    'An empty label removes that language version. The slug defaults to the label; a theme page is shown only where text is present and the toggle is on.' => 'Ein leeres Label entfernt diese Sprachversion. Der Slug ist standardmäßig das Label; eine Themenseite wird nur angezeigt, wenn Text vorhanden ist und der Schalter aktiv ist.',
 ];

@@ -1570,24 +1570,65 @@ a.hover:hover {
     text-decoration: underline;
 }
 
-/* theme page: text column next to a taller flat-filtered map */
-main.tagpage {
+/* theme page: intro above, a less-tall flat-filtered map beside the
+   highlights column (like the homepage), the full text below */
+main.tagpage-home {
     display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    padding: 1rem;
+    flex-direction: column;
+}
+.tagpage-intro {
+    padding: 0.5rem 0.5rem 0 0.5rem;
+}
+.tagpage-intro h1 {
+    margin: 0.5rem 0 0.25rem 0;
+}
+.tagpage-maprow {
+    display: flex;
+    height: 55vh;
+    min-height: 320px;
+}
+.tagpage-maprow #map {
+    flex: 1;
 }
 .tagpage-text {
-    flex: 1 1 24em;
+    padding: 0.5rem 0.5rem 1rem 0.5rem;
     max-width: 44em;
-}
-.tagpage-map {
-    flex: 1 1 24em;
-    min-height: 420px;
-    background-color: #ccc;
 }
 .tag-descr {
     font-weight: 600;
+}
+@media (max-width: 768px) {
+    main.tagpage-home .tagpage-maprow {
+        flex-direction: column;
+        height: auto;
+    }
+    main.tagpage-home #map {
+        max-height: 300px;
+    }
+}
+
+/* per-language blocks on the tag admin page */
+.taglang-block {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.25rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}
+.taglang-block legend {
+    font-weight: 600;
+    padding: 0 0.3em;
+}
+.taglang-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+.taglang-fields > div {
+    flex: 1 1 12em;
+}
+.taglang-toggle label {
+    font-weight: normal;
 }
 
 /* tag pills: same shape as identifier pills, but a distinct blue tint and

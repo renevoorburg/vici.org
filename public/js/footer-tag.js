@@ -1,3 +1,5 @@
+var mapObj;
+
 document.addEventListener('DOMContentLoaded', function () {
 
     let mapOptions = {
@@ -18,20 +20,22 @@ document.addEventListener('DOMContentLoaded', function () {
         },
         model: "flat",
         tagFilter: window.tagFilter,
-        zoomlevel: 4,
-        center: { lat: 42, lng: 12 },
+        fitToData: true,
         showFilter: false,
-        highlights: 0,
+        highlights: 6,
         lang: window.sessionLanguage,
         viciToken: window.viciToken,
         showUserGeolocation: false,
         panToUserGeolocation: false,
-        showScale: "metric"
+        showScale: "metric",
+        highlightFunc: updateHighlightsBox,
+        selectionFunc: updateSelectionBox,
+        slideshowFunc: openSlideshow
     }
 
     if (window.viciBase) {
         mapOptions.baseUrl = window.viciBase;
     }
-    new ViciWidget('map', mapOptions);
+    mapObj = new ViciWidget('map', mapOptions);
 
 });

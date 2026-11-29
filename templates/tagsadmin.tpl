@@ -17,29 +17,35 @@
                 <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                 <input type="hidden" name="action" value="save_labels">
 
-                <table class="stats-table">
-                    <thead>
-                        <tr>
-                            <th>lang</th>
-                            <th>{$tagsadmin_label|default:"label"}</th>
-                            <th>{$tagsadmin_slug|default:"slug"}</th>
-                            <th>{$tagsadmin_descr|default:"short description"}</th>
-                            <th>{$tagsadmin_text|default:"theme page text (HTML)"}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    {foreach $tag_langs as $l}
-                        <tr>
-                            <td>{$l.lang|escape}</td>
-                            <td><input class="vici-input vici-input--compact" type="text" name="label_{$l.lang}" value="{$l.row.tl_label|default:''|escape}" maxlength="63"></td>
-                            <td><input class="vici-input vici-input--compact" type="text" name="slug_{$l.lang}" value="{$l.row.tl_slug|default:''|escape}" maxlength="63" placeholder="{$l.row.tl_label|default:''|escape}"></td>
-                            <td><input class="vici-input vici-input--compact" type="text" name="descr_{$l.lang}" value="{$l.row.tl_descr|default:''|escape}" maxlength="255"></td>
-                            <td><textarea class="vici-input" name="text_{$l.lang}" rows="3">{$l.row.tl_text|default:''|escape}</textarea></td>
-                        </tr>
-                    {/foreach}
-                    </tbody>
-                </table>
-                <p class="vici-hint">{$tagsadmin_label_hint|default:"An empty label removes that language version. The slug defaults to the label; theme pages exist only where text is present."}</p>
+                {foreach $tag_langs as $l}
+                <fieldset class="taglang-block">
+                    <legend>{$l.lang|escape}</legend>
+                    <div class="taglang-fields">
+                        <div>
+                            <label class="vici-label" for="label_{$l.lang}">{$tagsadmin_label|default:"label"}</label>
+                            <input class="vici-input vici-input--compact" type="text" id="label_{$l.lang}" name="label_{$l.lang}" value="{$l.row.tl_label|default:''|escape}" maxlength="63">
+                        </div>
+                        <div>
+                            <label class="vici-label" for="slug_{$l.lang}">{$tagsadmin_slug|default:"slug"}</label>
+                            <input class="vici-input vici-input--compact" type="text" id="slug_{$l.lang}" name="slug_{$l.lang}" value="{$l.row.tl_slug|default:''|escape}" maxlength="63" placeholder="{$l.row.tl_label|default:''|escape}">
+                        </div>
+                        <div>
+                            <label class="vici-label" for="descr_{$l.lang}">{$tagsadmin_descr|default:"short description"}</label>
+                            <input class="vici-input vici-input--compact" type="text" id="descr_{$l.lang}" name="descr_{$l.lang}" value="{$l.row.tl_descr|default:''|escape}" maxlength="255">
+                        </div>
+                        <div class="taglang-toggle">
+                            <label class="vici-label" for="enabled_{$l.lang}">{$tagsadmin_enabled|default:"theme page"}</label>
+                            <label><input type="checkbox" id="enabled_{$l.lang}" name="enabled_{$l.lang}" {if !$l.row || $l.row.tl_enabled}checked{/if}> {$tagsadmin_enabled_label|default:"show /tag page"}</label>
+                            {if $l.row && $l.row.tl_text && $l.row.tl_enabled}
+                            <a class="vici-btn vici-btn--compact" href="/tag/{$l.row.tl_slug|escape:'url'}">{$tagsadmin_view|default:"view"}</a>
+                            {/if}
+                        </div>
+                    </div>
+                    <label class="vici-label" for="text_{$l.lang}">{$tagsadmin_text|default:"theme page text"}</label>
+                    <textarea class="vici-input tag-editor" id="text_{$l.lang}" name="text_{$l.lang}" rows="8">{$l.row.tl_text|default:''|escape}</textarea>
+                </fieldset>
+                {/foreach}
+                <p class="vici-hint">{$tagsadmin_label_hint|default:"An empty label removes that language version. The slug defaults to the label; a theme page is shown only where text is present and the toggle is on."}</p>
                 <input type="submit" class="vici-btn" value="{$tagsadmin_save|default:"Save labels"}">
             </form>
 
@@ -102,4 +108,24 @@
             </table>
         {/if}
     </main>
+{/block}
+
+{block name=footerscripts}
+    {if $tag_id > 0}
+    <script src="/vendor/ckeditor/ckeditor/ckeditor.js"></script>
+    <script>
+        document.querySelectorAll('textarea.tag-editor').forEach(function (el) {
+            CKEDITOR.replace(el.id, {
+                customConfig: '/ckeditor/config.js',
+                height: "220",
+                stylesSet : 'my_styles',
+                toolbar: [
+                    [ 'Undo', 'Redo' ], [ 'Format'],
+                    [ 'Bold', 'Italic', '-', 'NumberedList', 'BulletedList'],
+                    [ 'Link', 'Unlink'] , [ 'Source']
+                ]
+            });
+        });
+    </script>
+    {/if}
 {/block}

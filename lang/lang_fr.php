@@ -393,4 +393,9 @@ return [
     'Skip' => 'Passer',
     'descriptions' => 'descriptions',
     'edit' => 'modifier',
+    'theme page' => 'page thématique',
+    'show /tag page' => 'afficher la page /tag',
+    'view' => 'voir',
+    'theme page text' => 'texte de la page thématique',
+    'An empty label removes that language version. The slug defaults to the label; a theme page is shown only where text is present and the toggle is on.' => 'Un label vide supprime cette version linguistique. Le slug est par défaut le label ; une page thématique n’est affichée que si un texte est présent et le commutateur activé.',
 ];

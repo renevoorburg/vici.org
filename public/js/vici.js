@@ -751,6 +751,14 @@ function ViciWidget(element, options) {
                 if (session.selectedMarkerId && !options.followFocus) {
                     updateInfobox(vectorSourceMarkers.getFeatureById(session.selectedMarkerId));
                 }
+                // fitToData: adapt the initial view so all loaded markers are
+                // visible (theme pages use this with the flat model)
+                if (options.fitToData) {
+                    let extent = vectorSourceMarkers.getExtent();
+                    if (extent && isFinite(extent[0])) {
+                        map.getView().fit(extent, { padding: [40, 40, 40, 40], maxZoom: 12 });
+                    }
+                }
                 mapState.initialized = true;
             }
 
@@ -973,7 +981,7 @@ function ViciWidget(element, options) {
             let NE = ol.proj.toLonLat([extent[2], extent[3]]);
             let bounds = SW[1] + "," + SW[0] + "," + NE[1] + "," + NE[0];
 
-            let requrl = baseUrl + "/highlight.php?numeric" + mapState.perspectiveParam + "&bounds=" + bounds + "&zoom=" + zoomlevel + "&n=" + mapState.numHighlights + "&era=" + session.filter.era + "&visibility=" + session.filter.visibility + mapState.langReq;
+            let requrl = baseUrl + "/highlight.php?numeric" + mapState.perspectiveParam + "&bounds=" + bounds + "&zoom=" + zoomlevel + "&n=" + mapState.numHighlights + "&era=" + session.filter.era + "&visibility=" + session.filter.visibility + mapState.langReq + mapState.tagParam;
             
             if (session.selectedMarkerId && vectorSourceMarkers.getFeatureById(session.selectedMarkerId)) {
                 let extent = ol.proj.toLonLat(vectorSourceMarkers.getFeatureById(session.selectedMarkerId).getGeometry().getExtent());

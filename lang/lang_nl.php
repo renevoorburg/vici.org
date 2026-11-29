@@ -400,4 +400,9 @@ return [
     'Skip' => 'Overslaan',
     'descriptions' => 'beschrijvingen',
     'edit' => 'bewerk',
+    'theme page' => 'themapagina',
+    'show /tag page' => 'toon /tag-pagina',
+    'view' => 'bekijk',
+    'theme page text' => 'tekst voor de themapagina',
+    'An empty label removes that language version. The slug defaults to the label; a theme page is shown only where text is present and the toggle is on.' => 'Een leeg label verwijdert die taalversie. De slug is standaard het label; een themapagina wordt alleen getoond als er tekst is én de toggle aan staat.',
 ];

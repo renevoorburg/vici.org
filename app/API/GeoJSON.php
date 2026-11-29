@@ -72,6 +72,12 @@ class GeoJSON extends APICall
         $tagLineRestrictSQL  = $tagId > 0 ? " AND line_pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = $tagId) " : '';
 
         $showZoomedArea = !isset($_GET['focus']) && isset($_GET['zoom']) && isset($_GET['bounds']);
+        // flat+tag serves a theme page: the tag-filtered set is small, so skip
+        // the bounds restriction to guarantee every tagged point is included
+        // (needed for the initial fit-to-data view)
+        if (isset($_GET['flat']) && $tagId > 0) {
+            $showZoomedArea = false;
+        }
 
         // First we deal with the lines:
         if ($showZoomedArea) {

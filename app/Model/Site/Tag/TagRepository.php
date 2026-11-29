@@ -122,7 +122,7 @@ class TagRepository
         $stmt = $this->db->prepare(
             "SELECT l.ptl_tag, tl.tl_label AS label, tl.tl_slug AS slug,
                     tl.tl_lang AS label_lang,
-                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '') AS has_text
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND tl.tl_enabled = 1) AS has_text
              FROM pnt_tag_lnk l
              JOIN tag_labels tl ON tl.tl_tag = l.ptl_tag
              WHERE l.ptl_pnt = :pnt
@@ -150,7 +150,7 @@ class TagRepository
     public function resolveSlug(string $slug): ?array
     {
         $stmt = $this->db->prepare(
-            "SELECT tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_text
+            "SELECT tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_text, tl_enabled
              FROM tag_labels WHERE tl_slug = :slug LIMIT 1"
         );
         $stmt->execute(['slug' => $slug]);
@@ -166,7 +166,7 @@ class TagRepository
     {
         $stmt = $this->db->prepare(
             "SELECT tl_lang, tl_slug FROM tag_labels
-             WHERE tl_tag = :tag AND tl_text IS NOT NULL AND tl_text <> ''"
+             WHERE tl_tag = :tag AND tl_text IS NOT NULL AND tl_text <> '' AND tl_enabled = 1"
         );
         $stmt->execute(['tag' => $tagId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -196,7 +196,7 @@ class TagRepository
     {
         $stmt = $this->db->query(
             "SELECT tl_slug, DATE(tl_modified) AS lastmod
-             FROM tag_labels WHERE tl_text IS NOT NULL AND tl_text <> ''
+             FROM tag_labels WHERE tl_text IS NOT NULL AND tl_text <> '' AND tl_enabled = 1
              ORDER BY tl_slug"
         );
         return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
@@ -269,7 +269,7 @@ class TagRepository
     public function getLabels(int $tagId): array
     {
         $stmt = $this->db->prepare(
-            "SELECT tl_lang, tl_label, tl_slug, tl_descr, tl_text
+            "SELECT tl_lang, tl_label, tl_slug, tl_descr, tl_text, tl_enabled
              FROM tag_labels WHERE tl_tag = :tag ORDER BY tl_lang"
         );
         $stmt->execute(['tag' => $tagId]);
@@ -282,20 +282,22 @@ class TagRepository
         return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
     }
 
-    public function saveLabel(int $tagId, string $lang, string $label, string $slug, ?string $descr, ?string $text): void
+    public function saveLabel(int $tagId, string $lang, string $label, string $slug, ?string $descr, ?string $text, bool $enabled = true): void
     {
         $this->db->prepare(
-            "INSERT INTO tag_labels (tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_text, tl_modified)
-             VALUES (:tag, :lang, :label, :slug, :descr, :text, NOW())
+            "INSERT INTO tag_labels (tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_text, tl_enabled, tl_modified)
+             VALUES (:tag, :lang, :label, :slug, :descr, :text, :enabled, NOW())
              ON DUPLICATE KEY UPDATE
                tl_label = VALUES(tl_label), tl_slug = VALUES(tl_slug),
                tl_descr = VALUES(tl_descr), tl_text = VALUES(tl_text),
+               tl_enabled = VALUES(tl_enabled),
                tl_modified = NOW()"
         )->execute([
             'tag' => $tagId, 'lang' => $lang, 'label' => $label,
             'slug' => self::normalizeSlug($slug),
             'descr' => ($descr !== null && $descr !== '' ? $descr : null),
             'text' => ($text !== null && trim($text) !== '' ? $text : null),
+            'enabled' => $enabled ? 1 : 0,
         ]);
     }
 

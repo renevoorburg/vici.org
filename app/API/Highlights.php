@@ -64,6 +64,11 @@ class Highlights extends APICall
             $extraSQL .= ' AND (pnt_visible=1)';    
         }
 
+        // theme pages (TAGS.md) restrict highlights to points carrying the tag
+        if (isset($_GET['tag']) && (int)$_GET['tag'] > 0) {
+            $extraSQL .= ' AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ' . (int)$_GET['tag'] . ')';
+        }
+
         //  A 'perspective' shows only markers that have a specified external identifier.
         //  Links to the related external site are added to the output. 
         //  Perspectives are only applied when a boundary / zoom based subset is requested.

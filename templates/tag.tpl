@@ -13,14 +13,36 @@
     <meta property="og:url" content="{$canonical_url|escape}">
 {/block}
 
+{block name=stylesheets}
+    <link rel="stylesheet" href="/js/photoswipe/dist/photoswipe.css">
+    <link rel="stylesheet" href="/js/photoswipe-dynamic-caption-plugin/photoswipe-dynamic-caption-plugin.css">
+{/block}
+
 {block name=main}
-    <main class="tagpage">
-        <div class="tagpage-text">
+    <main class="tagpage-home">
+        <div class="tagpage-intro">
             <h1>{$tag_label|escape}</h1>
             {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
+        </div>
+        <div class="tagpage-maprow">
+            <div id="map"></div>
+            <div class="highlights-column">
+                <div class="highlights-scroll">
+                    <div id="selectionbox-content">
+                        <!-- dynamic selection -->
+                    </div>
+                    <div class="highlights-content">
+                        <h2>{$highlights_title|default:"Highlights"}:</h2>
+                        <div id="highlights-items" class="space-y-3">
+                            <!-- dynamic highlights -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="tagpage-text">
             {$tag_text}
         </div>
-        <div id="map" class="tagpage-map"></div>
     </main>
 {/block}
 
@@ -28,5 +50,6 @@
     <script>
         window.tagFilter = {$tag_id};
     </script>
+    <script src="/js/mapsidebar.js?v={$smarty.now|date_format:"%Y%m%d"}"></script>
     <script src="/js/footer-tag.js?v={$smarty.now|date_format:"%Y%m%d"}"></script>
 {/block}
