@@ -21,6 +21,7 @@ class TagThemePage extends PageRenderer
     {
         parent::__construct($this->template, $session);
         $this->assignTranslatedTemplateVars($this->template);
+        $this->assign('js_translations', $session->translator->getTranslationsJson(['more', 'show on map', 'Close', 'more info'], 'markerdef.'));
 
         $slug = rawurldecode(trim((string)$session->getRequestedItemRaw()));
         $repo = new TagRepository($session->getDBConnector());
