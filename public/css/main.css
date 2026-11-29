@@ -1625,12 +1625,10 @@ main.tagpage-home #map {
 .tagpage-text a:hover {
     color: #1e40af;
 }
-/* flex stretch fills the column to the main height (at least the viewport
-   below the header); the cap makes it scroll internally instead of
-   pushing the footer down when many highlights or much text present */
+/* flex stretch fills the column to the main height — at least the
+   viewport below the header, and it grows along with long theme text */
 main.tagpage-home .highlights-column {
     height: auto;
-    max-height: calc(100dvh - 5.625rem);
 }
 .tag-descr {
     font-weight: 600;
@@ -1647,9 +1645,6 @@ main.tagpage-home .highlights-column {
     main.tagpage-home {
         flex-direction: column;
         min-height: 0;
-    }
-    main.tagpage-home .highlights-column {
-        max-height: none;
     }
     main.tagpage-home #map {
         height: 300px;
