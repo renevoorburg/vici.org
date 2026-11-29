@@ -1625,10 +1625,18 @@ main.tagpage-home #map {
 .tagpage-text a:hover {
     color: #1e40af;
 }
-/* flex stretch fills the column to the main height — at least the
-   viewport below the header, and it grows along with long theme text */
+/* flex stretch fills the column to the main height: at least the
+   viewport below the header, growing along with the theme text. The
+   scroll container is absolutely positioned inside it, so highlight
+   content never contributes to the main height — it can never push
+   the footer further down; it scrolls internally instead */
 main.tagpage-home .highlights-column {
     height: auto;
+    position: relative;
+}
+main.tagpage-home .highlights-scroll {
+    position: absolute;
+    inset: 0;
 }
 .tag-descr {
     font-weight: 600;
@@ -1645,6 +1653,9 @@ main.tagpage-home .highlights-column {
     main.tagpage-home {
         flex-direction: column;
         min-height: 0;
+    }
+    main.tagpage-home .highlights-scroll {
+        position: static;
     }
     main.tagpage-home #map {
         height: 300px;
