@@ -174,7 +174,8 @@ class TagRepository
      * Tags linked to a site, for the pills on the detail page. The label is
      * resolved along $langChain (active language, then browser preferences,
      * then any language — see Session::getLanguageChain). has_text signals
-     * whether a theme page exists in the label's language.
+     * whether the tag has a theme page in any language; slug then points to
+     * the most preferred language version that has one.
      */
     public function getForSite(int $pntId, array $langChain): array
     {
@@ -196,15 +197,28 @@ class TagRepository
         );
         $stmt->execute(array_merge([$pntId], $langChain));
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $seen = [];
-        $result = [];
+        // per tag, the first row along the preference chain gives the
+        // label; the link target is the most preferred language version
+        // that actually has a theme page — regardless of the label's
+        // language. Without any theme page the pill links to search.
+        $byTag = [];
         foreach ($rows as $row) {
-            if (isset($seen[$row['ptl_tag']])) {
-                continue;
+            $tagId = $row['ptl_tag'];
+            if (!isset($byTag[$tagId])) {
+                $byTag[$tagId] = [
+                    'ptl_tag' => $tagId,
+                    'label' => $row['label'],
+                    'label_lang' => $row['label_lang'],
+                    'slug' => null,
+                    'has_text' => 0,
+                ];
             }
-            $seen[$row['ptl_tag']] = true;
-            $result[] = $row;
+            if ($row['has_text'] && !$byTag[$tagId]['has_text']) {
+                $byTag[$tagId]['has_text'] = 1;
+                $byTag[$tagId]['slug'] = $row['slug'];
+            }
         }
+        $result = array_values($byTag);
         usort($result, fn($a, $b) => strcasecmp($a['label'], $b['label']));
         return $result;
     }
