@@ -59,6 +59,8 @@ class TagThemePage extends PageRenderer
             $metaDescription = $row['tl_label'] . ' — Vici.org';
         }
 
+        $this->assign('show_footer_arrow', true);
+
         // the content language is the label's language, not the UI language
         $this->assign('lang', $row['tl_lang']);
         $this->assign('title', $row['tl_label']);

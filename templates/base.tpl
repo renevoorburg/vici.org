@@ -82,7 +82,7 @@
 
 <footer id="footer">
     <div class="footerbox">
-        <div id="footerhead">{$footer_title|default:"More about Vici.org"}<span id="footer-arrow">↓</span></div>
+        <div id="footerhead">{$footer_title|default:"More about Vici.org"}{if $show_footer_arrow|default:false}<span id="footer-arrow">↓</span>{/if}</div>
         <div class="footercontent">
             <div class="footerline">
                 <a href="/additions" class="flex items-center gap-2">{$footer_new|default:"Recently added"}</a>
@@ -148,11 +148,15 @@
 
         if (isAtFooter) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            footerArrow.textContent = '↓';
+            if (footerArrow) {
+                footerArrow.textContent = '↓';
+            }
             isAtFooter = false;
         } else {
             footer.scrollIntoView({ behavior: 'smooth' });
-            footerArrow.textContent = '↑';
+            if (footerArrow) {
+                footerArrow.textContent = '↑';
+            }
             isAtFooter = true;
         }
     }

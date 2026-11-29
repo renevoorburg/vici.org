@@ -64,9 +64,13 @@ class Highlights extends APICall
             $extraSQL .= ' AND (pnt_visible=1)';    
         }
 
-        // theme pages (TAGS.md) restrict highlights to points carrying the tag
+        // theme pages (TAGS.md) restrict highlights to points carrying the tag;
+        // the zoom restriction is meaningless there (the map fits all tagged
+        // points, however spread out), so it is dropped for tagged requests
+        $useZoomRestriction = true;
         if (isset($_GET['tag']) && (int)$_GET['tag'] > 0) {
             $extraSQL .= ' AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ' . (int)$_GET['tag'] . ')';
+            $useZoomRestriction = false;
         }
 
         //  A 'perspective' shows only markers that have a specified external identifier.
@@ -96,6 +100,8 @@ class Highlights extends APICall
 
         // . "(POW($centerLat - pnt_lat, 2) + POW(($centerLng - pnt_lng)*1.6, 2))/(pkind_zindex + 40*pnt_promote) AS distance "
 
+        $zoomRestrictSQL = $useZoomRestriction ? "AND (pkind_low <= :zoom) " : '';
+
         $sql  = "SELECT pnt_id, pnt_name, pnt_lng, pnt_lat, pnt_kind, pnt_dflt_short, pkind_zindex, psum_pnt_name, psum_short, img_path, "
                 . "6371*acos(GREATEST(-1,LEAST(1,cos(radians(:clat1))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(:clng))+sin(radians(:clat2))*sin(radians(pnt_lat))))) AS distance "
                 . $perspectiveSelectSQL
@@ -106,7 +112,7 @@ class Highlights extends APICall
                 . "LEFT JOIN images ON pil_img=img_id AND img_hide=0 "
                 . $perspectivePointJoinSQL
                 . "WHERE (pnt_lat > :minlat) AND (pnt_lat < :maxlat) AND (pnt_lng > :minlng) AND (pnt_lng < :maxlng) "
-                .      "AND (pnt_hide=0) AND (pkind_low <= :zoom) "
+                .      "AND (pnt_hide=0) " . $zoomRestrictSQL
                 .      "AND ((pnt_promote=1) OR (pil_dflt=1)) "
                 .      "AND pnt_id != :exclude "
                 .      $extraSQL
@@ -115,13 +121,18 @@ class Highlights extends APICall
                 .  "ORDER BY $orderby ASC "
                 .  "LIMIT $n ";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
+        $params = [
             'clat1' => $centerLat, 'clat2' => $centerLat, 'clng' => $centerLng,
             'lang' => $lng,
             'minlat' => $minLat, 'maxlat' => $maxLat, 'minlng' => $minLng, 'maxlng' => $maxLng,
-            'zoom' => $zoom, 'exclude' => $exclude,
-        ]);
+            'exclude' => $exclude,
+        ];
+        if ($useZoomRestriction) {
+            $params['zoom'] = $zoom;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
 
         $sepx = '';
         echo '{ "type": "FeatureCollection",'."\n"; 

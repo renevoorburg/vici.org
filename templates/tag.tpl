@@ -20,28 +20,28 @@
 
 {block name=main}
     <main class="tagpage-home">
-        <div class="tagpage-intro">
-            <h1>{$tag_label|escape}</h1>
-            {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
-        </div>
-        <div class="tagpage-maprow">
+        <div class="tagpage-leftcol">
+            <div class="tagpage-intro">
+                <h1>{$tag_label|escape}</h1>
+                {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
+            </div>
             <div id="map"></div>
-            <div class="highlights-column">
-                <div class="highlights-scroll">
-                    <div id="selectionbox-content">
-                        <!-- dynamic selection -->
-                    </div>
-                    <div class="highlights-content">
-                        <h2>{$highlights_title|default:"Highlights"}:</h2>
-                        <div id="highlights-items" class="space-y-3">
-                            <!-- dynamic highlights -->
-                        </div>
+            <div class="tagpage-text">
+                {$tag_text}
+            </div>
+        </div>
+        <div class="highlights-column">
+            <div class="highlights-scroll">
+                <div id="selectionbox-content">
+                    <!-- dynamic selection -->
+                </div>
+                <div class="highlights-content">
+                    <h2>{$highlights_title|default:"Highlights"}:</h2>
+                    <div id="highlights-items" class="space-y-3">
+                        <!-- dynamic highlights -->
                     </div>
                 </div>
             </div>
-        </div>
-        <div class="tagpage-text">
-            {$tag_text}
         </div>
     </main>
 {/block}

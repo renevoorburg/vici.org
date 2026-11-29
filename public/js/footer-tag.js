@@ -22,6 +22,7 @@ document.addEventListener('DOMContentLoaded', function () {
         tagFilter: window.tagFilter,
         fitToData: true,
         showFilter: false,
+        filter: { visibility: "anyVisibility", era: "anyEra" },
         highlights: 6,
         lang: window.sessionLanguage,
         viciToken: window.viciToken,

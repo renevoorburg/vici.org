@@ -62,6 +62,16 @@ class Images extends APICall
             $filterSQL .= ' AND (p2.pnt_visible=1)';
         }
 
+        // theme pages (TAGS.md) restrict the slideshow to points carrying the
+        // tag; the zoom restriction is meaningless there (the map fits all
+        // tagged points, however spread out), so it is dropped
+        $useZoomRestriction = true;
+        if (isset($_GET['tag']) && (int)$_GET['tag'] > 0) {
+            $filterSQL .= ' AND p2.pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ' . (int)$_GET['tag'] . ')';
+            $useZoomRestriction = false;
+        }
+        $zoomRestrictSQL = $useZoomRestriction ? ' AND k2.pkind_low <= :zoom' : '';
+
         // pnt_img_lnk can link one image to multiple points; the derived
         // table pins each image to the lowest point id that is actually
         // inside the requested view, so slides stay unique and in-scope.
@@ -78,8 +88,8 @@ class Images extends APICall
                 JOIN images i2 ON i2.img_id = pil.pil_img AND i2.img_hide = 0 AND i2.img_path != ''
                 LEFT JOIN pkinds k2 ON k2.pkind_id = p2.pnt_kind
                 WHERE p2.pnt_lat > :minLat AND p2.pnt_lat < :maxLat
-                    AND p2.pnt_lng > :minLng AND p2.pnt_lng < :maxLng
-                    AND k2.pkind_low <= :zoom" . $filterSQL . "
+                    AND p2.pnt_lng > :minLng AND p2.pnt_lng < :maxLng"
+                    . $zoomRestrictSQL . $filterSQL . "
                 GROUP BY pil_img) l
             JOIN points p ON p.pnt_id = l.pnt_id
             JOIN images i ON i.img_id = l.img_id AND i.img_hide = 0 AND i.img_path != ''
@@ -96,7 +106,9 @@ class Images extends APICall
         $stmt->bindValue('maxLat', $maxLat);
         $stmt->bindValue('minLng', $minLng);
         $stmt->bindValue('maxLng', $maxLng);
-        $stmt->bindValue('zoom', $zoom, PDO::PARAM_INT);
+        if ($useZoomRestriction) {
+            $stmt->bindValue('zoom', $zoom, PDO::PARAM_INT);
+        }
         $stmt->bindValue('limit', self::MAX_IMAGES + 1, PDO::PARAM_INT);
         $stmt->execute();
 

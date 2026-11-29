@@ -1211,8 +1211,10 @@ function ViciWidget(element, options) {
 
         document.getElementById(element).appendChild(prefbox);
 
-        document.getElementById(session.filter.visibility).checked = true;
-        document.getElementById(session.filter.era).checked = true;
+        if (options.showFilter) {
+            document.getElementById(session.filter.visibility).checked = true;
+            document.getElementById(session.filter.era).checked = true;
+        }
 
         // attach eventlisteners:
         document.getElementById('vicihandle').addEventListener('click', function() {
