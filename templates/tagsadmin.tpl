@@ -35,7 +35,7 @@
                         </div>
                         <div class="taglang-toggle">
                             <label class="vici-label" for="enabled_{$l.lang}">{$tagsadmin_enabled|default:"theme page"}</label>
-                            <label><input type="checkbox" id="enabled_{$l.lang}" name="enabled_{$l.lang}" {if !$l.row || $l.row.tl_enabled}checked{/if}> {$tagsadmin_enabled_label|default:"show /tag page"}</label>
+                            <label><input type="checkbox" id="enabled_{$l.lang}" name="enabled_{$l.lang}" {if $l.row && $l.row.tl_enabled}checked{/if}> {$tagsadmin_enabled_label|default:"show /tag page"}</label>
                             {if $l.row && $l.row.tl_text && $l.row.tl_enabled}
                             <a class="vici-btn vici-btn--compact" href="/tag/{$l.row.tl_slug|escape:'url'}">{$tagsadmin_view|default:"view"}</a>
                             {/if}

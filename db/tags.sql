@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS tag_labels (
     tl_slug VARCHAR(63) NOT NULL,               -- effective URL slug; default = label
     tl_descr VARCHAR(255) NULL DEFAULT NULL,    -- optional short description
     tl_text MEDIUMTEXT NULL DEFAULT NULL,       -- theme page HTML for this language
-    tl_enabled TINYINT(1) NOT NULL DEFAULT 1,   -- admin toggle: show the theme page
+    tl_enabled TINYINT(1) NOT NULL DEFAULT 0,   -- admin toggle: show the theme page
     tl_modified DATETIME NULL DEFAULT NULL,
     PRIMARY KEY (tl_tag, tl_lang),
     UNIQUE KEY uq_tag_label_lang (tl_lang, tl_label),
