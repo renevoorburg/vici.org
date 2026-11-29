@@ -26,7 +26,11 @@ class SitemapTagsPage
 
     public function display(): void
     {
-        $cacheFile = sys_get_temp_dir() . '/vici_sitemap_tags.xml';
+        $dir = dirname(__DIR__, 3) . '/var';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        $cacheFile = $dir . '/sitemap-tags.xml';
 
         if (!is_file($cacheFile) || filemtime($cacheFile) < time() - self::CACHE_TTL) {
             $tmp = $cacheFile . '.' . getmypid();
@@ -44,7 +48,12 @@ class SitemapTagsPage
         $base = $this->session->getViciBase();
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
              . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        $seen = [];
         foreach ((new TagRepository($this->db))->getThemeSitemapEntries() as $row) {
+            if (isset($seen[$row['tl_slug']])) {
+                continue;
+            }
+            $seen[$row['tl_slug']] = true;
             $xml .= '<url><loc>' . $base . '/tag/' . rawurlencode($row['tl_slug']) . '</loc>';
             if (!empty($row['lastmod'])) {
                 $xml .= '<lastmod>' . $row['lastmod'] . '</lastmod>';

@@ -3,8 +3,10 @@
 -- (case-insensitively via utf8mb4_general_ci; enforced in application
 -- code — within one tag, multiple languages may share the same label).
 -- tl_slug is the effective URL slug; it defaults to the label and can be
--- overridden by an admin. tl_text holds the theme page HTML; a theme page
--- exists for a language only while tl_text is non-empty AND tl_enabled=1.
+-- overridden by an admin. It is globally unique because /tag/{slug}
+-- carries no language — even sibling languages of one tag need distinct
+-- slugs. tl_text holds the theme page HTML; a theme page exists for a
+-- language only while tl_text is non-empty AND tl_enabled=1.
 
 CREATE TABLE IF NOT EXISTS tags (
     tag_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -33,7 +35,7 @@ CREATE TABLE IF NOT EXISTS tag_labels (
     tl_modified DATETIME NULL DEFAULT NULL,
     PRIMARY KEY (tl_tag, tl_lang),
     UNIQUE KEY uq_tag_label_lang (tl_lang, tl_label),
-    UNIQUE KEY uq_tag_slug_lang (tl_lang, tl_slug),
+    UNIQUE KEY uq_tag_slug (tl_slug),
     FULLTEXT KEY ft_tag_label (tl_label)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 

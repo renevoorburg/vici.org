@@ -8,6 +8,7 @@ use Vici\DB\DBConnector;
 use Vici\I18n\Translator;
 use Vici\Model\Site\Site;
 use Vici\Model\Site\SiteRepository;
+use Vici\Model\Site\Tag\TagRepository;
 use Vici\Model\Site\Image\Image;
 use Vici\Geometries\Line as GeoLine;
 
@@ -25,6 +26,7 @@ class RDF extends APICall
     private array $printedPersons = [];
     private string $personBuffer = '';
     private array $translators = [];
+    private array $batchTags = [];
 
     public function __construct(Session $session)
     {
@@ -81,6 +83,8 @@ class RDF extends APICall
 
     private function printBatch(array $batch): void
     {
+        // one query per chunk instead of one per site
+        $this->batchTags = (new TagRepository($this->db))->getForRdfBatch($batch);
         foreach ($batch as $pntId) {
             $site = $this->siteRepo->findById((int)$pntId);
             if (!$site || !$site->isPublished) {
@@ -161,7 +165,7 @@ class RDF extends APICall
 
         // tags (TAGS.md): predicate+object when the admin set them,
         // otherwise the labels as schema:keywords per language
-        $tagRows = (new \Vici\Model\Site\Tag\TagRepository($this->db))->getForRdf($id);
+        $tagRows = $this->batchTags[$id] ?? [];
         $emittedPairs = [];
         $keywords = [];
         foreach ($tagRows as $tr) {

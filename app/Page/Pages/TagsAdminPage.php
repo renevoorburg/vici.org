@@ -5,6 +5,7 @@ namespace Vici\Page\Pages;
 use Vici\Page\PageRenderer;
 use Vici\Session\Session;
 use Vici\Security\AccessControl;
+use Vici\DB\DBConnector;
 use Vici\Model\Site\Tag\TagRepository;
 
 /**
@@ -35,7 +36,7 @@ class TagsAdminPage extends PageRenderer
             if (!$session->isCsrfTokenValid($_POST['csrf_token'] ?? null)) {
                 $error = 'Invalid form token. Please reload the page and try again.';
             } else {
-                $error = $this->handlePost($repo, $session->getAvailableLanguages());
+                $error = $this->handlePost($repo, $session->getDBConnector(), $session->getAvailableLanguages());
                 if ($error === null) {
                     // PRG: reload detail (or list after merge/delete)
                     $target = (int)($_POST['tag_id'] ?? 0);
@@ -72,7 +73,7 @@ class TagsAdminPage extends PageRenderer
             $this->assign('tag', $tag);
             $this->assign('tag_langs', $langs);
             $this->assign('predicates', $repo->getPredicates());
-            $this->assign('use_count', $this->useCount($repo, $tagId));
+            $this->assign('use_count', $repo->getUseCount($tagId));
         } else {
             $this->assign('tag_id', 0);
             $this->assign('tags', $repo->listAll());
@@ -81,7 +82,7 @@ class TagsAdminPage extends PageRenderer
         $this->assign('title', $session->translator->get('Tags'));
     }
 
-    private function handlePost(TagRepository $repo, array $languages): ?string
+    private function handlePost(TagRepository $repo, DBConnector $db, array $languages): ?string
     {
         $isAdmin = $this->getTemplateVars('is_admin');
 
@@ -91,7 +92,13 @@ class TagsAdminPage extends PageRenderer
             if (!in_array($lang, $languages, true) || mb_strlen($label) < 2) {
                 return 'A new tag needs a label of at least two characters and a language.';
             }
-            $newId = $repo->createTag($label, $lang);
+            try {
+                $newId = $repo->createTag($label, $lang);
+            } catch (\RuntimeException $e) {
+                return $e->getMessage();
+            } catch (\Throwable $e) {
+                return 'Could not create the tag.';
+            }
             if ($newId === null) {
                 return sprintf('Label "%s" is already in use.', $label);
             }
@@ -104,90 +111,116 @@ class TagsAdminPage extends PageRenderer
             return 'Unknown tag.';
         }
 
-        switch ($_POST['action'] ?? '') {
-            case 'save_labels':
-                // a label identifies exactly one tag across all languages —
-                // validate everything before writing anything
-                foreach ($languages as $lang) {
-                    $label = mb_substr(trim((string)($_POST['label_' . $lang] ?? '')), 0, 63);
-                    if ($label === '') {
-                        continue;
+        try {
+            switch ($_POST['action'] ?? '') {
+                case 'save_labels':
+                    return $this->saveLabels($repo, $db, $tagId, $languages, $isAdmin);
+
+                case 'save_predicate':
+                    if (!$isAdmin) {
+                        return 'Only admins manage linked data.';
                     }
-                    $owner = $repo->findTagByLabel($label);
-                    if ($owner !== null && $owner !== $tagId) {
-                        return sprintf('Label "%s" is already in use by tag %d.', $label, $owner);
-                    }
-                }
-                foreach ($languages as $lang) {
-                    $label = mb_substr(trim((string)($_POST['label_' . $lang] ?? '')), 0, 63);
-                    if ($label === '') {
-                        $repo->deleteLabel($tagId, $lang);
-                        continue;
-                    }
-                    $descr = trim((string)($_POST['descr_' . $lang] ?? ''));
-                    if ($isAdmin) {
-                        $slug = mb_substr(trim((string)($_POST['slug_' . $lang] ?? '')), 0, 63);
-                        if ($slug === '') {
-                            $slug = $label;
+                    $predicate = trim((string)($_POST['predicate'] ?? ''));
+                    $object = trim((string)($_POST['object'] ?? ''));
+                    if ($predicate !== '') {
+                        $valid = array_column($repo->getPredicates(), 'tp_predicate');
+                        if (!in_array($predicate, $valid, true)) {
+                            return 'Predicate is not in the managed vocabulary.';
                         }
-                        $text = trim((string)($_POST['text_' . $lang] ?? ''));
-                        $enabled = isset($_POST['enabled_' . $lang]);
-                        $repo->saveLabel($tagId, $lang, $label, $slug, $descr, $text, $enabled);
-                    } else {
-                        $repo->saveLabelBasics($tagId, $lang, $label, $descr);
                     }
-                }
-                return null;
-
-            case 'save_predicate':
-                if (!$isAdmin) {
-                    return 'Only admins manage linked data.';
-                }
-                $predicate = trim((string)($_POST['predicate'] ?? ''));
-                $object = trim((string)($_POST['object'] ?? ''));
-                if ($predicate !== '') {
-                    $valid = array_column($repo->getPredicates(), 'tp_predicate');
-                    if (!in_array($predicate, $valid, true)) {
-                        return 'Predicate is not in the managed vocabulary.';
+                    if ($object !== '' && !preg_match('#^https?://\S+$#i', $object)) {
+                        return 'Object must be a valid http(s) URI.';
                     }
-                }
-                if ($object !== '' && !preg_match('#^https?://\S+$#i', $object)) {
-                    return 'Object must be a valid http(s) URI.';
-                }
-                if ($predicate === '' && $object !== '') {
-                    return 'An object without a predicate is meaningless.';
-                }
-                $repo->setPredicateObject($tagId, $predicate !== '' ? $predicate : null, $object !== '' ? $object : null);
-                return null;
+                    if ($predicate === '' && $object !== '') {
+                        return 'An object without a predicate is meaningless.';
+                    }
+                    $repo->setPredicateObject($tagId, $predicate !== '' ? $predicate : null, $object !== '' ? $object : null);
+                    return null;
 
-            case 'merge':
-                if (!$isAdmin) {
-                    return 'Only admins can merge tags.';
-                }
-                $into = (int)($_POST['merge_into'] ?? 0);
-                if ($into <= 0 || $into === $tagId || $repo->getTag($into) === null) {
-                    return 'Unknown target tag for merge.';
-                }
-                $repo->merge($tagId, $into);
-                return null;
+                case 'merge':
+                    if (!$isAdmin) {
+                        return 'Only admins can merge tags.';
+                    }
+                    $into = (int)($_POST['merge_into'] ?? 0);
+                    if ($into <= 0 || $into === $tagId || $repo->getTag($into) === null) {
+                        return 'Unknown target tag for merge.';
+                    }
+                    $repo->merge($tagId, $into);
+                    return null;
 
-            case 'delete':
-                if (!$isAdmin) {
-                    return 'Only admins can delete tags.';
-                }
-                $repo->delete($tagId);
-                return null;
+                case 'delete':
+                    if (!$isAdmin) {
+                        return 'Only admins can delete tags.';
+                    }
+                    $repo->delete($tagId);
+                    return null;
+            }
+        } catch (\RuntimeException $e) {
+            return $e->getMessage();
+        } catch (\Throwable $e) {
+            return 'The operation failed. Please try again.';
         }
         return 'Unknown action.';
     }
 
-    private function useCount(TagRepository $repo, int $tagId): int
+    private function saveLabels(TagRepository $repo, DBConnector $db, int $tagId, array $languages, bool $isAdmin): ?string
     {
-        foreach ($repo->listAll() as $row) {
-            if ((int)$row['tag_id'] === $tagId) {
-                return (int)$row['use_count'];
+        // a label identifies exactly one tag across all languages —
+        // validate everything before writing anything
+        foreach ($languages as $lang) {
+            $label = mb_substr(trim((string)($_POST['label_' . $lang] ?? '')), 0, 63);
+            if ($label === '') {
+                continue;
+            }
+            $owner = $repo->findTagByLabel($label);
+            if ($owner !== null && $owner !== $tagId) {
+                return sprintf('Label "%s" is already in use by tag %d.', $label, $owner);
             }
         }
-        return 0;
+
+        // trusted users may not remove a language version that carries
+        // admin-managed theme content (text or the visibility toggle)
+        if (!$isAdmin) {
+            $themeLangs = [];
+            foreach ($repo->getLabels($tagId) as $row) {
+                if (trim((string)($row['tl_text'] ?? '')) !== '' || (int)$row['tl_enabled'] === 1) {
+                    $themeLangs[$row['tl_lang']] = true;
+                }
+            }
+            foreach ($languages as $lang) {
+                $label = mb_substr(trim((string)($_POST['label_' . $lang] ?? '')), 0, 63);
+                if ($label === '' && isset($themeLangs[$lang])) {
+                    return 'A language version with theme text can only be removed by an admin.';
+                }
+            }
+        }
+
+        $db->beginTransaction();
+        try {
+            foreach ($languages as $lang) {
+                $label = mb_substr(trim((string)($_POST['label_' . $lang] ?? '')), 0, 63);
+                if ($label === '') {
+                    $repo->deleteLabel($tagId, $lang);
+                    continue;
+                }
+                $descr = trim((string)($_POST['descr_' . $lang] ?? ''));
+                if ($isAdmin) {
+                    $slug = mb_substr(trim((string)($_POST['slug_' . $lang] ?? '')), 0, 63);
+                    if ($slug === '') {
+                        $slug = $label;
+                    }
+                    $text = trim((string)($_POST['text_' . $lang] ?? ''));
+                    $enabled = isset($_POST['enabled_' . $lang]);
+                    $repo->saveLabel($tagId, $lang, $label, $slug, $descr, $text, $enabled);
+                } else {
+                    $repo->saveLabelBasics($tagId, $lang, $label, $descr);
+                }
+            }
+            $db->commit();
+        } catch (\Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
+        return null;
     }
 }

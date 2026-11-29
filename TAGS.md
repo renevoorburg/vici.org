@@ -51,8 +51,10 @@ Beheerders (admins) kunnen daarnaast:
 - tags samenvoegen of verwijderen;
 - tags van predicaat/object voorzien.
 
-De slug-default is het label. Hernoemen breekt bestaande URL's — er
-wordt geen redirect-geschiedenis bijgehouden.
+De slug-default is het label. De slug is globaal uniek (de URL
+`/tag/{slug}` bevat geen taal); bij een conflict krijgt een automatisch
+gegenereerde slug een numerieke suffix. Hernoemen breekt bestaande URL's —
+er wordt geen redirect-geschiedenis bijgehouden.
 
 Samenvoegen/hernoemen is tevens de eerste verdediging tegen proliferatie
 en spam-tags.

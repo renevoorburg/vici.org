@@ -1608,8 +1608,8 @@ main.tagpage-home #map {
     border-radius: 0 0.25rem 0.25rem 0;
 }
 .tagpage-text {
-    /* no right padding: the text block lines up with the map edge */
-    padding: 0.5rem 0 1rem 0.5rem;
+    /* same whitespace as .textualcontent on the item page */
+    padding: 1.5rem 1.5rem 1rem;
     overflow-wrap: anywhere;
 }
 /* the global reset zeroes paragraph margins and hides link styling —
