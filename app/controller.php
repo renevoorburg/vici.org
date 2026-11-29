@@ -90,7 +90,9 @@ switch ($session->getRequestedAction()) {
             case 'tags':
                 $accessControl->setRequiresAuthenticatedUser(true);
                 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-                    $action = fn() => (new ApiPage\TagApiController($session))->suggest();
+                    $action = fn() => isset($_GET['labels'])
+                        ? (new ApiPage\TagApiController($session))->validate()
+                        : (new ApiPage\TagApiController($session))->suggest();
                 } else {
                     http_response_code(405);
                     $action = fn() => null;

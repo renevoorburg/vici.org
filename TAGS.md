@@ -12,8 +12,12 @@ Gebruikers kunnen tags toevoegen aan sites (locaties). Tags kiezen ze
 zelf.
 
 - Een tag is een entiteit met een label dat meertalig kan zijn.
-- Uniciteit van een label is case-insensitive per taal ("Tempel" en
-  "tempel" zijn dezelfde tag).
+- Uniciteit van een label is case-insensitive en geldt over alle talen
+  heen: een label identificeert precies één tag. Staat "Thermen" op tag
+  A in het Nederlands, dan kan tag B niet "Thermen" hebben in een andere
+  taal. Binnen één tag mogen meerdere talen wel hetzelfde label delen.
+  Invoer van een label dat alleen in een andere taal bestaat gebruikt de
+  bestaande tag en voegt het label in de actieve taal daaraan toe.
 - Een tag kan een LD-predicaat en -object hebben, om de linked data van
   de entiteit te verrijken. Om de RDF schoon te houden wordt het
   predicaat gekozen uit een door de beheerder vastgestelde lijst
@@ -24,23 +28,31 @@ zelf.
 
 ## Invoer
 
-Invoer van alleen de tag is genoeg. Na invoer van een nog niet bestaande
-tag krijgt de gebruiker de mogelijkheid ook een korte beschrijving in te
-voeren (gekoppeld aan de actuele taal, net als het label). Koppeling van
-een tag aan predicaat/object is een beheeractie.
+In het bewerkscherm kunnen alleen bestaande tags gekoppeld worden —
+nieuwe tags ontstaan nooit vanuit het bewerkscherm. Invoer van een
+onbekend label geeft een foutmelding. Bij invoer ziet de gebruiker na 2
+of meer tekens welke tags al bestaan met die begintekens en hoe vaak ze
+gebruikt zijn (populairste boven).
 
-Alleen gebruikers met een bevestigd account kunnen tags toevoegen.
+Alleen gebruikers met een bevestigd account kunnen tags koppelen.
 
 ## Beheer
 
-Beheerders kunnen:
+Tagbeheer gebeurt op de `/tags`-pagina, zichtbaar in het menu voor
+vertrouwde (trusted) gebruikers. Vertrouwde gebruikers kunnen:
+
+- nieuwe tags aanmaken (label + taal);
+- per taal het label en de korte beschrijving aanpassen.
+
+Beheerders (admins) kunnen daarnaast:
 
 - tekst voor een themapagina toevoegen (per taal);
-- tags samenvoegen, verwijderen of hernoemen (in elke taal);
-- tags van predicaat/object voorzien;
-- per taal een eigen slug (naam in de URL) instellen; de default is de
-  tagnaam zoals oorspronkelijk gekozen. Hernoemen breekt bestaande
-  URL's — er wordt geen redirect-geschiedenis bijgehouden.
+- per taal de slug instellen en de themapagina aan/uit zetten;
+- tags samenvoegen of verwijderen;
+- tags van predicaat/object voorzien.
+
+De slug-default is het label. Hernoemen breekt bestaande URL's — er
+wordt geen redirect-geschiedenis bijgehouden.
 
 Samenvoegen/hernoemen is tevens de eerste verdediging tegen proliferatie
 en spam-tags.

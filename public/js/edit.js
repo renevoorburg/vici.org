@@ -182,6 +182,107 @@ function initExtIdChecker() {
     });
 }
 
+// New (not yet saved) tags typed in the input show live as pills, exactly
+// like already-linked ones. Clicking such a pill removes the segment from
+// the input entirely — it was never in the database, so there is no
+// "marked for removal" state as with the existing pills.
+function initTagPills() {
+    var input = document.getElementById('frm_tags');
+    var container = document.querySelector('.tag-current');
+    if (!input || !container) return;
+    var tagbox = document.getElementById('tagbox');
+    var removeText = (tagbox && tagbox.dataset.tagsRemove) || 'Click to remove';
+
+    function render() {
+        container.querySelectorAll('.tag-pill--new').forEach(function (p) { p.remove(); });
+        input.value.split(',').forEach(function (part, idx) {
+            var label = part.trim();
+            if (label === '') return;
+            var pill = document.createElement('span');
+            pill.className = 'tag-pill tag-pill--edit tag-pill--new';
+            pill.title = removeText;
+            pill.setAttribute('role', 'button');
+            pill.setAttribute('tabindex', '0');
+            pill.appendChild(document.createTextNode(label));
+            var x = document.createElement('span');
+            x.className = 'tag-pill-x';
+            x.setAttribute('aria-hidden', 'true');
+            x.textContent = '×';
+            pill.appendChild(x);
+            function remove() {
+                var parts = input.value.split(',');
+                parts[idx] = '';
+                input.value = parts.map(function (s) { return s.trim(); })
+                    .filter(function (s) { return s !== ''; }).join(', ');
+                input.dispatchEvent(new Event('input'));
+                input.focus();
+            }
+            pill.addEventListener('click', remove);
+            pill.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    remove();
+                }
+            });
+            container.appendChild(pill);
+        });
+    }
+
+    input.addEventListener('input', render);
+    render();
+}
+
+// Live validation for the tags input, like the identifier checker: green ✓
+// when every comma-separated label is an existing tag, red ✗ with the
+// unknown ones listed otherwise. Empty input shows nothing.
+function initTagChecker() {
+    var input = document.getElementById('frm_tags');
+    if (!input) return;
+    var status = input.parentElement.querySelector('.extid-status');
+    if (!status) return;
+    var tagbox = document.getElementById('tagbox');
+    var okText = (tagbox && tagbox.dataset.tagsOk) || 'All tags exist';
+    var errText = (tagbox && tagbox.dataset.tagsError) || 'Unknown tags';
+    var timer = null;
+
+    function setStatus(cls, symbol, title) {
+        status.className = 'extid-status ' + cls;
+        status.textContent = symbol;
+        status.title = title;
+    }
+
+    function check() {
+        var value = input.value.trim();
+        if (value === '') {
+            setStatus('', '', '');
+            return;
+        }
+        setStatus('extid-status--pending', '…', '');
+        fetch('/api/tags?labels=' + encodeURIComponent(value), {
+            headers: { 'Accept': 'application/json' }
+        }).then(function (r) { return r.json(); }).then(function (data) {
+            if (input.value.trim() !== value) return;
+            if (data.unknown.length === 0) {
+                setStatus('extid-status--ok', '✓', okText);
+            } else {
+                setStatus('extid-status--error', '✗', errText + ': ' + data.unknown.join(', '));
+            }
+        }).catch(function () {
+            setStatus('', '', '');
+        });
+    }
+
+    input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(check, 400);
+    });
+    input.addEventListener('blur', check);
+
+    if (input.value.trim() !== '') {
+        check();
+    }
+}
+
 // Autocomplete for the tags input: suggestions after 2+ characters for the
 // last comma-separated segment, most-used first. Clicking a suggestion
 // replaces the segment being typed.
@@ -201,6 +302,7 @@ function initTagSuggest() {
         parts[parts.length - 1] = ' ' + label;
         input.value = parts.join(',').replace(/^,\s*/, '').trim() + ' ';
         box.innerHTML = '';
+        input.dispatchEvent(new Event('input'));
         input.focus();
     }
 

@@ -1,7 +1,7 @@
 {extends file="base.tpl"}
 
 {block name=main}
-    <main class="tagsadmin">
+    <main class="margin tagsadmin">
         <h1>{$tagsadmin_title|default:"Tags"}</h1>
 
         {if $admin_error}<div class="vici-error">{$admin_error|escape}</div>{/if}
@@ -25,14 +25,17 @@
                             <label class="vici-label" for="label_{$l.lang}">{$tagsadmin_label|default:"label"}</label>
                             <input class="vici-input vici-input--compact" type="text" id="label_{$l.lang}" name="label_{$l.lang}" value="{$l.row.tl_label|default:''|escape}" maxlength="63">
                         </div>
+                        {if $is_admin}
                         <div>
                             <label class="vici-label" for="slug_{$l.lang}">{$tagsadmin_slug|default:"slug"}</label>
                             <input class="vici-input vici-input--compact" type="text" id="slug_{$l.lang}" name="slug_{$l.lang}" value="{$l.row.tl_slug|default:''|escape}" maxlength="63" placeholder="{$l.row.tl_label|default:''|escape}">
                         </div>
+                        {/if}
                         <div>
                             <label class="vici-label" for="descr_{$l.lang}">{$tagsadmin_descr|default:"short description"}</label>
                             <input class="vici-input vici-input--compact" type="text" id="descr_{$l.lang}" name="descr_{$l.lang}" value="{$l.row.tl_descr|default:''|escape}" maxlength="255">
                         </div>
+                        {if $is_admin}
                         <div class="taglang-toggle">
                             <label class="vici-label" for="enabled_{$l.lang}">{$tagsadmin_enabled|default:"theme page"}</label>
                             <label><input type="checkbox" id="enabled_{$l.lang}" name="enabled_{$l.lang}" {if $l.row && $l.row.tl_enabled}checked{/if}> {$tagsadmin_enabled_label|default:"show /tag page"}</label>
@@ -40,15 +43,19 @@
                             <a class="vici-btn vici-btn--compact" href="/tag/{$l.row.tl_slug|escape:'url'}">{$tagsadmin_view|default:"view"}</a>
                             {/if}
                         </div>
+                        {/if}
                     </div>
+                    {if $is_admin}
                     <label class="vici-label" for="text_{$l.lang}">{$tagsadmin_text|default:"theme page text"}</label>
                     <textarea class="vici-input tag-editor" id="text_{$l.lang}" name="text_{$l.lang}" rows="8">{$l.row.tl_text|default:''|escape}</textarea>
+                    {/if}
                 </fieldset>
                 {/foreach}
-                <p class="vici-hint">{$tagsadmin_label_hint|default:"An empty label removes that language version. The slug defaults to the label; a theme page is shown only where text is present and the toggle is on."}</p>
+                <p class="vici-hint">{if $is_admin}{$tagsadmin_label_hint|default:"An empty label removes that language version. The slug defaults to the label; a theme page is shown only where text is present and the toggle is on."}{else}{$tagsadmin_label_hint_trusted|default:"An empty label removes that language version."}{/if}</p>
                 <input type="submit" class="vici-btn" value="{$tagsadmin_save|default:"Save labels"}">
             </form>
 
+            {if $is_admin}
             <form method="post" action="/tags">
                 <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                 <input type="hidden" name="tag_id" value="{$tag_id|escape}">
@@ -81,7 +88,24 @@
                 <input type="hidden" name="action" value="delete">
                 <input type="submit" class="vici-btn" value="{$tagsadmin_delete|default:"Delete tag"}">
             </form>
+            {/if}
         {else}
+            <form method="post" action="/tags" class="vici-form-grid tagsadmin-create">
+                <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                <input type="hidden" name="action" value="create">
+                <h3 class="vici-full-row">{$tagsadmin_create|default:"New tag"}</h3>
+                <label class="vici-label" for="create_label">{$tagsadmin_label|default:"label"}</label>
+                <input class="vici-input" type="text" id="create_label" name="create_label" maxlength="63" required>
+                <label class="vici-label" for="create_lang">{$tagsadmin_lang|default:"language"}</label>
+                <select class="vici-select" id="create_lang" name="create_lang">
+                    {foreach $create_langs as $cl}
+                    <option value="{$cl|escape}"{if $cl == $lang} selected{/if}>{$cl|escape}</option>
+                    {/foreach}
+                </select>
+                <div class="vici-grid-field"><input type="submit" class="vici-btn" value="{$tagsadmin_create_btn|default:"Create tag"}"></div>
+            </form>
+
+            <div class="table-scroll">
             <table class="stats-table">
                 <thead>
                     <tr>
@@ -106,12 +130,13 @@
                 {/foreach}
                 </tbody>
             </table>
+            </div>
         {/if}
     </main>
 {/block}
 
 {block name=footerscripts}
-    {if $tag_id > 0}
+    {if $tag_id > 0 && $is_admin}
     <script src="/vendor/ckeditor/ckeditor/ckeditor.js"></script>
     <script>
         document.querySelectorAll('textarea.tag-editor').forEach(function (el) {

@@ -1,5 +1,7 @@
 -- Tags and theme pages; see TAGS.md.
--- Labels are unique per language case-insensitively (utf8mb4_general_ci).
+-- A label identifies exactly one tag across all languages
+-- (case-insensitively via utf8mb4_general_ci; enforced in application
+-- code — within one tag, multiple languages may share the same label).
 -- tl_slug is the effective URL slug; it defaults to the label and can be
 -- overridden by an admin. tl_text holds the theme page HTML; a theme page
 -- exists for a language only while tl_text is non-empty AND tl_enabled=1.

@@ -57,21 +57,7 @@
             </div>
         {/foreach}
     {elseif $edit_tab == 'data'}
-    {if $new_tags}
-    <form class="vici-form" method="post" action="/edit/{$pntid}">
-        <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-        <fieldset class="tag-step2">
-            <legend>{$edit_tag_step2_title|default:"Describe the new tags"}</legend>
-            <p class="vici-hint">{$edit_tag_step2_hint|default:"You just created the tags below. Optionally add a short description per tag (stored in the current language). You can also skip this step."}</p>
-            {foreach from=$new_tags item=nt}
-            <label class="vici-label" for="tag_descr_{$nt.tl_tag|escape}">{$nt.tl_label|escape}</label>
-            <input class="vici-input" type="text" id="tag_descr_{$nt.tl_tag|escape}" name="tag_descrs[{$nt.tl_tag|escape}]" maxlength="255">
-            {/foreach}
-            <input type="submit" class="vici-btn" value="{$edit_tag_step2_submit|default:"Save descriptions"}">
-            <a class="vici-btn vici-btn--link" href="/vici/{$pntid}">{$edit_tag_step2_skip|default:"Skip"}</a>
-        </fieldset>
-    </form>
-    {/if}
+
     <form class="vici-form" method="post" action="{if $is_new}/add{else}/edit/{$pntid}{/if}">
         <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
         <div class="vici-form-grid">
@@ -82,16 +68,21 @@
             <label class="vici-label vici-label--top" for="short_edit">{$edit_label_summary|default:"Summary"} <span class="vici-hint">({$edit_required|default:"required"})</span></label>
             <textarea class="vici-textarea" id="short_edit" name="short_edit" rows="3" required>{$f_summary|escape}</textarea>
 
-            <div class="vici-full-row" id="tagbox">
-                <label class="vici-label" for="frm_tags">{$edit_label_tags|default:"Tags"}</label>
-                {if $site_tags}
+            <label class="vici-label vici-label--top" for="frm_tags">{$edit_label_tags|default:"Tags"}</label>
+            <div class="vici-grid-field" id="tagbox"
+                 data-tags-ok="{$edit_tags_ok|default:"All tags exist"|escape:'html'}"
+                 data-tags-error="{$edit_tags_error|default:"Unknown tags"|escape:'html'}"
+                 data-tags-remove="{$edit_tag_remove_hint|default:"Click to remove"|escape:'html'}">
                 <div class="tag-current">
                     {foreach from=$site_tags item=tag}
-                    <label class="tag-pill tag-pill--edit"><input type="checkbox" name="remove_tags[]" value="{$tag.ptl_tag|escape}"> {$tag.label|escape} <span class="vici-hint">({$edit_tag_unlink|default:"unlink"})</span></label>
+                    <label class="tag-pill tag-pill--edit" title="{$edit_tag_unlink_hint|default:"Click to unlink — applies when you save"|escape:'html'}"><input type="checkbox" name="remove_tags[]" value="{$tag.ptl_tag|escape}">{$tag.label|escape}<span class="tag-pill-x" aria-hidden="true">×</span></label>
                     {/foreach}
                 </div>
-                {/if}
-                <input class="vici-input" type="text" id="frm_tags" name="frm_tags" value="{$f_tags|escape}" autocomplete="off" placeholder="{$edit_tags_placeholder|default:"comma-separated tags"|escape:'html'}">
+                <span class="vici-extid-field">
+                    <input class="vici-input" type="text" id="frm_tags" name="frm_tags" value="{$f_tags|escape}" autocomplete="off" placeholder="{$edit_tags_placeholder|default:"comma-separated tags"|escape:'html'}">
+                    <span class="extid-status" aria-live="polite"></span>
+                </span>
+                {if $is_trusted}<p class="vici-hint">{$edit_tags_no_create|default:"You can only link existing tags here. Manage tags via the “Tags” menu."}</p>{/if}
                 <div id="tag_suggestions" aria-live="polite"></div>
             </div>
 
@@ -285,6 +276,8 @@ document.getElementById('frm_ownership')?.addEventListener('change', function ()
 editPage();
 initExtIdChecker();
 initTagSuggest();
+initTagChecker();
+initTagPills();
 (function () {
     var coordsField = document.getElementById('coords_frm');
     var lng = 12.5, lat = 41.9, zoom = 5;

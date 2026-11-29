@@ -636,7 +636,8 @@ strong {
 }
 
 /* scrollable wrapper: lets the heatmap swipe left-right on narrow screens */
-.heatmap-scroll {
+.heatmap-scroll,
+.table-scroll {
     overflow-x: auto;
     padding-bottom: 0.25rem;
 }
@@ -1648,6 +1649,33 @@ main.tagpage-home .highlights-column {
     }
 }
 
+/* tag admin page: forms stay compact instead of sprawling across the
+   full content width */
+main.tagsadmin form {
+    max-width: 52rem;
+}
+main.tagsadmin .tagsadmin-create {
+    max-width: 26rem;
+    margin-bottom: 1.5rem;
+}
+/* the tags overview has six columns incl. long predicate/object URIs —
+   wider than the default stats-table cap, narrow columns never wrap,
+   URIs wrap anywhere (a table never shrinks below its min-content) */
+main.tagsadmin .stats-table {
+    max-width: 52rem;
+}
+main.tagsadmin .stats-table th {
+    white-space: nowrap;
+}
+main.tagsadmin .stats-table td:first-child,
+main.tagsadmin .stats-table td:nth-child(4),
+main.tagsadmin .stats-table td:last-child {
+    white-space: nowrap;
+}
+main.tagsadmin .stats-table td:nth-child(5) {
+    overflow-wrap: anywhere;
+}
+
 /* per-language blocks on the tag admin page */
 .taglang-block {
     border: 1px solid #e2e8f0;
@@ -1695,22 +1723,31 @@ main.tagpage-home .highlights-column {
     padding: 0.1em 0.5em;
     margin-right: 0.3em;
     white-space: nowrap;
+    cursor: pointer;
+}
+/* the checkbox is the no-JS carrier for the unlink mark — visually the
+   pill itself with its × is the control */
+.tag-pill--edit input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.tag-pill-x {
+    color: #1e3a8a;
+    font-weight: 600;
+    margin-left: 0.35em;
+}
+.tag-pill--edit:has(input[type="checkbox"]:checked) {
+    background: #f5dcdc;
+    text-decoration: line-through;
+    opacity: 0.75;
+}
+.tag-pill--edit:has(input[type="checkbox"]:focus-visible) {
+    outline: 2px solid #1e3a8a;
+    outline-offset: 1px;
 }
 
-/* second step of the edit flow: descriptions for newly created tags */
-.tag-step2 {
-    border: 1px solid #dce9f5;
-    border-radius: 0.25rem;
-    padding: 0.75rem 1rem;
-    margin-bottom: 1rem;
-}
-.tag-step2 legend {
-    font-weight: 600;
-    padding: 0 0.3em;
-}
-.tag-step2 .vici-input {
-    margin-bottom: 0.6rem;
-}
 .vici-btn--link {
     background: none;
     color: #1e3a8a;

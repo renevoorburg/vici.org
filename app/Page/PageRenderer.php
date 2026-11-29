@@ -33,6 +33,8 @@ class PageRenderer extends Smarty
         }
         $this->assign('is_admin',
             $this->session->hasUser() && $this->session->getUser()->isAdmin());
+        $this->assign('is_trusted',
+            $this->session->hasUser() && $this->session->getUser()->isTrusted());
         if ($this->session->hasUser()) {
             $this->assign('username', $this->session->getUser()->getName());
             $this->assign('user_id', $this->session->getUser()->getId());
@@ -126,7 +128,7 @@ class PageRenderer extends Smarty
         }
 
         // Zoek alle Smarty variabelen met standaardwaarden
-        preg_match_all('/{\$([\w_]+)\|default:"([^"]+)"}/', $templateContent, $matches, PREG_SET_ORDER);
+        preg_match_all('/{\$([\w_]+)\|default:"([^"]+)"[^}]*}/', $templateContent, $matches, PREG_SET_ORDER);
         foreach ($matches as $match) {
             $baseVars[$match[1]] = $match[2];
         }

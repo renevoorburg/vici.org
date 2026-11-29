@@ -6,9 +6,10 @@ use PDO;
 use Vici\DB\DBConnector;
 
 /**
- * Tags and theme pages; see TAGS.md. Labels are unique per language
- * (case-insensitive via the utf8mb4_general_ci collation). tl_slug is the
- * effective URL slug and defaults to the label.
+ * Tags and theme pages; see TAGS.md. A label identifies exactly one tag
+ * across all languages (case-insensitive via the utf8mb4_general_ci
+ * collation) — within a single tag, multiple languages may share the same
+ * label. tl_slug is the effective URL slug and defaults to the label.
  */
 class TagRepository
 {
@@ -62,22 +63,21 @@ class TagRepository
     }
 
     /**
-     * Find the tag for a label in a language, creating tag + label when
-     * absent. $descr is stored only on creation. Returns the tag id.
+     * Find the tag carrying $label in any language. Labels are globally
+     * unique (see the class docblock), so this identifies at most one tag.
      */
-    public function findOrCreate(string $label, string $lang, ?string $descr = null): int
+    public function findTagByLabel(string $label): ?int
     {
         $stmt = $this->db->prepare(
-            "SELECT tl_tag FROM tag_labels WHERE tl_lang = :lang AND tl_label = :label LIMIT 1"
+            "SELECT tl_tag FROM tag_labels WHERE tl_label = :label LIMIT 1"
         );
-        $stmt->execute(['lang' => $lang, 'label' => $label]);
+        $stmt->execute(['label' => $label]);
         $tagId = $stmt->fetchColumn();
-        if ($tagId) {
-            return (int)$tagId;
-        }
+        return $tagId ? (int)$tagId : null;
+    }
 
-        $this->db->prepare("INSERT INTO tags () VALUES ()")->execute();
-        $tagId = (int)$this->db->lastInsertId();
+    private function insertLabel(int $tagId, string $lang, string $label, ?string $descr = null): void
+    {
         $this->db->prepare(
             "INSERT INTO tag_labels (tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_modified)
              VALUES (:tag, :lang, :label, :slug, :descr, NOW())"
@@ -85,7 +85,6 @@ class TagRepository
             'tag' => $tagId, 'lang' => $lang, 'label' => $label,
             'slug' => self::normalizeSlug($label), 'descr' => ($descr !== '' ? $descr : null),
         ]);
-        return $tagId;
     }
 
     public function link(int $tagId, int $pntId, int $userId): void
@@ -222,40 +221,6 @@ class TagRepository
         return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
     }
 
-    /**
-     * Labels in one language for a set of tag ids — used by the second
-     * step of the edit flow, which offers a description per new tag.
-     */
-    public function getLabelsInLang(array $tagIds, string $lang): array
-    {
-        $tagIds = array_values(array_filter(array_map('intval', $tagIds)));
-        if ($tagIds === []) {
-            return [];
-        }
-        $in = implode(',', $tagIds);
-        $stmt = $this->db->prepare(
-            "SELECT tl_tag, tl_label FROM tag_labels WHERE tl_tag IN ($in) AND tl_lang = :lang ORDER BY tl_label"
-        );
-        $stmt->execute(['lang' => $lang]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    /**
-     * Store a description only when none exists yet, so the edit flow's
-     * second step never overwrites a description written by someone else.
-     */
-    public function setDescriptionIfEmpty(int $tagId, string $lang, string $descr): void
-    {
-        $descr = trim($descr);
-        if ($descr === '') {
-            return;
-        }
-        $this->db->prepare(
-            "UPDATE tag_labels SET tl_descr = :descr, tl_modified = NOW()
-             WHERE tl_tag = :tag AND tl_lang = :lang AND (tl_descr IS NULL OR tl_descr = '')"
-        )->execute(['descr' => $descr, 'tag' => $tagId, 'lang' => $lang]);
-    }
-
     public function getTag(int $tagId): ?array
     {
         $stmt = $this->db->prepare(
@@ -299,6 +264,41 @@ class TagRepository
             'text' => ($text !== null && trim($text) !== '' ? $text : null),
             'enabled' => $enabled ? 1 : 0,
         ]);
+    }
+
+    /**
+     * Trusted-user variant of saveLabel: only label and description.
+     * Slug defaults to the label on insert; slug, text and the enabled
+     * toggle of existing rows stay untouched (those are admin terrain).
+     */
+    public function saveLabelBasics(int $tagId, string $lang, string $label, ?string $descr): void
+    {
+        $this->db->prepare(
+            "INSERT INTO tag_labels (tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_modified)
+             VALUES (:tag, :lang, :label, :slug, :descr, NOW())
+             ON DUPLICATE KEY UPDATE
+               tl_label = VALUES(tl_label), tl_descr = VALUES(tl_descr),
+               tl_modified = NOW()"
+        )->execute([
+            'tag' => $tagId, 'lang' => $lang, 'label' => $label,
+            'slug' => self::normalizeSlug($label),
+            'descr' => ($descr !== null && $descr !== '' ? $descr : null),
+        ]);
+    }
+
+    /**
+     * Create a new tag with one label. Returns the new tag id, or null
+     * when the label is already in use.
+     */
+    public function createTag(string $label, string $lang): ?int
+    {
+        if ($this->findTagByLabel($label) !== null) {
+            return null;
+        }
+        $this->db->prepare("INSERT INTO tags () VALUES ()")->execute();
+        $tagId = (int)$this->db->lastInsertId();
+        $this->insertLabel($tagId, $lang, $label);
+        return $tagId;
     }
 
     public function deleteLabel(int $tagId, string $lang): void
