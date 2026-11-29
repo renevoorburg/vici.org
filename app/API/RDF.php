@@ -76,7 +76,7 @@ class RDF extends APICall
         echo '@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .', "\n";
         echo '@prefix gis:    <http://www.opengis.net/ont/geosparql#> .', "\n";
         echo '@prefix sf:     <http://www.opengis.net/ont/sf#> .', "\n";
-        echo '@prefix sdo:    <https://schema.org/> .', "\n";
+        echo '@prefix sdo:    <http://schema.org/> .', "\n";
         echo '@prefix vici:   <http://vici.org/ns/2026/06/> .', "\n";
         echo "\n";
     }
