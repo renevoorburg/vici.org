@@ -1635,6 +1635,14 @@ main.tagpage-home .highlights-column {
 .tag-descr {
     font-weight: 600;
 }
+/* crawlable list of tagged sites below the theme text; same side
+   whitespace as .tagpage-text */
+.tagpage-sites {
+    padding: 0 1.5rem 1rem;
+}
+.tagpage-sites h2 {
+    margin: 0 0 0.25rem;
+}
 @media (max-width: 768px) {
     main.tagpage-home {
         flex-direction: column;

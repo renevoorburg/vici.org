@@ -116,6 +116,7 @@ return [
     "Classification" => "Classificatie",
     "Identifiers" => "Identifiers",
     "Nearby sites" => "In de buurt",
+    "Sites with this tag" => "Sites met dit thema",
     "Relevant museums" => "Relevante musea",
     "Use and reuse" => "Gebruik en herbruik",
     "Creators" => "Bijdrage",

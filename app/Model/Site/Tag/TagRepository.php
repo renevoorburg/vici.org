@@ -210,6 +210,25 @@ class TagRepository
     }
 
     /**
+     * Published sites carrying a tag, for the crawlable list on the theme
+     * page. Title prefers the psummaries name in $lang, falling back to the
+     * default points.pnt_name.
+     */
+    public function getSitesForTag(int $tagId, string $lang): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT p.pnt_id, COALESCE(s.psum_pnt_name, p.pnt_name) AS title
+             FROM pnt_tag_lnk l
+             JOIN points p ON p.pnt_id = l.ptl_pnt
+             LEFT JOIN psummaries s ON s.psum_pnt_id = p.pnt_id AND s.psum_lang = :lang
+             WHERE l.ptl_tag = :tag AND p.pnt_hide = 0
+             ORDER BY title"
+        );
+        $stmt->execute(['tag' => $tagId, 'lang' => $lang]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
      * Resolve a theme-page slug to its label row. Slugs are unique per
      * language; the match is case-insensitive through the collation.
      */

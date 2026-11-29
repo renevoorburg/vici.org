@@ -2,6 +2,7 @@
 
 namespace Vici\Page\Pages;
 
+use Vici\I18n\Translator;
 use Vici\Page\PageRenderer;
 use Vici\Session\Session;
 use Vici\Model\Site\Tag\TagRepository;
@@ -68,6 +69,8 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_descr', $row['tl_descr']);
         $this->assign('tag_text', $row['tl_text']);   // admin-authored HTML, rendered raw
         $this->assign('tag_id', $tagId);
+        $this->assign('tag_sites', $repo->getSitesForTag($tagId, $row['tl_lang']));
+        $this->assign('tag_sites_heading', (new Translator($row['tl_lang']))->get('Sites with this tag'));
         $this->assign('meta_description', $metaDescription);
         $this->assign('canonical_url', $canonicalUrl);
         $this->assign('hreflang_alternates', $hreflangAlternates);

@@ -115,6 +115,7 @@ return [
     "Classification" => "Classification",
     "Identifiers" => "Identifiants",
     "Nearby sites" => "Sites à proximité",
+    "Sites with this tag" => "Sites sur ce thème",
     "Relevant museums" => "Musées pertinents",
     "Use and reuse" => "Utilisation et réutilisation",
     "Creators" => "Contributeurs",

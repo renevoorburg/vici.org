@@ -208,6 +208,7 @@ function updateHighlightsBox(highlights) {
         const summary = esc(highlight.properties.summary || '');
         const img = highlight.properties.img;
         const id = String(highlight.properties.id || '');
+        const titleHtml = id ? `<a href="/vici/${esc(id)}">${title}</a>` : title;
         const imageTag = img
             ? `<img src="https://images.vici.org/crop/w440xh248${esc(img)}" class="highlight-image highlight-map-link" data-marker-id="${esc(id)}" alt="${title}" />`
             : '';
@@ -217,7 +218,7 @@ function updateHighlightsBox(highlights) {
                 ${imageTag}
                 <div class="highlight-info">
                     <div class="highlight-content">
-                        <div class="font-semibold">${title}</div>
+                        <div class="font-semibold">${titleHtml}</div>
                         <div>
                             ${summary}
                             ${id ? `<button type="button" class="show-on-map-btn" data-marker-id="${esc(id)}">${esc(trl('show on map'))}</button>` : ''}</div>
