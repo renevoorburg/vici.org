@@ -366,9 +366,29 @@ class TagRepository
 
     public function saveLabel(int $tagId, string $lang, string $label, string $slug, ?string $descr, ?string $text, bool $enabled = true): void
     {
-        $slug = self::normalizeSlug($slug);
+        $exists = $this->labelRowExists($tagId, $lang);
         if ($slug === '') {
-            throw new \RuntimeException('The slug must contain at least one letter or number.');
+            // an empty slug field keeps the current slug of an existing
+            // row; for a new row the slug is derived from the label, with
+            // a numeric suffix when that slug is already taken
+            if ($exists) {
+                $stmt = $this->db->prepare(
+                    "SELECT tl_slug FROM tag_labels WHERE tl_tag = :tag AND tl_lang = :lang"
+                );
+                $stmt->execute(['tag' => $tagId, 'lang' => $lang]);
+                $slug = (string)$stmt->fetchColumn();
+            } else {
+                $base = self::normalizeSlug($label);
+                if ($base === '') {
+                    throw new \RuntimeException('The label does not produce a usable slug.');
+                }
+                $slug = $this->uniqueSlug($base);
+            }
+        } else {
+            $slug = self::normalizeSlug($slug);
+            if ($slug === '') {
+                throw new \RuntimeException('The slug must contain at least one letter or number.');
+            }
         }
         $this->assertNoConflict($tagId, $lang, $label, $slug);
         $descr = ($descr !== null && $descr !== '' ? $descr : null);
@@ -380,7 +400,7 @@ class TagRepository
         // explicit INSERT/UPDATE per primary key: ON DUPLICATE KEY UPDATE
         // would also fire on the label/slug unique keys and overwrite the
         // conflicting row, which may belong to a different tag
-        if ($this->labelRowExists($tagId, $lang)) {
+        if ($exists) {
             $this->db->prepare(
                 "UPDATE tag_labels SET tl_label = :label, tl_slug = :slug,
                         tl_descr = :descr, tl_text = :text, tl_enabled = :enabled,

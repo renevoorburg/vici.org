@@ -182,54 +182,90 @@ function initExtIdChecker() {
     });
 }
 
-// New (not yet saved) tags typed in the input show live as pills, exactly
-// like already-linked ones. Clicking such a pill removes the segment from
-// the input entirely — it was never in the database, so there is no
-// "marked for removal" state as with the existing pills.
+// New (not yet saved) tags become pills — exactly like already-linked
+// ones — as soon as a segment is finished with a comma or Enter, or a
+// suggestion is picked. The input itself only holds the tag currently
+// being typed, so nothing shows twice; on submit the committed pills are
+// merged back into the input, so the server keeps receiving one
+// comma-separated field. Clicking such a pill removes it — it was never
+// in the database, so there is no "marked for removal" state as with the
+// existing pills. Labels already linked to the site are silently skipped.
 function initTagPills() {
     var input = document.getElementById('frm_tags');
     var container = document.querySelector('.tag-current');
     if (!input || !container) return;
     var tagbox = document.getElementById('tagbox');
     var removeText = (tagbox && tagbox.dataset.tagsRemove) || 'Click to remove';
+    var form = input.closest('form');
+    var committed = [];
+    input._committedTags = committed;
 
-    function render() {
-        container.querySelectorAll('.tag-pill--new').forEach(function (p) { p.remove(); });
-        input.value.split(',').forEach(function (part, idx) {
-            var label = part.trim();
-            if (label === '') return;
-            var pill = document.createElement('span');
-            pill.className = 'tag-pill tag-pill--edit tag-pill--new';
-            pill.title = removeText;
-            pill.setAttribute('role', 'button');
-            pill.setAttribute('tabindex', '0');
-            pill.appendChild(document.createTextNode(label));
-            var x = document.createElement('span');
-            x.className = 'tag-pill-x';
-            x.setAttribute('aria-hidden', 'true');
-            x.textContent = '×';
-            pill.appendChild(x);
-            function remove() {
-                var parts = input.value.split(',');
-                parts[idx] = '';
-                input.value = parts.map(function (s) { return s.trim(); })
-                    .filter(function (s) { return s !== ''; }).join(', ');
-                input.dispatchEvent(new Event('input'));
-                input.focus();
+    function existingLabels() {
+        var labels = committed.map(function (l) { return l.toLowerCase(); });
+        container.querySelectorAll('.tag-pill:not(.tag-pill--new)').forEach(function (p) {
+            labels.push(p.textContent.replace(/×\s*$/, '').trim().toLowerCase());
+        });
+        return labels;
+    }
+
+    function commit(label) {
+        label = label.trim();
+        if (label === '' || existingLabels().indexOf(label.toLowerCase()) !== -1) return;
+        committed.push(label);
+        var pill = document.createElement('span');
+        pill.className = 'tag-pill tag-pill--edit tag-pill--new';
+        pill.title = removeText;
+        pill.setAttribute('role', 'button');
+        pill.setAttribute('tabindex', '0');
+        pill.appendChild(document.createTextNode(label));
+        var x = document.createElement('span');
+        x.className = 'tag-pill-x';
+        x.setAttribute('aria-hidden', 'true');
+        x.textContent = '×';
+        pill.appendChild(x);
+        function remove() {
+            committed.splice(committed.indexOf(label), 1);
+            pill.remove();
+            input.dispatchEvent(new Event('input'));
+            input.focus();
+        }
+        pill.addEventListener('click', remove);
+        pill.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                remove();
             }
-            pill.addEventListener('click', remove);
-            pill.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    remove();
-                }
-            });
-            container.appendChild(pill);
+        });
+        container.appendChild(pill);
+        input.dispatchEvent(new Event('input'));
+    }
+    input._commitTag = commit;
+
+    input.addEventListener('input', function () {
+        if (input.value.indexOf(',') === -1) return;
+        var parts = input.value.split(',');
+        input.value = parts.pop();
+        parts.forEach(commit);
+    });
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            commit(input.value);
+            input.value = '';
+        }
+    });
+    if (form) {
+        form.addEventListener('submit', function () {
+            var all = committed.slice();
+            if (input.value.trim() !== '') all.push(input.value.trim());
+            input.value = all.join(', ');
         });
     }
 
-    input.addEventListener('input', render);
-    render();
+    // a reposted form (validation error elsewhere) arrives with the tags
+    // still comma-separated in the input — move them into pills
+    input.value.split(',').forEach(commit);
+    input.value = '';
 }
 
 // Live validation for the tags input, like the identifier checker: green ✓
@@ -251,8 +287,14 @@ function initTagChecker() {
         status.title = title;
     }
 
+    function combinedValue() {
+        var committed = Array.isArray(input._committedTags) ? input._committedTags.slice() : [];
+        if (input.value.trim() !== '') committed.push(input.value.trim());
+        return committed.join(', ');
+    }
+
     function check() {
-        var value = input.value.trim();
+        var value = combinedValue();
         if (value === '') {
             setStatus('', '', '');
             return;
@@ -261,7 +303,7 @@ function initTagChecker() {
         fetch('/api/tags?labels=' + encodeURIComponent(value), {
             headers: { 'Accept': 'application/json' }
         }).then(function (r) { return r.json(); }).then(function (data) {
-            if (input.value.trim() !== value) return;
+            if (combinedValue() !== value) return;
             if (data.unknown.length === 0) {
                 setStatus('extid-status--ok', '✓', okText);
             } else {
@@ -298,11 +340,13 @@ function initTagSuggest() {
     }
 
     function replaceLastSegment(label) {
-        var parts = input.value.split(',');
-        parts[parts.length - 1] = ' ' + label;
-        input.value = parts.join(',').replace(/^,\s*/, '').trim() + ' ';
+        input.value = '';
         box.innerHTML = '';
-        input.dispatchEvent(new Event('input'));
+        if (typeof input._commitTag === 'function') {
+            input._commitTag(label);
+        } else {
+            input.value = label;
+        }
         input.focus();
     }
 
