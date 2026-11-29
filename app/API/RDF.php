@@ -173,7 +173,7 @@ class RDF extends APICall
                 $pair = $tr['tag_predicate'] . ' ' . $tr['tag_object'];
                 if (!isset($emittedPairs[$pair])) {
                     $emittedPairs[$pair] = true;
-                    echo '  <', $this->sanitizeUri($tr['tag_predicate']), '> <', $this->sanitizeUri($tr['tag_object']), '> ;', "\n";
+                    echo '  ', $this->compactUri($tr['tag_predicate']), ' ', $this->compactUri($tr['tag_object']), ' ;', "\n";
                 }
             } elseif (!empty($tr['tl_label'])) {
                 $keywords[$tr['tl_lang']][] = $tr['tl_label'];
@@ -399,6 +399,20 @@ class RDF extends APICall
             echo $this->personBuffer;
             $this->personBuffer = '';
         }
+    }
+
+    /**
+     * Emits a stored tag predicate/object IRI: schema.org IRIs use the
+     * declared sdo: prefix, everything else stays a full <...> IRI.
+     */
+    private function compactUri($uri)
+    {
+        foreach (['http://schema.org/', 'https://schema.org/'] as $base) {
+            if (str_starts_with($uri, $base)) {
+                return 'sdo:' . substr($uri, strlen($base));
+            }
+        }
+        return '<' . $this->sanitizeUri($uri) . '>';
     }
 
     private function sanitizeUri($uri)
