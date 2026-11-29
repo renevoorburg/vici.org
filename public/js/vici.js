@@ -223,7 +223,8 @@ function ViciWidget(element, options) {
             }
         })(),
         tagParam : (options.tagFilter) ? '&tag=' + parseInt(options.tagFilter) : '',
-        requireParam : (options.focus) ? '&require=' + options.focus : ''
+        requireParam : (options.focus) ? '&require=' + options.focus : '',
+        alwaysLargeIcons : (options.alwaysLargeIcons === true)
     };
     mapState.langReq = (mapState.lang === (navigator.language.substring(0, 2) || navigator.userLanguage).substring(0, 2)) ? '' : '&lang='+mapState.lang;
 
@@ -600,11 +601,13 @@ function ViciWidget(element, options) {
             ((session.filter.era === "historicalEra") && (!isContemporary(marker.vici.kind)));
 
         if (visibilityMatch && eraMatch) {
-            // return appropriate icon for zoomlevel:
+            // return appropriate icon for zoomlevel (unless large icons
+            // are forced, e.g. on tag theme pages — then markers are
+            // always visible at full size regardless of zoom):
             let zoomlevel = map.getView().getZoom();
-            if (zoomlevel >= marker.vici.zoomSmall) {
+            if (mapState.alwaysLargeIcons || zoomlevel >= marker.vici.zoomSmall) {
                 marker.vici.display=true;
-                if (zoomlevel >= marker.vici.zoomNormal) {
+                if (mapState.alwaysLargeIcons || zoomlevel >= marker.vici.zoomNormal) {
                     if (marker.vici.identified) {
                         return markerIcons[marker.vici.kind].normal;
                     } else {
