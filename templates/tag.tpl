@@ -29,16 +29,6 @@
             <div class="tagpage-text">
                 {$tag_text}
             </div>
-            {if $tag_sites}
-            <div class="sitelist tagpage-sites">
-                <h2>{$tag_sites_heading|default:"Sites with this tag"} ({$tag_sites|@count})</h2>
-                <ul>
-                    {foreach $tag_sites as $site}
-                    <li><a href="/vici/{$site.pnt_id}">{$site.title|escape}</a></li>
-                    {/foreach}
-                </ul>
-            </div>
-            {/if}
         </div>
         <div class="highlights-column">
             <div class="highlights-scroll">
@@ -51,6 +41,16 @@
                         <!-- dynamic highlights -->
                     </div>
                 </div>
+                {if $tag_sites}
+                <div class="sitelist tagpage-sites">
+                    <h2>{$tag_sites_heading|default:"Sites with this tag"} ({$tag_sites|@count})</h2>
+                    <ul>
+                        {foreach $tag_sites as $site}
+                        <li><a href="/vici/{$site.pnt_id}">{$site.title|escape}</a></li>
+                        {/foreach}
+                    </ul>
+                </div>
+                {/if}
             </div>
         </div>
     </main>

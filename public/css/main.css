@@ -1635,13 +1635,13 @@ main.tagpage-home .highlights-column {
 .tag-descr {
     font-weight: 600;
 }
-/* crawlable list of tagged sites below the theme text; same side
-   whitespace as .tagpage-text */
+/* crawlable list of tagged sites: kept in the HTML inside the
+   highlights column so crawlers see every link, but parked off-screen
+   (same technique as .access-link) so users never see it */
 .tagpage-sites {
-    padding: 0 1.5rem 1rem;
-}
-.tagpage-sites h2 {
-    margin: 0 0 0.25rem;
+    position: absolute;
+    left: -9999px;
+    top: -9999px;
 }
 @media (max-width: 768px) {
     main.tagpage-home {
