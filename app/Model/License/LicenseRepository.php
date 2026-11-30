@@ -29,7 +29,7 @@ class LicenseRepository
 
     public function findAll(): LicenseCollection
     {
-        $stmt = $this->db->query('SELECT * FROM licenses');
+        $stmt = $this->db->query('SELECT * FROM licenses ORDER BY license_short');
         $licenses = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $licenses[] = $this->mapRowToLicense($row);
