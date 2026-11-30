@@ -156,6 +156,18 @@ class EditPage extends PageRenderer
         }
     }
 
+    // the posted license must be selectable by this user: uploadable
+    // licenses for everyone; non-uploadable ones (e.g. "all rights
+    // reserved") only for trusted users and admins
+    private function isLicenseAllowed(int $licenseId): bool
+    {
+        $license = (new LicenseRepository($this->session->getDBConnector()))->findById($licenseId);
+        if ($license === null) {
+            return false;
+        }
+        return $license->isUserSelectable || $this->session->getUser()->isTrusted();
+    }
+
     private function handleImagePost($site, $db): void
     {
         if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
@@ -181,6 +193,11 @@ class EditPage extends PageRenderer
             $this->errors[] = 'No license selected.';
         }
 
+        $licenseId = (int)($_POST['frm_license'] ?? ImageUploader::DEFAULT_LICENSE);
+        if (!$this->isLicenseAllowed($licenseId)) {
+            $this->errors[] = 'No license selected.';
+        }
+
         $filename = $_FILES['file']['name'];
         if (preg_match('/\.(jpe?g|gif|png)$/i', $filename) === 0) {
             $this->errors[] = 'Unsupported file type.';
@@ -201,7 +218,7 @@ class EditPage extends PageRenderer
             $this->session->getLanguage(),
             $ownWork,
             trim($_POST['frm_owner'] ?? ''),
-            (int)($_POST['frm_license'] ?? ImageUploader::DEFAULT_LICENSE),
+            $licenseId,
             trim($_POST['frm_attribute'] ?? ''),
             trim($_POST['frm_source'] ?? '')
         );
@@ -236,13 +253,19 @@ class EditPage extends PageRenderer
             $lineKind = 5;
         }
 
+        $licenseId = (int)($_POST['frm_license'] ?? ImageUploader::DEFAULT_LICENSE);
+        if (!$this->isLicenseAllowed($licenseId)) {
+            $this->errors[] = 'No license selected.';
+            return;
+        }
+
         $importer = new KmlImporter();
         $ok = $importer->replaceLinesForSite(
             $_FILES['file']['tmp_name'],
             $site->id,
             $this->session->getUser()->getId(),
             $lineKind,
-            (int)($_POST['frm_license'] ?? ImageUploader::DEFAULT_LICENSE),
+            $licenseId,
             trim($_POST['frm_owner'] ?? ''),
             trim($_POST['frm_attribute'] ?? '')
         );
@@ -268,9 +291,12 @@ class EditPage extends PageRenderer
         }
 
         $licenseRepo = new LicenseRepository($db);
+        // trusted users and admins may select any license, including
+        // non-uploadable ones like "all rights reserved"
+        $isTrusted = $this->session->getUser()->isTrusted();
         $licenses = [];
         foreach ($licenseRepo->findAll() as $license) {
-            if ($license->isUserSelectable) {
+            if ($license->isUserSelectable || $isTrusted) {
                 $licenses[] = ['id' => $license->id, 'title' => $license->name];
             }
         }

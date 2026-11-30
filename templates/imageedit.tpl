@@ -17,7 +17,7 @@
                         <label class="vici-label" for="img_license">{$license_label|default:"License"}:</label>
                         <select class="vici-input" id="img_license" name="license">
                             {foreach $licenses as $license}
-                            {if $license->isUserSelectable || ($image->license && $image->license->id == $license->id)}
+                            {if $license->isUserSelectable || $is_trusted || ($image->license && $image->license->id == $license->id)}
                             <option value="{$license->id}" {if $image->license && $image->license->id == $license->id}selected{/if}>{$license->name|escape}</option>
                             {/if}
                             {/foreach}
