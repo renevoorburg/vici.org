@@ -1729,7 +1729,10 @@ main.tagsadmin .stats-table td:nth-child(5) {
    compact input with an explicit Add button */
 .identifier-list li.pill-tag-add {
     background: transparent;
-    padding: 0;
+    /* the li carries the pill padding; the 1px dashed border of the
+       toggle inside is subtracted so it ends up exactly as tall as the
+       borderless tag pills beside it */
+    padding: calc(0.1em - 1px) 0.5em;
 }
 .tag-pill-remove {
     border: none;
@@ -1763,9 +1766,7 @@ main.tagsadmin .stats-table td:nth-child(5) {
     border-radius: 0.5em;
     background: transparent;
     color: #1e3a8a;
-    /* the 1px border would otherwise make the toggle 2px taller than
-       the borderless tag pills beside it */
-    padding: calc(0.1em - 1px) 0.5em;
+    padding: 0;
     font-size: 0.8em;
     font-family: inherit;
     cursor: pointer;
