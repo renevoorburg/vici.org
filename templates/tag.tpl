@@ -60,6 +60,6 @@
     <script>
         window.tagFilter = {$tag_id};
     </script>
-    <script src="/js/mapsidebar.js?v={$smarty.now|date_format:"%Y%m%d"}"></script>
-    <script src="/js/footer-tag.js?v={$smarty.now|date_format:"%Y%m%d"}"></script>
+    <script src="/js/mapsidebar.js?v={assetv file='/js/mapsidebar.js'}"></script>
+    <script src="/js/footer-tag.js?v={assetv file='/js/footer-tag.js'}"></script>
 {/block}

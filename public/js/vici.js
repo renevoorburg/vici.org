@@ -191,7 +191,7 @@ function ViciWidget(element, options) {
     let mapState = {
         initialized : false,
         lang: (function(){
-            let lang =  (options.lang) ? options.lang : (navigator.language.substring(0, 2) || navigator.userLanguage).substring(0, 2) ;
+            let lang =  (options.lang) ? options.lang : (navigator.language || navigator.userLanguage || 'en').substring(0, 2);
             if (['de', 'en', 'fr', 'nl'].indexOf(lang) < 0) {
                 lang = 'en';
             }
@@ -226,7 +226,7 @@ function ViciWidget(element, options) {
         requireParam : (options.focus) ? '&require=' + options.focus : '',
         alwaysLargeIcons : (options.alwaysLargeIcons === true)
     };
-    mapState.langReq = (mapState.lang === (navigator.language.substring(0, 2) || navigator.userLanguage).substring(0, 2)) ? '' : '&lang='+mapState.lang;
+    mapState.langReq = (mapState.lang === (navigator.language || navigator.userLanguage || '').substring(0, 2)) ? '' : '&lang='+mapState.lang;
 
 
     //
@@ -984,8 +984,7 @@ function ViciWidget(element, options) {
         if (mapState.numHighlights > 0) {
             let extent = map.getView().calculateExtent();
             let zoomlevel = map.getView().getZoom();
-            let grid = getGridSize(zoomlevel);
-            
+
             // no snapping for highlights
             let SW = ol.proj.toLonLat([extent[0], extent[1]]);
             let NE = ol.proj.toLonLat([extent[2], extent[3]]);

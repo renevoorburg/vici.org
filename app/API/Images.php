@@ -75,29 +75,38 @@ class Images extends APICall
         $zoomRestrictSQL = $useZoomRestriction ? ' AND k2.pkind_low <= :zoom' : '';
 
         // pnt_img_lnk can link one image to multiple points; the derived
-        // table pins each image to the lowest point id that is actually
-        // inside the requested view, so slides stay unique and in-scope.
+        // table pins each image to its closest in-view point (not merely
+        // the lowest point id), so the center-weighted ordering below is
+        // meaningful and slides stay unique and in-scope.
         $sql = "SELECT p.pnt_id, pnt_name, pnt_kind, pnt_country, pnt_place,
                 pnt_dflt_short, s.psum_pnt_name, s.psum_short,
                 i.img_id, i.img_path,
                 d.imgd_title, d.imgd_width, d.imgd_height,
                 d.imgd_creator, d.imgd_ownwork,
                 lic.license_abbr, acc.acc_realname,
-                6371*acos(GREATEST(-1,LEAST(1,cos(radians(:clat1))*cos(radians(p.pnt_lat))*cos(radians(p.pnt_lng)-radians(:clng))+sin(radians(:clat2))*sin(radians(p.pnt_lat))))) AS distance
+                l.distance
             FROM (
-                SELECT pil_img AS img_id, MIN(pil_pnt) AS pnt_id
-                /* points-first so the (pnt_lat, pnt_lng) index serves the
-                   bounding-box scan; starting from images scanned every
-                   image in the database on each request */
-                FROM points p2
-                JOIN pnt_img_lnk pil ON pil.pil_pnt = p2.pnt_id
-                JOIN images i2 ON i2.img_id = pil.pil_img AND i2.img_hide = 0 AND i2.img_path != ''
-                LEFT JOIN pkinds k2 ON k2.pkind_id = p2.pnt_kind
-                WHERE p2.pnt_hide = 0
-                    AND p2.pnt_lat > :minLat AND p2.pnt_lat < :maxLat
-                    AND p2.pnt_lng > :minLng AND p2.pnt_lng < :maxLng"
-                    . $zoomRestrictSQL . $filterSQL . "
-                GROUP BY pil_img) l
+                SELECT img_id, pnt_id, distance
+                FROM (
+                    SELECT cand.*,
+                           ROW_NUMBER() OVER (PARTITION BY img_id ORDER BY distance) AS rn
+                    FROM (
+                        SELECT pil.pil_img AS img_id, pil.pil_pnt AS pnt_id,
+                               6371*acos(GREATEST(-1,LEAST(1,cos(radians(:clat1))*cos(radians(p2.pnt_lat))*cos(radians(p2.pnt_lng)-radians(:clng))+sin(radians(:clat2))*sin(radians(p2.pnt_lat))))) AS distance
+                        /* points-first so the (pnt_lat, pnt_lng) index serves the
+                           bounding-box scan; starting from images scanned every
+                           image in the database on each request */
+                        FROM points p2
+                        JOIN pnt_img_lnk pil ON pil.pil_pnt = p2.pnt_id
+                        JOIN images i2 ON i2.img_id = pil.pil_img AND i2.img_hide = 0 AND i2.img_path != ''
+                        LEFT JOIN pkinds k2 ON k2.pkind_id = p2.pnt_kind
+                        WHERE p2.pnt_hide = 0
+                            AND p2.pnt_lat > :minLat AND p2.pnt_lat < :maxLat
+                            AND p2.pnt_lng > :minLng AND p2.pnt_lng < :maxLng"
+                            . $zoomRestrictSQL . $filterSQL . "
+                    ) cand
+                ) ranked
+                WHERE rn = 1) l
             JOIN points p ON p.pnt_id = l.pnt_id
             JOIN images i ON i.img_id = l.img_id AND i.img_hide = 0 AND i.img_path != ''
             LEFT JOIN img_data d ON d.imgd_imgid = i.img_id

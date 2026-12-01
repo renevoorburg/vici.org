@@ -66,7 +66,7 @@
 {/block}
 
 {block name=footerscripts}
-    <script src="/js/register.js?v=1"></script>
+    <script src="/js/register.js?v={assetv file='/js/register.js'}"></script>
     <script>
     (function(){
       function sameOriginReferrer(){

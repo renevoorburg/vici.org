@@ -268,7 +268,7 @@ document.getElementById('frm_ownership')?.addEventListener('change', function ()
 </script>
 {if $edit_tab == 'data' && !(isset($show_kind_chooser) && $show_kind_chooser)}
 <script src="/vendor/ckeditor/ckeditor/ckeditor.js"></script>
-<script src="/js/edit.js"></script>
+<script src="/js/edit.js?v={assetv file='/js/edit.js'}"></script>
 <script>
 editPage();
 initExtIdChecker();

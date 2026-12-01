@@ -13,11 +13,11 @@
     <meta name="theme-color" content="#1e3a8a" />
     <title>Vici.org :: {$title|default:"archaeological atlas"|escape}</title>
     {block name=metadata}{/block}
-    <link rel="stylesheet" href="/css/main.css?v={$smarty.now|date_format:"%Y%m%d"}">
+    <link rel="stylesheet" href="/css/main.css?v={assetv file='/css/main.css'}">
     {block name=stylesheets}{/block}
     <link rel="stylesheet" href="/js/ol/v4.6.5/css/ol.css">
     <script src="/js/ol/v4.6.5/ol.js"></script>
-    <script src="/js/vici.js?v={$smarty.now|date_format:"%Y%m%d"}"></script>
+    <script src="/js/vici.js?v={assetv file='/js/vici.js'}"></script>
     {block name=headscripts}{/block}
 </head>
 

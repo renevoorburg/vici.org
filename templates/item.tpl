@@ -219,5 +219,5 @@
 {/block}
 
 {block name=footerscripts}
-    <script src="/js/footer-item.js?v={$smarty.now|date_format:"%Y%m%d"}"></script>
+    <script src="/js/footer-item.js?v={assetv file='/js/footer-item.js'}"></script>
 {/block}
