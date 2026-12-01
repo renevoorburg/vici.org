@@ -44,6 +44,8 @@ class Images extends APICall
         $minLng = (float)$bounds[1];
         $maxLat = (float)$bounds[2];
         $maxLng = (float)$bounds[3];
+        $centerLat = $minLat + ($maxLat - $minLat) / 2;
+        $centerLng = $minLng + ($maxLng - $minLng) / 2;
 
         $reqLang = $_GET['lang'] ?? '';
         $lang = in_array($reqLang, ['de', 'en', 'fr', 'nl'], true)
@@ -80,7 +82,8 @@ class Images extends APICall
                 i.img_id, i.img_path,
                 d.imgd_title, d.imgd_width, d.imgd_height,
                 d.imgd_creator, d.imgd_ownwork,
-                lic.license_abbr, acc.acc_realname
+                lic.license_abbr, acc.acc_realname,
+                6371*acos(GREATEST(-1,LEAST(1,cos(radians(:clat1))*cos(radians(p.pnt_lat))*cos(radians(p.pnt_lng)-radians(:clng))+sin(radians(:clat2))*sin(radians(p.pnt_lat))))) AS distance
             FROM (
                 SELECT pil_img AS img_id, MIN(pil_pnt) AS pnt_id
                 FROM pnt_img_lnk pil
@@ -97,10 +100,16 @@ class Images extends APICall
             LEFT JOIN licenses lic ON lic.license_id = d.imgd_license
             LEFT JOIN accounts acc ON acc.acc_id = d.imgd_uploader
             LEFT JOIN psummaries s ON p.pnt_id = s.psum_pnt_id AND s.psum_lang = :lang
-            ORDER BY RAND()
+            /* same center-weighting as Highlights.php: squaring the distance
+               strongly prefers points near the map center while RAND() keeps
+               nearby slides lightly shuffled */
+            ORDER BY POW(distance, 2) * RAND()
             LIMIT :limit";
 
         $stmt = $this->db->prepare($sql);
+        $stmt->bindValue('clat1', $centerLat);
+        $stmt->bindValue('clat2', $centerLat);
+        $stmt->bindValue('clng', $centerLng);
         $stmt->bindValue('lang', $lang);
         $stmt->bindValue('minLat', $minLat);
         $stmt->bindValue('maxLat', $maxLat);
