@@ -43,10 +43,11 @@ class Highlights extends APICall
         // either we focus on the center of the map or we read out the 'focus' parameter:
         $centerLat = $minLat + ($maxLat - $minLat) / 2;
         $centerLng = $minLng + ($maxLng - $minLng) / 2;
-        // prefer points close to the map center, but keep a light random
-        // element: a point can only beat points that are less than twice
-        // as far away (score lands in [distance, 2×distance))
-        $orderby = "distance * (1 + RAND())";
+        // strongly prefer points close to the map center, but keep a light
+        // random element: squaring the distance makes far points win much
+        // less often (2× farther ≈ 12.5% chance), while nearby points still
+        // shuffle randomly
+        $orderby = "POW(distance, 2) * RAND()";
         $coords = isset($_GET['focus']) ? explode(",", $_GET['focus']) : [];
         if (count($coords) === 2) {
             $centerLat = (float)$coords[0];
