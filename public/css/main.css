@@ -13,9 +13,9 @@ p {
     margin: 0;
 }
 
-img {
-    display: block;
-}
+/* no global display: block on img — authored text may contain inline
+   images; block-ness is set per component (figure img, .highlight-image,
+   .hidden-images-box img) */
 
 html,
 body {
@@ -160,6 +160,14 @@ header .subtitle {
 
 #user-menu-button:hover {
     text-decoration: underline;
+}
+
+/* the menu buttons suppress the default outline, so give them an
+   explicit keyboard focus indicator */
+#menu-button:focus-visible,
+#user-menu-button:focus-visible {
+    outline: 2px solid #1e3a8a;
+    outline-offset: 2px;
 }
 
 #user-menu-button svg {
@@ -404,6 +412,7 @@ strong {
 }
 
 .highlight-image {
+    display: block;
     width: 100%;
     border-top-left-radius: 0.25rem;
     border-top-right-radius: 0.25rem;
@@ -1331,7 +1340,9 @@ main.margin {
 }
 .kind-group {
     display: grid;
-    grid-template-columns: repeat(auto-fill, 240px);
+    /* minmax tracks stretch to fill the row; fixed 240px columns could
+       overflow a narrow container */
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 0.75rem 1rem;
 }
 .kind-card {
@@ -1380,6 +1391,10 @@ main.margin {
     position: absolute;
     left: -9999px;
     top: -9999px;
+    /* machine-only (data access for crawlers): hidden also removes it from
+       the tab order and the accessibility tree, so keyboard users don't
+       land on an invisible link */
+    visibility: hidden;
 }
 main.item {
     display: grid;
@@ -1649,6 +1664,9 @@ main.tagpage-home .highlights-scroll {
     position: absolute;
     left: -9999px;
     top: -9999px;
+    /* crawler-only: hidden also drops the links from the tab order and the
+       accessibility tree */
+    visibility: hidden;
 }
 @media (max-width: 768px) {
     main.tagpage-home {
@@ -2033,7 +2051,6 @@ main.tagsadmin .stats-table td:nth-child(5) {
 }
 .main-image {
     display: block;
-    max-width: 100%;
     width: 100%;
     max-width: 800px;
     height: auto;

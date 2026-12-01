@@ -86,11 +86,15 @@ class Images extends APICall
                 6371*acos(GREATEST(-1,LEAST(1,cos(radians(:clat1))*cos(radians(p.pnt_lat))*cos(radians(p.pnt_lng)-radians(:clng))+sin(radians(:clat2))*sin(radians(p.pnt_lat))))) AS distance
             FROM (
                 SELECT pil_img AS img_id, MIN(pil_pnt) AS pnt_id
-                FROM pnt_img_lnk pil
-                JOIN points p2 ON p2.pnt_id = pil.pil_pnt AND p2.pnt_hide = 0
+                /* points-first so the (pnt_lat, pnt_lng) index serves the
+                   bounding-box scan; starting from images scanned every
+                   image in the database on each request */
+                FROM points p2
+                JOIN pnt_img_lnk pil ON pil.pil_pnt = p2.pnt_id
                 JOIN images i2 ON i2.img_id = pil.pil_img AND i2.img_hide = 0 AND i2.img_path != ''
                 LEFT JOIN pkinds k2 ON k2.pkind_id = p2.pnt_kind
-                WHERE p2.pnt_lat > :minLat AND p2.pnt_lat < :maxLat
+                WHERE p2.pnt_hide = 0
+                    AND p2.pnt_lat > :minLat AND p2.pnt_lat < :maxLat
                     AND p2.pnt_lng > :minLng AND p2.pnt_lng < :maxLng"
                     . $zoomRestrictSQL . $filterSQL . "
                 GROUP BY pil_img) l

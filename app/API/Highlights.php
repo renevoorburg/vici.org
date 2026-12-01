@@ -30,7 +30,9 @@ class Highlights extends APICall
         $exclude = isset($_GET['exclude']) ? (int)$_GET['exclude'] : 0;
         $n = max(0, min(50, isset($_GET['n']) ? (int)$_GET['n'] : 2));
         $bounds = explode(",", $_GET['bounds']);
-        if (count($bounds) !== 4) {
+        // same numeric validation as Images.php — non-numeric parts would
+        // silently cast to 0 and produce a degenerate bounding box
+        if (count($bounds) !== 4 || count(array_filter($bounds, 'is_numeric')) !== 4) {
             echo '{ "type": "FeatureCollection", "features": [] }';
             return;
         }
