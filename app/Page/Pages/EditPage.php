@@ -8,6 +8,7 @@ use Vici\Model\Site\SiteRepository;
 use Vici\Model\Site\SiteTypeRepository;
 use Vici\Model\Site\Edit\SiteFormData;
 use Vici\Model\Site\Image\ImageUploader;
+use Vici\Model\Site\Tag\TagRepository;
 use Vici\Model\Site\Line\KmlImporter;
 use Vici\Model\License\LicenseRepository;
 use Vici\Identifiers\ExternalIdentifiers;
@@ -94,11 +95,77 @@ class EditPage extends PageRenderer
             return;
         }
 
+        // tags are never created here — only existing ones can be linked;
+        // new tags are managed on the /tags page (trusted users)
+        $tagRepo = new TagRepository($this->session->getDBConnector());
+        $unknown = [];
+        foreach (explode(',', (string)($_POST['frm_tags'] ?? '')) as $label) {
+            $label = mb_substr(trim($label), 0, 63);
+            if (mb_strlen($label) >= 2 && $tagRepo->findTagByLabel($label) === null) {
+                $unknown[] = $label;
+            }
+        }
+        if ($unknown !== []) {
+            // the pointer to the Tags page is only actionable for trusted users
+            $key = $this->session->getUser()->isTrusted()
+                ? 'These tags do not exist: %s — remove them or choose existing tags. You can create new tags via the “Tags” menu.'
+                : 'These tags do not exist: %s — remove them or choose existing tags.';
+            $this->errors[] = sprintf(
+                $this->session->translator->get($key),
+                implode(', ', $unknown)
+            );
+            return;
+        }
+
         $userId = $this->session->getUser()->getId();
         $newId = $siteRepo->save($data, $userId, $this->session->getLanguage());
-
+        $this->processTags($newId, $userId);
         header('Location: /vici/' . $newId);
         exit;
+    }
+
+    /**
+     * Link/unlink tags posted with the site form. Only existing tags are
+     * linked — unknown labels are rejected before the save.
+     */
+    private function processTags(int $siteId, int $userId): void
+    {
+        $tagRepo = new TagRepository($this->session->getDBConnector());
+        $changed = false;
+
+        foreach ((array)($_POST['remove_tags'] ?? []) as $tagId) {
+            $tagRepo->unlink((int)$tagId, $siteId);
+            $changed = true;
+        }
+
+        foreach (explode(',', (string)($_POST['frm_tags'] ?? '')) as $label) {
+            $label = mb_substr(trim($label), 0, 63);
+            if (mb_strlen($label) < 2) {
+                continue;
+            }
+            $tagId = $tagRepo->findTagByLabel($label);
+            if ($tagId !== null) {
+                $tagRepo->link($tagId, $siteId, $userId);
+                $changed = true;
+            }
+        }
+
+        if ($changed) {
+            $siteRepo = new SiteRepository($this->session->getDBConnector());
+            $siteRepo->touchEditStamp($siteId, $userId);
+        }
+    }
+
+    // the posted license must be selectable by this user: uploadable
+    // licenses for everyone; non-uploadable ones (e.g. "all rights
+    // reserved") only for trusted users and admins
+    private function isLicenseAllowed(int $licenseId): bool
+    {
+        $license = (new LicenseRepository($this->session->getDBConnector()))->findById($licenseId);
+        if ($license === null) {
+            return false;
+        }
+        return $license->isUserSelectable || $this->session->getUser()->isTrusted();
     }
 
     private function handleImagePost($site, $db): void
@@ -126,6 +193,11 @@ class EditPage extends PageRenderer
             $this->errors[] = 'No license selected.';
         }
 
+        $licenseId = (int)($_POST['frm_license'] ?? ImageUploader::DEFAULT_LICENSE);
+        if (!$this->isLicenseAllowed($licenseId)) {
+            $this->errors[] = 'No license selected.';
+        }
+
         $filename = $_FILES['file']['name'];
         if (preg_match('/\.(jpe?g|gif|png)$/i', $filename) === 0) {
             $this->errors[] = 'Unsupported file type.';
@@ -146,7 +218,7 @@ class EditPage extends PageRenderer
             $this->session->getLanguage(),
             $ownWork,
             trim($_POST['frm_owner'] ?? ''),
-            (int)($_POST['frm_license'] ?? ImageUploader::DEFAULT_LICENSE),
+            $licenseId,
             trim($_POST['frm_attribute'] ?? ''),
             trim($_POST['frm_source'] ?? '')
         );
@@ -181,13 +253,19 @@ class EditPage extends PageRenderer
             $lineKind = 5;
         }
 
+        $licenseId = (int)($_POST['frm_license'] ?? ImageUploader::DEFAULT_LICENSE);
+        if (!$this->isLicenseAllowed($licenseId)) {
+            $this->errors[] = 'No license selected.';
+            return;
+        }
+
         $importer = new KmlImporter();
         $ok = $importer->replaceLinesForSite(
             $_FILES['file']['tmp_name'],
             $site->id,
             $this->session->getUser()->getId(),
             $lineKind,
-            (int)($_POST['frm_license'] ?? ImageUploader::DEFAULT_LICENSE),
+            $licenseId,
             trim($_POST['frm_owner'] ?? ''),
             trim($_POST['frm_attribute'] ?? '')
         );
@@ -213,9 +291,12 @@ class EditPage extends PageRenderer
         }
 
         $licenseRepo = new LicenseRepository($db);
+        // trusted users and admins may select any license, including
+        // non-uploadable ones like "all rights reserved"
+        $isTrusted = $this->session->getUser()->isTrusted();
         $licenses = [];
         foreach ($licenseRepo->findAll() as $license) {
-            if ($license->isUserSelectable) {
+            if ($license->isUserSelectable || $isTrusted) {
                 $licenses[] = ['id' => $license->id, 'title' => $license->name];
             }
         }
@@ -268,6 +349,10 @@ class EditPage extends PageRenderer
         $this->assign('f_start', $posted ? ($_POST['start_yr'] ?? '') : (!$isNew ? ($site->period->startQualifier ?: $site->period->startYear) : ''));
         $this->assign('f_end', $posted ? ($_POST['end_yr'] ?? '') : (!$isNew ? $this->endYearDisplay($site) : ''));
         $this->assign('ext_ids', $extIds);
+
+        $tagRepo = new TagRepository($db);
+        $this->assign('site_tags', !$isNew ? $tagRepo->getForSite($site->id, $this->session->getLanguageChain()) : []);
+        $this->assign('f_tags', $posted ? ($_POST['frm_tags'] ?? '') : '');
 
         $this->assign('form_errors', array_map(
             fn($e) => $this->session->translator->get($e),

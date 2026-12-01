@@ -30,7 +30,9 @@ class Highlights extends APICall
         $exclude = isset($_GET['exclude']) ? (int)$_GET['exclude'] : 0;
         $n = max(0, min(50, isset($_GET['n']) ? (int)$_GET['n'] : 2));
         $bounds = explode(",", $_GET['bounds']);
-        if (count($bounds) !== 4) {
+        // same numeric validation as Images.php — non-numeric parts would
+        // silently cast to 0 and produce a degenerate bounding box
+        if (count($bounds) !== 4 || count(array_filter($bounds, 'is_numeric')) !== 4) {
             echo '{ "type": "FeatureCollection", "features": [] }';
             return;
         }
@@ -43,13 +45,19 @@ class Highlights extends APICall
         // either we focus on the center of the map or we read out the 'focus' parameter:
         $centerLat = $minLat + ($maxLat - $minLat) / 2;
         $centerLng = $minLng + ($maxLng - $minLng) / 2;
-        $orderby = "distance * RAND()";
+        // strongly prefer points close to the map center, but keep a light
+        // random element: squaring the distance makes far points win much
+        // less often (2× farther ≈ 12.5% chance), while nearby points still
+        // shuffle randomly
+        $focusProvided = false;
         $coords = isset($_GET['focus']) ? explode(",", $_GET['focus']) : [];
         if (count($coords) === 2) {
             $centerLat = (float)$coords[0];
             $centerLng = (float)$coords[1];
-            $orderby = "distance";
+            $focusProvided = true;
         }
+        // whitelist only: the interpolated ORDER BY must never contain user input
+        $orderBy = $focusProvided ? 'distance' : 'POW(distance, 2) * RAND()';
 
         $extraSQL = '';
         if (isset($_GET['era'])) {
@@ -62,6 +70,15 @@ class Highlights extends APICall
         }
         if (isset($_GET['visibility']) && ($_GET['visibility'] == 'onlyVisible')) {
             $extraSQL .= ' AND (pnt_visible=1)';    
+        }
+
+        // theme pages (TAGS.md) restrict highlights to points carrying the tag;
+        // the zoom restriction is meaningless there (the map fits all tagged
+        // points, however spread out), so it is dropped for tagged requests
+        $useZoomRestriction = true;
+        if (isset($_GET['tag']) && (int)$_GET['tag'] > 0) {
+            $extraSQL .= ' AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ' . (int)$_GET['tag'] . ')';
+            $useZoomRestriction = false;
         }
 
         //  A 'perspective' shows only markers that have a specified external identifier.
@@ -91,32 +108,44 @@ class Highlights extends APICall
 
         // . "(POW($centerLat - pnt_lat, 2) + POW(($centerLng - pnt_lng)*1.6, 2))/(pkind_zindex + 40*pnt_promote) AS distance "
 
-        $sql  = "SELECT pnt_id, pnt_name, pnt_lng, pnt_lat, pnt_kind, pnt_dflt_short, pkind_zindex, psum_pnt_name, psum_short, img_path, "
+        $zoomRestrictSQL = $useZoomRestriction ? "AND (pkind_low <= :zoom) " : '';
+
+        // one row per point: psummaries is unique on (psum_pnt_id, psum_lang);
+        // the default image is a deterministic scalar subquery instead of a
+        // join + GROUP BY pnt_id (which made img_path indeterminate and breaks
+        // under ONLY_FULL_GROUP_BY). The EXISTS keeps the original semantics:
+        // a point qualifies when it has a default-image link even if that
+        // image is hidden.
+        $sql  = "SELECT pnt_id, pnt_name, pnt_lng, pnt_lat, pnt_kind, pnt_dflt_short, pkind_zindex, psum_pnt_name, psum_short, "
+                . "(SELECT i.img_path FROM pnt_img_lnk pl JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 "
+                .   "WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1 ORDER BY pl.pil_img LIMIT 1) AS img_path, "
                 . "6371*acos(GREATEST(-1,LEAST(1,cos(radians(:clat1))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(:clng))+sin(radians(:clat2))*sin(radians(pnt_lat))))) AS distance "
                 . $perspectiveSelectSQL
                 . "FROM points "
                 . "LEFT JOIN psummaries ON pnt_id = psum_pnt_id AND psum_lang = :lang "
                 . "LEFT JOIN pkinds ON pkinds.pkind_id=points.pnt_kind "
-                . "LEFT JOIN pnt_img_lnk ON pnt_id=pil_pnt AND pil_dflt=1 "
-                . "LEFT JOIN images ON pil_img=img_id AND img_hide=0 "
                 . $perspectivePointJoinSQL
                 . "WHERE (pnt_lat > :minlat) AND (pnt_lat < :maxlat) AND (pnt_lng > :minlng) AND (pnt_lng < :maxlng) "
-                .      "AND (pnt_hide=0) AND (pkind_low <= :zoom) "
-                .      "AND ((pnt_promote=1) OR (pil_dflt=1)) "
+                .      "AND (pnt_hide=0) " . $zoomRestrictSQL
+                .      "AND ((pnt_promote=1) OR EXISTS (SELECT 1 FROM pnt_img_lnk pchk WHERE pchk.pil_pnt = pnt_id AND pchk.pil_dflt = 1)) "
                 .      "AND pnt_id != :exclude "
                 .      $extraSQL
                 .      $perspectiveRestrictSQL
-                .  "GROUP BY pnt_id "
-                .  "ORDER BY $orderby ASC "
+                .  "ORDER BY $orderBy ASC "
                 .  "LIMIT $n ";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
+        $params = [
             'clat1' => $centerLat, 'clat2' => $centerLat, 'clng' => $centerLng,
             'lang' => $lng,
             'minlat' => $minLat, 'maxlat' => $maxLat, 'minlng' => $minLng, 'maxlng' => $maxLng,
-            'zoom' => $zoom, 'exclude' => $exclude,
-        ]);
+            'exclude' => $exclude,
+        ];
+        if ($useZoomRestriction) {
+            $params['zoom'] = $zoom;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
 
         $sepx = '';
         echo '{ "type": "FeatureCollection",'."\n"; 
@@ -127,19 +156,16 @@ class Highlights extends APICall
             // prepare output:
             $name  = (empty($row['psum_pnt_name']) ? $row['pnt_name'] : $row['psum_pnt_name']);
             $short = (empty($row['psum_short']) ? $row['pnt_dflt_short'] : $row['psum_short']);
-            $kind = $row['pnt_kind'];
-            // $fullUrl = $perspective 
-            //     ? str_replace('$1', str_replace('=', '/', $row['extid']), $perspectiveLinkTempl) 
+            // $fullUrl = $perspective
+            //     ? str_replace('$1', str_replace('=', '/', $row['extid']), $perspectiveLinkTempl)
             //     : ViciCommon::$url_base.$row['pnt_id']."/".ViciCommon::urlencodeVici(str_replace(' ', '_', $row['pnt_name'])).$lng->getLangGET('?');
 
             $fullUrl =  $this->session->getViciBase() . '/vici/' . $row['pnt_id'] . '/' ;
 
-            $kindStr = $row['pnt_kind'];
-
             // output
-            echo $sepx."  {\"type\": \"Feature\",\n"; 
-            echo "   \"geometry\": {\"type\": \"Point\", \"coordinates\": [".$row['pnt_lng'].", ".$row['pnt_lat']."]},\n";
-            echo "   \"properties\": {\"id\": ".$row['pnt_id'].", \"url\": \"".$fullUrl."\", \"title\": ".json_encode($name).", \"kind\": $kindStr, \"summary\": ".json_encode($short).", \"img\": ".json_encode($row['img_path'])."}\n";
+            echo $sepx."  {\"type\": \"Feature\",\n";
+            echo "   \"geometry\": {\"type\": \"Point\", \"coordinates\": [".(float)$row['pnt_lng'].", ".(float)$row['pnt_lat']."]},\n";
+            echo "   \"properties\": {\"id\": ".(int)$row['pnt_id'].", \"url\": ".json_encode($fullUrl).", \"title\": ".json_encode($name).", \"kind\": ".(int)$row['pnt_kind'].", \"summary\": ".json_encode($short).", \"img\": ".json_encode($row['img_path'])."}\n";
             echo "  }";
             $sepx=",\n";
         };

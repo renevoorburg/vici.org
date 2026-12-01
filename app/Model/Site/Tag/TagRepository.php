@@ -1,0 +1,574 @@
+<?php
+
+namespace Vici\Model\Site\Tag;
+
+use PDO;
+use Vici\DB\DBConnector;
+
+/**
+ * Tags and theme pages; see TAGS.md. A label identifies exactly one tag
+ * across all languages (case-insensitive via the utf8mb4_general_ci
+ * collation) — within a single tag, multiple languages may share the same
+ * label. tl_slug is the effective URL slug and defaults to the label.
+ */
+class TagRepository
+{
+    private DBConnector $db;
+
+    public function __construct(DBConnector $db)
+    {
+        $this->db = $db;
+    }
+
+    /**
+     * Normalize a slug: collapse whitespace runs into single underscores
+     * and strip characters that cannot appear unencoded in a URL path.
+     * Case is preserved (cf. legacy slugs like Vasio_Vocontiorum).
+     */
+    public static function normalizeSlug(string $slug): string
+    {
+        $slug = preg_replace('/\s+/u', '_', trim($slug));
+        $slug = preg_replace('/[^\p{L}\p{N}_-]/u', '', $slug);
+        return mb_substr($slug, 0, 63);
+    }
+
+    /**
+     * Autocomplete: labels starting with $prefix in $lang, most-used first.
+     */
+    public function suggest(string $prefix, string $lang, int $limit = 10): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tl.tl_label, COUNT(l.ptl_pnt) AS use_count
+             FROM tag_labels tl
+             LEFT JOIN pnt_tag_lnk l ON l.ptl_tag = tl.tl_tag
+             WHERE tl.tl_lang = :lang AND tl.tl_label LIKE :prefix
+             GROUP BY tl.tl_tag, tl.tl_label
+             ORDER BY use_count DESC, tl.tl_label
+             LIMIT :limit"
+        );
+        $stmt->bindValue('lang', $lang);
+        $stmt->bindValue('prefix', str_replace(['%', '_'], ['\\%', '\\_'], $prefix) . '%');
+        $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function labelExists(string $label, string $lang): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT 1 FROM tag_labels WHERE tl_lang = :lang AND tl_label = :label LIMIT 1"
+        );
+        $stmt->execute(['lang' => $lang, 'label' => $label]);
+        return (bool)$stmt->fetchColumn();
+    }
+
+    /**
+     * Find the tag carrying $label in any language. Labels are globally
+     * unique (see the class docblock), so this identifies at most one tag.
+     */
+    public function findTagByLabel(string $label): ?int
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tl_tag FROM tag_labels WHERE tl_label = :label ORDER BY tl_lang LIMIT 1"
+        );
+        $stmt->execute(['label' => $label]);
+        $tagId = $stmt->fetchColumn();
+        return $tagId ? (int)$tagId : null;
+    }
+
+    private function insertLabel(int $tagId, string $lang, string $label, ?string $descr = null): void
+    {
+        $base = self::normalizeSlug($label);
+        if ($base === '') {
+            throw new \RuntimeException('The label does not produce a usable slug.');
+        }
+        $this->db->prepare(
+            "INSERT INTO tag_labels (tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_modified)
+             VALUES (:tag, :lang, :label, :slug, :descr, NOW())"
+        )->execute([
+            'tag' => $tagId, 'lang' => $lang, 'label' => $label,
+            'slug' => $this->uniqueSlug($base), 'descr' => ($descr !== '' ? $descr : null),
+        ]);
+    }
+
+    private function labelRowExists(int $tagId, string $lang): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT 1 FROM tag_labels WHERE tl_tag = :tag AND tl_lang = :lang LIMIT 1"
+        );
+        $stmt->execute(['tag' => $tagId, 'lang' => $lang]);
+        return (bool)$stmt->fetchColumn();
+    }
+
+    private function slugExists(string $slug): bool
+    {
+        $stmt = $this->db->prepare("SELECT 1 FROM tag_labels WHERE tl_slug = :slug LIMIT 1");
+        $stmt->execute(['slug' => $slug]);
+        return (bool)$stmt->fetchColumn();
+    }
+
+    /**
+     * Slugs are globally unique (the theme URL /tag/{slug} carries no
+     * language), so a derived slug that is already taken gets a numeric
+     * suffix. The suffix is fitted inside the 63-char column.
+     */
+    private function uniqueSlug(string $base): string
+    {
+        $slug = $base;
+        for ($i = 2; $this->slugExists($slug); $i++) {
+            $suffix = '-' . $i;
+            $slug = mb_substr($base, 0, 63 - mb_strlen($suffix)) . $suffix;
+        }
+        return $slug;
+    }
+
+    /**
+     * Enforce the tag invariants before writing a label row: a label
+     * identifies exactly one tag across all languages (the same tag may
+     * reuse a label in several languages), and a slug is globally unique —
+     * even sibling languages of one tag must use different slugs.
+     */
+    private function assertNoConflict(int $tagId, string $lang, string $label, ?string $slug): void
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tl_tag, tl_lang FROM tag_labels
+             WHERE tl_tag <> :tag AND tl_label = :label LIMIT 1"
+        );
+        $stmt->execute(['tag' => $tagId, 'label' => $label]);
+        if ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            throw new \RuntimeException(sprintf(
+                'Label "%s" is already used by tag %d (%s).',
+                $label, $row['tl_tag'], $row['tl_lang']
+            ));
+        }
+        if ($slug !== null && $slug !== '') {
+            $stmt = $this->db->prepare(
+                "SELECT tl_tag, tl_lang FROM tag_labels
+                 WHERE tl_slug = :slug AND NOT (tl_tag = :tag AND tl_lang = :lang) LIMIT 1"
+            );
+            $stmt->execute(['slug' => $slug, 'tag' => $tagId, 'lang' => $lang]);
+            if ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                throw new \RuntimeException(sprintf(
+                    'Slug "%s" is already used by tag %d (%s).',
+                    $slug, $row['tl_tag'], $row['tl_lang']
+                ));
+            }
+        }
+    }
+
+    public function link(int $tagId, int $pntId, int $userId): void
+    {
+        $this->db->prepare(
+            "INSERT IGNORE INTO pnt_tag_lnk (ptl_tag, ptl_pnt, ptl_user) VALUES (:tag, :pnt, :user)"
+        )->execute(['tag' => $tagId, 'pnt' => $pntId, 'user' => $userId]);
+    }
+
+    public function unlink(int $tagId, int $pntId): void
+    {
+        $this->db->prepare(
+            "DELETE FROM pnt_tag_lnk WHERE ptl_tag = :tag AND ptl_pnt = :pnt"
+        )->execute(['tag' => $tagId, 'pnt' => $pntId]);
+    }
+
+    /**
+     * Tags linked to a site, for the pills on the detail page. The label is
+     * resolved along $langChain (active language, then browser preferences,
+     * then any language — see Session::getLanguageChain). has_text signals
+     * whether the tag has a theme page in any language; slug then points to
+     * the most preferred language version that has one.
+     */
+    public function getForSite(int $pntId, array $langChain): array
+    {
+        if ($langChain === []) {
+            return [];
+        }
+        // FIELD() orders the labels per tag along the preference chain;
+        // grouping per tag then picks the most preferred one. Language
+        // codes are bound parameters, never interpolated into the SQL.
+        $placeholders = implode(',', array_fill(0, count($langChain), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT l.ptl_tag, tl.tl_label AS label, tl.tl_slug AS slug,
+                    tl.tl_lang AS label_lang,
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL) AS has_text
+             FROM pnt_tag_lnk l
+             JOIN tag_labels tl ON tl.tl_tag = l.ptl_tag
+             WHERE l.ptl_pnt = ?
+             ORDER BY l.ptl_tag, FIELD(tl.tl_lang, $placeholders)"
+        );
+        $stmt->execute(array_merge([$pntId], $langChain));
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        // per tag, the first row along the preference chain gives the
+        // label; the link target is the most preferred language version
+        // that actually has a theme page — regardless of the label's
+        // language. Without any theme page the pill links to search.
+        $byTag = [];
+        foreach ($rows as $row) {
+            $tagId = $row['ptl_tag'];
+            if (!isset($byTag[$tagId])) {
+                $byTag[$tagId] = [
+                    'ptl_tag' => $tagId,
+                    'label' => $row['label'],
+                    'label_lang' => $row['label_lang'],
+                    'slug' => null,
+                    'has_text' => 0,
+                ];
+            }
+            if ($row['has_text'] && !$byTag[$tagId]['has_text']) {
+                $byTag[$tagId]['has_text'] = 1;
+                $byTag[$tagId]['slug'] = $row['slug'];
+            }
+        }
+        $result = array_values($byTag);
+        usort($result, fn($a, $b) => strcasecmp($a['label'], $b['label']));
+        return $result;
+    }
+
+    /**
+     * A representative image for the theme page (og:image, JSON-LD): the
+     * default image of the first published site carrying the tag.
+     */
+    public function getRepresentativeImage(int $tagId): ?string
+    {
+        $stmt = $this->db->prepare(
+            "SELECT i.img_path
+             FROM pnt_tag_lnk t
+             JOIN points p ON p.pnt_id = t.ptl_pnt AND p.pnt_hide = 0
+             JOIN pnt_img_lnk l ON l.pil_pnt = t.ptl_pnt AND l.pil_dflt = 1
+             JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
+             WHERE t.ptl_tag = :tag
+             ORDER BY t.ptl_pnt
+             LIMIT 1"
+        );
+        $stmt->execute(['tag' => $tagId]);
+        $path = $stmt->fetchColumn();
+        return $path !== false ? $path : null;
+    }
+
+    /**
+     * Published sites carrying a tag, for the crawlable list on the theme
+     * page. Title prefers the psummaries name in $lang, falling back to the
+     * default points.pnt_name.
+     */
+    public function getSitesForTag(int $tagId, string $lang): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT p.pnt_id, COALESCE(s.psum_pnt_name, p.pnt_name) AS title
+             FROM pnt_tag_lnk l
+             JOIN points p ON p.pnt_id = l.ptl_pnt
+             LEFT JOIN psummaries s ON s.psum_pnt_id = p.pnt_id AND s.psum_lang = :lang
+             WHERE l.ptl_tag = :tag AND p.pnt_hide = 0
+             ORDER BY title"
+        );
+        $stmt->execute(['tag' => $tagId, 'lang' => $lang]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Resolve a theme-page slug to its label row. Slugs are unique per
+     * language; the match is case-insensitive through the collation.
+     */
+    public function resolveSlug(string $slug): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tl_tag, tl_lang, tl_label, tl_slug, tl_title, tl_descr, tl_text, tl_enabled, tl_modified
+             FROM tag_labels WHERE tl_slug = :slug ORDER BY tl_lang LIMIT 1"
+        );
+        $stmt->execute(['slug' => $slug]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    /**
+     * All language versions of a tag that have theme-page text — the
+     * hreflang alternates of the theme page.
+     */
+    public function getTextVersions(int $tagId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tl_lang, tl_slug FROM tag_labels
+             WHERE tl_tag = :tag AND tl_text IS NOT NULL AND tl_text <> '' AND tl_enabled = 1
+               AND tl_slug IS NOT NULL"
+        );
+        $stmt->execute(['tag' => $tagId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Tags for RDF export: predicate/object when set, otherwise the labels
+     * (exported as schema:keywords).
+     */
+    public function getForRdf(int $pntId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT t.tag_predicate, t.tag_object, tl.tl_label, tl.tl_lang
+             FROM pnt_tag_lnk l
+             JOIN tags t ON t.tag_id = l.ptl_tag
+             LEFT JOIN tag_labels tl ON tl.tl_tag = l.ptl_tag
+             WHERE l.ptl_pnt = :pnt"
+        );
+        $stmt->execute(['pnt' => $pntId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Batch variant of getForRdf() for the full-dataset RDF export:
+     * returns the same rows grouped by point id.
+     */
+    public function getForRdfBatch(array $pntIds): array
+    {
+        $grouped = [];
+        foreach (array_chunk($pntIds, 500) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = $this->db->prepare(
+                "SELECT l.ptl_pnt, t.tag_predicate, t.tag_object, tl.tl_label, tl.tl_lang
+                 FROM pnt_tag_lnk l
+                 JOIN tags t ON t.tag_id = l.ptl_tag
+                 LEFT JOIN tag_labels tl ON tl.tl_tag = l.ptl_tag
+                 WHERE l.ptl_pnt IN ($placeholders)"
+            );
+            $stmt->execute($chunk);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $grouped[(int)$row['ptl_pnt']][] = $row;
+            }
+        }
+        return $grouped;
+    }
+
+    /**
+     * Entries for the theme-page sitemap: every language version with text.
+     */
+    public function getThemeSitemapEntries(): array
+    {
+        $stmt = $this->db->query(
+            "SELECT tl_slug, DATE(tl_modified) AS lastmod
+             FROM tag_labels WHERE tl_text IS NOT NULL AND tl_text <> '' AND tl_enabled = 1
+               AND tl_slug IS NOT NULL
+             ORDER BY tl_slug"
+        );
+        return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+    }
+
+    // ---- admin ----
+
+    public function listAll(): array
+    {
+        $stmt = $this->db->query(
+            "SELECT t.tag_id, t.tag_predicate, t.tag_object,
+                    COUNT(DISTINCT l.ptl_pnt) AS use_count,
+                    GROUP_CONCAT(DISTINCT CONCAT(tl.tl_label, ' (', tl.tl_lang, ')') ORDER BY tl.tl_lang SEPARATOR ', ') AS labels,
+                    GROUP_CONCAT(DISTINCT IF(tl.tl_descr IS NOT NULL AND tl.tl_descr <> '',
+                        CONCAT(tl.tl_descr, ' (', tl.tl_lang, ')'), NULL)
+                        ORDER BY tl.tl_lang SEPARATOR ', ') AS descriptions,
+                    GROUP_CONCAT(DISTINCT IF(tl.tl_title IS NOT NULL AND tl.tl_title <> '',
+                        CONCAT(tl.tl_title, ' (', tl.tl_lang, ')'), NULL)
+                        ORDER BY tl.tl_lang SEPARATOR ', ') AS titles
+             FROM tags t
+             LEFT JOIN pnt_tag_lnk l ON l.ptl_tag = t.tag_id
+             LEFT JOIN tag_labels tl ON tl.tl_tag = t.tag_id
+             GROUP BY t.tag_id
+             ORDER BY use_count DESC, t.tag_id"
+        );
+        return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+    }
+
+    public function getTag(int $tagId): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tag_id, tag_predicate, tag_object FROM tags WHERE tag_id = :id"
+        );
+        $stmt->execute(['id' => $tagId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    public function getLabels(int $tagId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tl_lang, tl_label, tl_slug, tl_title, tl_descr, tl_text, tl_enabled
+             FROM tag_labels WHERE tl_tag = :tag ORDER BY tl_lang"
+        );
+        $stmt->execute(['tag' => $tagId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getUseCount(int $tagId): int
+    {
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM pnt_tag_lnk WHERE ptl_tag = :tag");
+        $stmt->execute(['tag' => $tagId]);
+        return (int)$stmt->fetchColumn();
+    }
+
+    public function getPredicates(): array
+    {
+        $stmt = $this->db->query("SELECT tp_predicate, tp_note FROM tag_predicates ORDER BY tp_predicate");
+        return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+    }
+
+    public function saveLabel(int $tagId, string $lang, string $label, string $slug, ?string $title, ?string $descr, ?string $text, bool $enabled = true): void
+    {
+        $exists = $this->labelRowExists($tagId, $lang);
+        if ($slug === '') {
+            if ($exists) {
+                // clearing the slug of an existing row removes the theme
+                // page URL for that language and frees the slug for reuse
+                $slug = null;
+            } else {
+                // a new row always gets a slug, derived from the label,
+                // with a numeric suffix when that slug is already taken
+                $base = self::normalizeSlug($label);
+                if ($base === '') {
+                    throw new \RuntimeException('The label does not produce a usable slug.');
+                }
+                $slug = $this->uniqueSlug($base);
+            }
+        } else {
+            $slug = self::normalizeSlug($slug);
+            if ($slug === '') {
+                throw new \RuntimeException('The slug must contain at least one letter or number.');
+            }
+        }
+        $this->assertNoConflict($tagId, $lang, $label, $slug);
+        $title = ($title !== null && trim($title) !== '' ? trim($title) : null);
+        $descr = ($descr !== null && trim($descr) !== '' ? trim($descr) : null);
+        $text = ($text !== null && trim($text) !== '' ? $text : null);
+        $params = [
+            'tag' => $tagId, 'lang' => $lang, 'label' => $label, 'slug' => $slug,
+            'title' => $title, 'descr' => $descr, 'text' => $text, 'enabled' => $enabled ? 1 : 0,
+        ];
+        // explicit INSERT/UPDATE per primary key: ON DUPLICATE KEY UPDATE
+        // would also fire on the label/slug unique keys and overwrite the
+        // conflicting row, which may belong to a different tag
+        if ($exists) {
+            $this->db->prepare(
+                "UPDATE tag_labels SET tl_label = :label, tl_slug = :slug, tl_title = :title,
+                        tl_descr = :descr, tl_text = :text, tl_enabled = :enabled,
+                        tl_modified = NOW()
+                 WHERE tl_tag = :tag AND tl_lang = :lang"
+            )->execute($params);
+        } else {
+            $this->db->prepare(
+                "INSERT INTO tag_labels (tl_tag, tl_lang, tl_label, tl_slug, tl_title, tl_descr, tl_text, tl_enabled, tl_modified)
+                 VALUES (:tag, :lang, :label, :slug, :title, :descr, :text, :enabled, NOW())"
+            )->execute($params);
+        }
+    }
+
+    /**
+     * Trusted-user variant of saveLabel: only label and description.
+     * Slug defaults to the label on insert (with a numeric suffix when the
+     * derived slug is taken); slug, text and the enabled toggle of existing
+     * rows stay untouched (those are admin terrain).
+     */
+    public function saveLabelBasics(int $tagId, string $lang, string $label, ?string $descr): void
+    {
+        $descr = ($descr !== null && $descr !== '' ? $descr : null);
+        // the slug is only written on insert, so only then can it conflict
+        $this->assertNoConflict($tagId, $lang, $label, null);
+        if ($this->labelRowExists($tagId, $lang)) {
+            $this->db->prepare(
+                "UPDATE tag_labels SET tl_label = :label, tl_descr = :descr, tl_modified = NOW()
+                 WHERE tl_tag = :tag AND tl_lang = :lang"
+            )->execute(['tag' => $tagId, 'lang' => $lang, 'label' => $label, 'descr' => $descr]);
+        } else {
+            $base = self::normalizeSlug($label);
+            if ($base === '') {
+                throw new \RuntimeException('The label does not produce a usable slug.');
+            }
+            $this->db->prepare(
+                "INSERT INTO tag_labels (tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_modified)
+                 VALUES (:tag, :lang, :label, :slug, :descr, NOW())"
+            )->execute([
+                'tag' => $tagId, 'lang' => $lang, 'label' => $label,
+                'slug' => $this->uniqueSlug($base), 'descr' => $descr,
+            ]);
+        }
+    }
+
+    /**
+     * Create a new tag with one label. Returns the new tag id, or null
+     * when the label is already in use.
+     */
+    public function createTag(string $label, string $lang): ?int
+    {
+        if ($this->findTagByLabel($label) !== null) {
+            return null;
+        }
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare("INSERT INTO tags () VALUES ()")->execute();
+            $tagId = (int)$this->db->lastInsertId();
+            $this->insertLabel($tagId, $lang, $label);
+            $this->db->commit();
+            return $tagId;
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function deleteLabel(int $tagId, string $lang): void
+    {
+        $this->db->prepare("DELETE FROM tag_labels WHERE tl_tag = :tag AND tl_lang = :lang")
+            ->execute(['tag' => $tagId, 'lang' => $lang]);
+    }
+
+    public function setPredicateObject(int $tagId, ?string $predicate, ?string $object): void
+    {
+        $this->db->prepare(
+            "UPDATE tags SET tag_predicate = :predicate, tag_object = :object WHERE tag_id = :id"
+        )->execute(['predicate' => $predicate, 'object' => $object, 'id' => $tagId]);
+    }
+
+    /**
+     * Merge $fromId into $intoId: move links and labels, drop the source tag.
+     * Conflicting labels (same language in both) keep the target's version.
+     * Linked-data metadata the target lacks is carried over from the source.
+     */
+    public function merge(int $fromId, int $intoId): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare("SELECT tag_predicate, tag_object FROM tags WHERE tag_id = :id");
+            $stmt->execute(['id' => $fromId]);
+            $source = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            $stmt->execute(['id' => $intoId]);
+            $target = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            $predicate = ($target['tag_predicate'] ?? null) ?: ($source['tag_predicate'] ?? null);
+            $object = ($target['tag_object'] ?? null) ?: ($source['tag_object'] ?? null);
+            if (($target['tag_predicate'] ?? null) !== $predicate || ($target['tag_object'] ?? null) !== $object) {
+                $this->db->prepare(
+                    "UPDATE tags SET tag_predicate = :predicate, tag_object = :object WHERE tag_id = :id"
+                )->execute(['predicate' => $predicate, 'object' => $object, 'id' => $intoId]);
+            }
+
+            $this->db->prepare("UPDATE IGNORE pnt_tag_lnk SET ptl_tag = :into WHERE ptl_tag = :from")
+                ->execute(['into' => $intoId, 'from' => $fromId]);
+            $this->db->prepare("DELETE FROM pnt_tag_lnk WHERE ptl_tag = :from")
+                ->execute(['from' => $fromId]);
+            $this->db->prepare("UPDATE IGNORE tag_labels SET tl_tag = :into WHERE tl_tag = :from")
+                ->execute(['into' => $intoId, 'from' => $fromId]);
+            $this->db->prepare("DELETE FROM tag_labels WHERE tl_tag = :from")
+                ->execute(['from' => $fromId]);
+            $this->db->prepare("DELETE FROM tags WHERE tag_id = :from")
+                ->execute(['from' => $fromId]);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function delete(int $tagId): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare("DELETE FROM pnt_tag_lnk WHERE ptl_tag = :id")->execute(['id' => $tagId]);
+            $this->db->prepare("DELETE FROM tag_labels WHERE tl_tag = :id")->execute(['id' => $tagId]);
+            $this->db->prepare("DELETE FROM tags WHERE tag_id = :id")->execute(['id' => $tagId]);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+}

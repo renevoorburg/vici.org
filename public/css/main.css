@@ -13,9 +13,9 @@ p {
     margin: 0;
 }
 
-img {
-    display: block;
-}
+/* no global display: block on img — authored text may contain inline
+   images; block-ness is set per component (figure img, .highlight-image,
+   .hidden-images-box img) */
 
 html,
 body {
@@ -78,6 +78,10 @@ h1.subtitle {
 }
 header .subtitle {
     font-size: 0.875rem;
+    /* explicit line-height so the h1 (homepage) and span (other pages)
+       variants render identically — otherwise the inherited/generic
+       line-heights differ and shift the header height by 2px */
+    line-height: 2rem;
     font-weight: 400;
     color: #718096;
     max-width: 180px;
@@ -156,6 +160,14 @@ header .subtitle {
 
 #user-menu-button:hover {
     text-decoration: underline;
+}
+
+/* the menu buttons suppress the default outline, so give them an
+   explicit keyboard focus indicator */
+#menu-button:focus-visible,
+#user-menu-button:focus-visible {
+    outline: 2px solid #1e3a8a;
+    outline-offset: 2px;
 }
 
 #user-menu-button svg {
@@ -400,6 +412,7 @@ strong {
 }
 
 .highlight-image {
+    display: block;
     width: 100%;
     border-top-left-radius: 0.25rem;
     border-top-right-radius: 0.25rem;
@@ -632,7 +645,8 @@ strong {
 }
 
 /* scrollable wrapper: lets the heatmap swipe left-right on narrow screens */
-.heatmap-scroll {
+.heatmap-scroll,
+.table-scroll {
     overflow-x: auto;
     padding-bottom: 0.25rem;
 }
@@ -1076,16 +1090,17 @@ main.margin {
 }
 .vici-form-grid {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 0.75rem;
     align-items: center;
 }
 .vici-grid-field {
     grid-column: 2;
+    min-width: 0;
 }
 @media (max-width: 768px) {
     .vici-form-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 0.25rem;
     }
     .vici-grid-field {
@@ -1325,11 +1340,13 @@ main.margin {
 }
 .kind-group {
     display: grid;
-    grid-template-columns: repeat(auto-fill, 240px);
+    /* minmax tracks stretch to fill the row; fixed 240px columns could
+       overflow a narrow container */
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 0.75rem 1rem;
 }
 .kind-card {
-    width: 240px;
+    width: 100%;
 }
 .kind-card a {
     text-decoration: none;
@@ -1374,6 +1391,10 @@ main.margin {
     position: absolute;
     left: -9999px;
     top: -9999px;
+    /* machine-only (data access for crawlers): hidden also removes it from
+       the tab order and the accessibility tree, so keyboard users don't
+       land on an invisible link */
+    visibility: hidden;
 }
 main.item {
     display: grid;
@@ -1570,6 +1591,335 @@ a.hover:hover {
     text-decoration: underline;
 }
 
+/* theme page: a less-tall flat-filtered map beside the highlights column
+   (like the homepage), the full text below the map in the left column.
+   The main block always fills the viewport below the header, so the footer
+   starts at the bottom of the viewport (or lower when the text is long)
+   and the highlights column spans that whole height. */
+main.tagpage-home {
+    display: flex;
+    min-height: calc(100dvh - 5.625rem);
+}
+.tagpage-leftcol {
+    flex: 1;
+    min-width: 0;
+}
+/* theme header as a light panel aligned with the map edges, corners
+   rounded like the images — visually marks this as a theme page */
+.tagpage-intro {
+    /* no top margin: the panel top lines up with the highlights column */
+    margin: 0 0 0.5rem 0;
+    padding: 0.5rem 1rem;
+    background: #eef2ff;
+    border-radius: 0.25rem;
+}
+.tagpage-intro h1 {
+    margin: 0.25rem 0;
+}
+main.tagpage-home #map {
+    height: 55vh;
+    min-height: 320px;
+    /* flush against the left screen edge, so round only the right
+       corners — matching the panel above it */
+    border-radius: 0 0.25rem 0.25rem 0;
+}
+.tagpage-text {
+    /* same whitespace as .textualcontent on the item page */
+    padding: 1.5rem 1.5rem 1rem;
+    overflow-wrap: anywhere;
+}
+/* the global reset zeroes paragraph margins and hides link styling —
+   authored theme text needs both back (as .maincontent / main.item
+   article do on the item page) */
+.tagpage-text > * + * {
+    margin-top: 1rem;
+}
+.tagpage-text a {
+    color: #1e3a8a;
+    text-decoration: underline;
+}
+.tagpage-text a:hover {
+    color: #1e40af;
+}
+/* flex stretch fills the column to the main height: at least the
+   viewport below the header, growing along with the theme text. The
+   scroll container is absolutely positioned inside it, so highlight
+   content never contributes to the main height — it can never push
+   the footer further down; it scrolls internally instead */
+main.tagpage-home .highlights-column {
+    height: auto;
+    position: relative;
+}
+main.tagpage-home .highlights-scroll {
+    position: absolute;
+    inset: 0;
+}
+.tag-descr {
+    font-weight: 600;
+}
+/* crawlable list of tagged sites: kept in the HTML inside the
+   highlights column so crawlers see every link, but parked off-screen
+   (same technique as .access-link) so users never see it */
+.tagpage-sites {
+    position: absolute;
+    left: -9999px;
+    top: -9999px;
+    /* crawler-only: hidden also drops the links from the tab order and the
+       accessibility tree */
+    visibility: hidden;
+}
+@media (max-width: 768px) {
+    main.tagpage-home {
+        flex-direction: column;
+        min-height: 0;
+    }
+    main.tagpage-home .highlights-scroll {
+        position: static;
+    }
+    main.tagpage-home #map {
+        height: 300px;
+        min-height: 0;
+    }
+}
+
+/* tag admin page: forms stay compact instead of sprawling across the
+   full content width */
+main.tagsadmin form {
+    max-width: 52rem;
+}
+main.tagsadmin .tagsadmin-create {
+    max-width: 26rem;
+    margin-bottom: 1.5rem;
+}
+/* the tags overview has six columns incl. long predicate/object URIs —
+   wider than the default stats-table cap, narrow columns never wrap,
+   URIs wrap anywhere (a table never shrinks below its min-content) */
+main.tagsadmin .stats-table {
+    max-width: 52rem;
+}
+main.tagsadmin .stats-table th {
+    white-space: nowrap;
+}
+main.tagsadmin .stats-table td:first-child,
+main.tagsadmin .stats-table td:nth-child(4),
+main.tagsadmin .stats-table td:last-child {
+    white-space: nowrap;
+}
+main.tagsadmin .stats-table td:nth-child(5) {
+    overflow-wrap: anywhere;
+}
+
+/* per-language blocks on the tag admin page */
+.taglang-block {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.25rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}
+.taglang-block legend {
+    font-weight: 600;
+    padding: 0 0.3em;
+}
+.taglang-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+.taglang-fields > div {
+    flex: 1 1 12em;
+}
+.taglang-toggle label {
+    font-weight: normal;
+}
+
+/* tag pills: same shape as identifier pills, but a distinct blue tint and
+   regular font — tags navigate within vici.org, identifiers point out */
+.identifier-list li.pill-tag {
+    background: #dce9f5;
+}
+.identifier-list li.pill-tag a {
+    font-family: inherit;
+}
+
+/* inline tag editing on the item page: a dashed toggle pill that expands
+   into edit mode — existing pills gain an ×, new tags go through a
+   compact input with an explicit Add button */
+.identifier-list li.pill-tag-add {
+    background: transparent;
+    padding: 0;
+}
+.tag-pill-remove {
+    border: none;
+    background: transparent;
+    color: #1e3a8a;
+    font-weight: 600;
+    font-size: inherit;
+    font-family: inherit;
+    padding: 0 0 0 0.35em;
+    cursor: pointer;
+}
+.tag-pill-remove:hover {
+    color: #b91c1c;
+}
+/* a pill marked with × is pending removal — only effective on save.
+   Must be at least as specific as .identifier-list li.pill-tag above,
+   otherwise the blue background wins */
+.identifier-list li.pill-tag.tag-pill--marked {
+    background: #f5dcdc;
+}
+.identifier-list li.pill-tag.tag-pill--marked a {
+    text-decoration: line-through;
+    opacity: 0.75;
+}
+/* a freshly picked tag is pending addition — green until saved */
+.identifier-list li.pill-tag--new {
+    background: #d6f5dc;
+}
+.tag-add-toggle {
+    display: inline-flex;
+    align-items: center;
+    border: 1px dashed #9cb3d9;
+    border-radius: 0.5em;
+    background: transparent;
+    color: #1e3a8a;
+    /* padding is on the button so the dashed border hugs the pill shape;
+       0.125em ≈ 0.1em in the base font (the glyph is 0.8em), minus 1px
+       to compensate for the border — the result is exactly as tall as
+       the borderless tag pills beside it */
+    padding: calc(0.125em - 1px) 0.625em;
+    font-size: 0.8em;
+    font-family: inherit;
+    /* buttons in WebKit get a font-dependent UA line-height instead of
+       the body's 1.5 factor — pin it so the pill matches the tag pills */
+    line-height: 1.5;
+    cursor: pointer;
+}
+.tag-add-toggle:hover {
+    border-color: #1e3a8a;
+    background: #dce9f5;
+}
+.tag-add-form {
+    position: relative;
+    display: flex;
+}
+/* the hidden attribute must win over the flex display above, so the
+   input only appears after the "+ Tag" pill is clicked */
+.tag-add-form[hidden] {
+    display: none;
+}
+.tag-add-input {
+    border: 1px solid #9cb3d9;
+    border-radius: 0.5em;
+    padding: 0.1em 0.5em;
+    font-size: 0.8em;
+    font-family: inherit;
+    line-height: 1.5;
+    box-sizing: border-box;
+    width: 11em;
+}
+.tag-add-input:focus {
+    outline: none;
+    border-color: #1e3a8a;
+}
+.tag-add-submit {
+    border: none;
+    border-radius: 0.5em;
+    background: #1e3a8a;
+    color: white;
+    padding: 0.1em 0.6em;
+    margin-left: 0.3em;
+    font-size: 0.8em;
+    font-family: inherit;
+    line-height: 1.5;
+    cursor: pointer;
+}
+.tag-add-submit:hover {
+    background: #1a3478;
+}
+.tag-add-suggestions {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    z-index: 60;
+    min-width: 100%;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.25rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+.tag-add-suggestions:empty {
+    display: none;
+}
+
+/* clickable suggestions under the tag input on the edit form */
+.tag-suggestion {
+    cursor: pointer;
+    padding: 0.1em 0.4em;
+}
+.tag-suggestion:hover {
+    background: #dce9f5;
+}
+/* the linked/new tags above the input wrap as a tidy pill row */
+.tag-current {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em 0.3em;
+}
+.tag-current:not(:empty) {
+    margin-bottom: 0.25rem;
+}
+.tag-current .tag-pill--edit {
+    background: #dce9f5;
+    border-radius: 0.5em;
+    padding: 0.1em 0.5em;
+    white-space: nowrap;
+    cursor: pointer;
+}
+/* picked through the picker, pending addition until the form is saved */
+.tag-current .tag-pill--new {
+    background: #d6f5dc;
+}
+/* the checkbox is the no-JS carrier for the unlink mark — visually the
+   pill itself with its × is the control */
+.tag-pill--edit input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.tag-pill-x {
+    color: #1e3a8a;
+    font-weight: 600;
+    margin-left: 0.35em;
+}
+.tag-pill--edit:has(input[type="checkbox"]:checked) {
+    background: #f5dcdc;
+    text-decoration: line-through;
+    opacity: 0.75;
+}
+.tag-pill--edit:has(input[type="checkbox"]:focus-visible) {
+    outline: 2px solid #1e3a8a;
+    outline-offset: 1px;
+}
+
+.vici-btn--link {
+    background: none;
+    color: #1e3a8a;
+    padding: 0.5rem 0.6rem;
+    text-decoration: underline;
+}
+.vici-btn--link:hover {
+    background: none;
+    color: #1a3478;
+}
+.vici-btn--compact {
+    padding: 0.15rem 0.5rem;
+    font-size: 0.85rem;
+    text-decoration: none;
+    display: inline-block;
+}
+
 /* admin-only box in the image column listing hidden linked images;
    always on its own line below the images */
 .hidden-images-box {
@@ -1701,7 +2051,6 @@ a.hover:hover {
 }
 .main-image {
     display: block;
-    max-width: 100%;
     width: 100%;
     max-width: 800px;
     height: auto;

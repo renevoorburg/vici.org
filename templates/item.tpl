@@ -80,12 +80,26 @@
                             </ul>
                         </div>
                         <div class="meta-identifiers">
-                            <h3>{$identifier_metadata|default:"Identifiers"}</h3>
+                            <h3>{$identifier_metadata|default:"Identifiers & tags"}</h3>
                             <ul class="identifier-list">
                             <li><a href="https://vici.org/vici/{$mainSite->id|escape}" class="hover">vici:{$mainSite->id|escape}</a></li>
                             {foreach $mainSite->identifiers as $identifier}
                             <li><a href="{$identifier->uri|escape}" class="hover">{$identifier->getQname()|escape}</a></li>
                             {/foreach}
+                            {foreach $site_tags as $tag}
+                            <li class="pill-tag" data-tag-id="{$tag.ptl_tag|escape}"><a class="tag-pill" href="{if $tag.has_text}/tag/{$tag.slug|escape:'url'}{else}/search?q={$tag.label|escape:'url'}{/if}">{$tag.label|escape}</a></li>
+                            {/foreach}
+                            {if $can_add_tags}
+                            <li class="pill-tag-add">
+                                <button type="button" class="tag-add-toggle" id="tag-add-toggle" aria-expanded="false" aria-label="{$item_tag_edit|default:"Edit"}" title="{$item_tag_edit|default:"Edit"}">✎</button>
+                                <form method="post" action="/vici/{$mainSite->id}" id="tag-add-form" class="tag-add-form" data-remove-title="{$item_tag_remove|default:"Remove tag"|escape:'html'}" hidden>
+                                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                                    <input type="text" name="add_tag" id="tag-add-input" autocomplete="off" maxlength="63" placeholder="{$item_tag_search|default:"Search tag"|escape:'html'}" aria-label="{$item_tag_search|default:"Search tag"}">
+                                    <button type="submit" class="tag-add-submit" hidden>{$item_tag_save|default:"Save"}</button>
+                                    <div id="tag-add-suggestions" class="tag-add-suggestions" role="listbox"></div>
+                                </form>
+                            </li>
+                            {/if}
                             </ul>
                         </div>
                     </div>
@@ -205,5 +219,5 @@
 {/block}
 
 {block name=footerscripts}
-    <script src="/js/footer-item.js?v={$smarty.now|date_format:"%Y%m%d"}"></script>
+    <script src="/js/footer-item.js?v={assetv file='/js/footer-item.js'}"></script>
 {/block}

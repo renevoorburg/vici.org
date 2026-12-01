@@ -21,7 +21,26 @@ class PageRenderer extends Smarty
         $this->setConfigDir(__DIR__ . '/../../config/smarty');
 
         $this->session = $session;
-        
+
+        /* cache-busting for static assets: version = the file's mtime, so
+           a changed js/css file busts immediately instead of only after
+           midnight (the previous ?v=%Y%m%d scheme). Usage in templates:
+           /js/vici.js?v={assetv file='/js/vici.js'} */
+        $publicDir = __DIR__ . '/../../public';
+        $this->registerPlugin('function', 'assetv', function (array $params) use ($publicDir) {
+            $file = $params['file'] ?? '';
+            if ($file === '' || $file[0] !== '/' || str_contains($file, '..')) {
+                return '0';
+            }
+            $basePath = realpath($publicDir);
+            $path = realpath($publicDir . $file);
+            if ($path === false || !str_starts_with($path, $basePath . '/')) {
+                return '0';
+            }
+            $mtime = filemtime($path);
+            return $mtime !== false ? (string)$mtime : '0';
+        });
+
         $this->setTemplate($template);
         $this->assignTranslatedTemplateVars($this->baseTemplate);
         $this->assign('availableLanguages', $this->session->getAvailableLanguages());
@@ -33,6 +52,8 @@ class PageRenderer extends Smarty
         }
         $this->assign('is_admin',
             $this->session->hasUser() && $this->session->getUser()->isAdmin());
+        $this->assign('is_trusted',
+            $this->session->hasUser() && $this->session->getUser()->isTrusted());
         if ($this->session->hasUser()) {
             $this->assign('username', $this->session->getUser()->getName());
             $this->assign('user_id', $this->session->getUser()->getId());
@@ -126,7 +147,7 @@ class PageRenderer extends Smarty
         }
 
         // Zoek alle Smarty variabelen met standaardwaarden
-        preg_match_all('/{\$([\w_]+)\|default:"([^"]+)"}/', $templateContent, $matches, PREG_SET_ORDER);
+        preg_match_all('/{\$([\w_]+)\|default:"([^"]+)"[^}]*}/', $templateContent, $matches, PREG_SET_ORDER);
         foreach ($matches as $match) {
             $baseVars[$match[1]] = $match[2];
         }

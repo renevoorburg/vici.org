@@ -181,3 +181,165 @@ function initExtIdChecker() {
         }
     });
 }
+
+// New (not yet saved) tags are picked through the input, which is only a
+// picker: typing shows suggestions and choosing one turns it into a
+// green pill — it never stays in the field. Clicking such a pill removes
+// it again (it was never in the database). Re-picking an existing pill
+// that is marked for removal (checkbox checked) simply unmarks it — the
+// net change is zero and the pill turns plain blue again. At submit the
+// pending labels are merged into the input so the server keeps receiving
+// one comma-separated field, saved by the form-wide save button.
+function initTagPills() {
+    var input = document.getElementById('frm_tags');
+    var container = document.querySelector('.tag-current');
+    if (!input || !container) return;
+    var tagbox = document.getElementById('tagbox');
+    var removeText = (tagbox && tagbox.dataset.tagsRemove) || 'Click to remove';
+    var form = input.closest('form');
+    var committed = [];            // pending addition labels, original case
+    input._committedTags = committed;
+
+    function committedHas(label) {
+        return committed.some(function (l) { return l.toLowerCase() === label.toLowerCase(); });
+    }
+
+    // the server-rendered pill carrying this label, if any
+    function existingPill(label) {
+        var lower = label.toLowerCase();
+        var found = null;
+        container.querySelectorAll('.tag-pill:not(.tag-pill--new)').forEach(function (p) {
+            if (p.textContent.replace(/×\s*$/, '').trim().toLowerCase() === lower) {
+                found = p;
+            }
+        });
+        return found;
+    }
+
+    function commit(label) {
+        label = label.trim();
+        input.value = '';
+        if (label === '') return;
+        var existing = existingPill(label);
+        if (existing) {
+            var cb = existing.querySelector('input[type="checkbox"]');
+            if (cb && cb.checked) cb.checked = false;
+            return;
+        }
+        if (committedHas(label)) return;
+        committed.push(label);
+        var pill = document.createElement('span');
+        pill.className = 'tag-pill tag-pill--edit tag-pill--new';
+        pill.title = removeText;
+        pill.setAttribute('role', 'button');
+        pill.setAttribute('tabindex', '0');
+        pill.appendChild(document.createTextNode(label));
+        var x = document.createElement('span');
+        x.className = 'tag-pill-x';
+        x.setAttribute('aria-hidden', 'true');
+        x.textContent = '×';
+        pill.appendChild(x);
+        function remove() {
+            committed.splice(committed.indexOf(label), 1);
+            pill.remove();
+            input.dispatchEvent(new Event('input'));
+            input.focus();
+        }
+        pill.addEventListener('click', remove);
+        pill.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                remove();
+            }
+        });
+        container.appendChild(pill);
+        input.dispatchEvent(new Event('input'));
+        input.focus();
+    }
+    input._commitTag = commit;
+
+    input.addEventListener('input', function () {
+        // the field is a picker, not a value — commas are meaningless
+        if (input.value.indexOf(',') !== -1) {
+            input.value = input.value.replace(/,+/g, '');
+        }
+    });
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            // Enter selects the first suggestion instead of submitting
+            e.preventDefault();
+            var first = document.querySelector('#tag_suggestions .tag-suggestion');
+            if (first) first.click();
+        }
+    });
+    if (form) {
+        form.addEventListener('submit', function () {
+            input.value = committed.join(', ');
+        });
+    }
+
+    // a reposted form (validation error elsewhere) arrives with the tags
+    // still comma-separated in the input — move them into pills
+    input.value.split(',').forEach(commit);
+    input.value = '';
+}
+
+// Autocomplete for the tags input: suggestions after 2+ characters for the
+// last comma-separated segment, most-used first. Clicking a suggestion
+// replaces the segment being typed.
+function initTagSuggest() {
+    var input = document.getElementById('frm_tags');
+    var box = document.getElementById('tag_suggestions');
+    if (!input || !box) return;
+    var timer = null;
+
+    function lastSegment() {
+        var parts = input.value.split(',');
+        return parts[parts.length - 1].trim();
+    }
+
+    function replaceLastSegment(label) {
+        input.value = '';
+        box.innerHTML = '';
+        if (typeof input._commitTag === 'function') {
+            input._commitTag(label);
+        } else {
+            input.value = label;
+        }
+        input.focus();
+    }
+
+    function suggest() {
+        var q = lastSegment();
+        if (q.length < 2) {
+            box.innerHTML = '';
+            return;
+        }
+        fetch('/api/tags?q=' + encodeURIComponent(q), {
+            headers: { 'Accept': 'application/json' }
+        }).then(function (r) { return r.json(); }).then(function (items) {
+            if (lastSegment() !== q) return;
+            box.innerHTML = '';
+            items.forEach(function (item) {
+                var row = document.createElement('div');
+                row.className = 'tag-suggestion';
+                row.textContent = item.tl_label + ' (' + item.use_count + '×)';
+                row.addEventListener('mousedown', function (e) {
+                    // keep focus in the input so the blur handler does not
+                    // clear the suggestions before the selection is applied
+                    e.preventDefault();
+                    replaceLastSegment(item.tl_label);
+                });
+                box.appendChild(row);
+            });
+        }).catch(function () {});
+    }
+
+    input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(suggest, 300);
+    });
+    input.addEventListener('blur', function () {
+        setTimeout(function () { box.innerHTML = ''; }, 200);
+    });
+}

@@ -13,11 +13,11 @@
     <meta name="theme-color" content="#1e3a8a" />
     <title>Vici.org :: {$title|default:"archaeological atlas"|escape}</title>
     {block name=metadata}{/block}
-    <link rel="stylesheet" href="/css/main.css?v={$smarty.now|date_format:"%Y%m%d"}">
+    <link rel="stylesheet" href="/css/main.css?v={assetv file='/css/main.css'}">
     {block name=stylesheets}{/block}
     <link rel="stylesheet" href="/js/ol/v4.6.5/css/ol.css">
     <script src="/js/ol/v4.6.5/ol.js"></script>
-    <script src="/js/vici.js?v={$smarty.now|date_format:"%Y%m%d"}"></script>
+    <script src="/js/vici.js?v={assetv file='/js/vici.js'}"></script>
     {block name=headscripts}{/block}
 </head>
 
@@ -46,6 +46,9 @@
                     {if $is_admin}
                     <a href="/accesscontrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> {$accesscontrol_menu_item|default:"Access control"}</a>
                     {/if}
+                    {if $is_trusted}
+                    <a href="/tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> {$tags_menu_item|default:"Tags"}</a>
+                    {/if}
                     <a href="/logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> {$logout_menu_item|default:"Logout"}</a>
                 </div>
             </div>
@@ -64,6 +67,9 @@
         {if $is_admin}
         <a href="/accesscontrol">{$accesscontrol_menu_item|default:"Access control"}</a>
         {/if}
+        {if $is_trusted}
+        <a href="/tags">{$tags_menu_item|default:"Tags"}</a>
+        {/if}
         <a href="/logout">{$logout_menu_item|default:"Logout"}</a>
     {else}
         <a href="/login">{$login_menu_item|default:"Login / Register"}</a>
@@ -80,7 +86,7 @@
 
 <footer id="footer">
     <div class="footerbox">
-        <div id="footerhead">{$footer_title|default:"More about Vici.org"}<span id="footer-arrow">↓</span></div>
+        <div id="footerhead">{$footer_title|default:"More about Vici.org"}{if $show_footer_arrow|default:false}<span id="footer-arrow">↓</span>{/if}</div>
         <div class="footercontent">
             <div class="footerline">
                 <a href="/additions" class="flex items-center gap-2">{$footer_new|default:"Recently added"}</a>
@@ -146,11 +152,15 @@
 
         if (isAtFooter) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            footerArrow.textContent = '↓';
+            if (footerArrow) {
+                footerArrow.textContent = '↓';
+            }
             isAtFooter = false;
         } else {
             footer.scrollIntoView({ behavior: 'smooth' });
-            footerArrow.textContent = '↑';
+            if (footerArrow) {
+                footerArrow.textContent = '↑';
+            }
             isAtFooter = true;
         }
     }

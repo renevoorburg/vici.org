@@ -8,6 +8,7 @@ use Vici\DB\DBConnector;
 use Vici\I18n\Translator;
 use Vici\Model\Site\Site;
 use Vici\Model\Site\SiteRepository;
+use Vici\Model\Site\Tag\TagRepository;
 use Vici\Model\Site\Image\Image;
 use Vici\Geometries\Line as GeoLine;
 
@@ -25,6 +26,7 @@ class RDF extends APICall
     private array $printedPersons = [];
     private string $personBuffer = '';
     private array $translators = [];
+    private array $batchTags = [];
 
     public function __construct(Session $session)
     {
@@ -74,13 +76,15 @@ class RDF extends APICall
         echo '@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .', "\n";
         echo '@prefix gis:    <http://www.opengis.net/ont/geosparql#> .', "\n";
         echo '@prefix sf:     <http://www.opengis.net/ont/sf#> .', "\n";
-        echo '@prefix sdo:    <https://schema.org/> .', "\n";
+        echo '@prefix sdo:    <http://schema.org/> .', "\n";
         echo '@prefix vici:   <http://vici.org/ns/2026/06/> .', "\n";
         echo "\n";
     }
 
     private function printBatch(array $batch): void
     {
+        // one query per chunk instead of one per site
+        $this->batchTags = (new TagRepository($this->db))->getForRdfBatch($batch);
         foreach ($batch as $pntId) {
             $site = $this->siteRepo->findById((int)$pntId);
             if (!$site || !$site->isPublished) {
@@ -157,6 +161,26 @@ class RDF extends APICall
 
         foreach ($site->identifiers as $identifier) {
             echo '  skos:exactMatch <', $this->sanitizeUri($identifier->uri), '> ;', "\n";
+        }
+
+        // tags (TAGS.md): predicate+object when the admin set them,
+        // otherwise the labels as schema:keywords per language
+        $tagRows = $this->batchTags[$id] ?? [];
+        $emittedPairs = [];
+        $keywords = [];
+        foreach ($tagRows as $tr) {
+            if (!empty($tr['tag_predicate']) && !empty($tr['tag_object'])) {
+                $pair = $tr['tag_predicate'] . ' ' . $tr['tag_object'];
+                if (!isset($emittedPairs[$pair])) {
+                    $emittedPairs[$pair] = true;
+                    echo '  ', $this->compactUri($tr['tag_predicate']), ' ', $this->compactUri($tr['tag_object']), ' ;', "\n";
+                }
+            } elseif (!empty($tr['tl_label'])) {
+                $keywords[$tr['tl_lang']][] = $tr['tl_label'];
+            }
+        }
+        foreach ($keywords as $lang => $labels) {
+            echo '  sdo:keywords ', $this->ttlLiteral(implode(', ', array_unique($labels)), $lang ?: null), " ;\n";
         }
 
         if ($site->period->startYear) {
@@ -375,6 +399,20 @@ class RDF extends APICall
             echo $this->personBuffer;
             $this->personBuffer = '';
         }
+    }
+
+    /**
+     * Emits a stored tag predicate/object IRI: schema.org IRIs use the
+     * declared sdo: prefix, everything else stays a full <...> IRI.
+     */
+    private function compactUri($uri)
+    {
+        foreach (['http://schema.org/', 'https://schema.org/'] as $base) {
+            if (str_starts_with($uri, $base)) {
+                return 'sdo:' . substr($uri, strlen($base));
+            }
+        }
+        return '<' . $this->sanitizeUri($uri) . '>';
     }
 
     private function sanitizeUri($uri)

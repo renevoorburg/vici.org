@@ -200,6 +200,14 @@ class SiteRepository
                     JOIN pnt_img_lnk l ON l.pil_img = d.imgd_imgid
                     WHERE MATCH(d.imgd_title, d.imgd_description) AGAINST (? IN BOOLEAN MODE)
                     UNION ALL
+                    -- tag labels in any language (a label in another language
+                    -- is the same tag; the pills on the detail page fall back
+                    -- to it too), weight below the site name (TAGS.md)
+                    SELECT ptl.ptl_pnt, MATCH(tl.tl_label) AGAINST (? IN BOOLEAN MODE)
+                    FROM tag_labels tl
+                    JOIN pnt_tag_lnk ptl ON ptl.ptl_tag = tl.tl_tag
+                    WHERE MATCH(tl.tl_label) AGAINST (? IN BOOLEAN MODE)
+                    UNION ALL
                     SELECT pnt_id, 3
                     FROM points
                     WHERE pnt_hide = 0 AND pnt_place <> '' AND ({$placeClause})
@@ -211,7 +219,7 @@ class SiteRepository
             LIMIT 500
         ";
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([$query, $query, $query, $query, $query, $query, $query, $query, ...$placeParams]);
+        $stmt->execute([$query, $query, $query, $query, $query, $query, $query, $query, $query, $query, ...$placeParams]);
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $sites = [];
         foreach ($result as $row) {

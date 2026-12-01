@@ -191,7 +191,7 @@ function ViciWidget(element, options) {
     let mapState = {
         initialized : false,
         lang: (function(){
-            let lang =  (options.lang) ? options.lang : (navigator.language.substring(0, 2) || navigator.userLanguage).substring(0, 2) ;
+            let lang =  (options.lang) ? options.lang : (navigator.language || navigator.userLanguage || 'en').substring(0, 2);
             if (['de', 'en', 'fr', 'nl'].indexOf(lang) < 0) {
                 lang = 'en';
             }
@@ -222,9 +222,11 @@ function ViciWidget(element, options) {
                 return "";
             }
         })(),
-        requireParam : (options.focus) ? '&require=' + options.focus : ''
+        tagParam : (options.tagFilter) ? '&tag=' + parseInt(options.tagFilter) : '',
+        requireParam : (options.focus) ? '&require=' + options.focus : '',
+        alwaysLargeIcons : (options.alwaysLargeIcons === true)
     };
-    mapState.langReq = (mapState.lang === (navigator.language.substring(0, 2) || navigator.userLanguage).substring(0, 2)) ? '' : '&lang='+mapState.lang;
+    mapState.langReq = (mapState.lang === (navigator.language || navigator.userLanguage || '').substring(0, 2)) ? '' : '&lang='+mapState.lang;
 
 
     //
@@ -378,7 +380,14 @@ function ViciWidget(element, options) {
         slideshowButton.setAttribute('aria-label', txt["Look_around"]);
         slideshowButton.addEventListener('click', function() {
             const snappedView = getSnappedView();
-            options.slideshowFunc(snappedView.bounds, snappedView.zoom, session.filter, mapState.lang);
+            // the snapped bounds round outward up to 1° (cache-friendly grid
+            // for marker requests); "Look around" should show strictly what
+            // is on the visible map, so it uses the exact viewport extent
+            const extent = map.getView().calculateExtent();
+            const rawSW = ol.proj.toLonLat([extent[0], extent[1]]);
+            const rawNE = ol.proj.toLonLat([extent[2], extent[3]]);
+            const exactBounds = rawSW[1] + "," + rawSW[0] + "," + rawNE[1] + "," + rawNE[0];
+            options.slideshowFunc(exactBounds, snappedView.zoom, session.filter, mapState.lang);
         }, false);
 
         slideshowControlEl = document.createElement('div');
@@ -599,11 +608,13 @@ function ViciWidget(element, options) {
             ((session.filter.era === "historicalEra") && (!isContemporary(marker.vici.kind)));
 
         if (visibilityMatch && eraMatch) {
-            // return appropriate icon for zoomlevel:
+            // return appropriate icon for zoomlevel (unless large icons
+            // are forced, e.g. on tag theme pages — then markers are
+            // always visible at full size regardless of zoom):
             let zoomlevel = map.getView().getZoom();
-            if (zoomlevel >= marker.vici.zoomSmall) {
+            if (mapState.alwaysLargeIcons || zoomlevel >= marker.vici.zoomSmall) {
                 marker.vici.display=true;
-                if (zoomlevel >= marker.vici.zoomNormal) {
+                if (mapState.alwaysLargeIcons || zoomlevel >= marker.vici.zoomNormal) {
                     if (marker.vici.identified) {
                         return markerIcons[marker.vici.kind].normal;
                     } else {
@@ -750,6 +761,14 @@ function ViciWidget(element, options) {
                 if (session.selectedMarkerId && !options.followFocus) {
                     updateInfobox(vectorSourceMarkers.getFeatureById(session.selectedMarkerId));
                 }
+                // fitToData: adapt the initial view so all loaded markers are
+                // visible (theme pages use this with the flat model)
+                if (options.fitToData) {
+                    let extent = vectorSourceMarkers.getExtent();
+                    if (extent && isFinite(extent[0])) {
+                        map.getView().fit(extent, { padding: [40, 40, 40, 40], maxZoom: 12 });
+                    }
+                }
                 mapState.initialized = true;
             }
 
@@ -765,7 +784,7 @@ function ViciWidget(element, options) {
         }
         geojsonAbort = new AbortController();
 
-        fetch(baseUrl + "/geojson.php?bounds=" + snappedView.bounds + "&zoom=" + snappedView.zoom + mapState.modelParam + mapState.perspectiveParam + mapState.langReq + mapState.requireParam, {
+        fetch(baseUrl + "/geojson.php?bounds=" + snappedView.bounds + "&zoom=" + snappedView.zoom + mapState.modelParam + mapState.perspectiveParam + mapState.langReq + mapState.requireParam + mapState.tagParam, {
             headers: {
                 'X-Vici-Token': options.viciToken
             },
@@ -965,14 +984,13 @@ function ViciWidget(element, options) {
         if (mapState.numHighlights > 0) {
             let extent = map.getView().calculateExtent();
             let zoomlevel = map.getView().getZoom();
-            let grid = getGridSize(zoomlevel);
-            
+
             // no snapping for highlights
             let SW = ol.proj.toLonLat([extent[0], extent[1]]);
             let NE = ol.proj.toLonLat([extent[2], extent[3]]);
             let bounds = SW[1] + "," + SW[0] + "," + NE[1] + "," + NE[0];
 
-            let requrl = baseUrl + "/highlight.php?numeric" + mapState.perspectiveParam + "&bounds=" + bounds + "&zoom=" + zoomlevel + "&n=" + mapState.numHighlights + "&era=" + session.filter.era + "&visibility=" + session.filter.visibility + mapState.langReq;
+            let requrl = baseUrl + "/highlight.php?numeric" + mapState.perspectiveParam + "&bounds=" + bounds + "&zoom=" + zoomlevel + "&n=" + mapState.numHighlights + "&era=" + session.filter.era + "&visibility=" + session.filter.visibility + mapState.langReq + mapState.tagParam;
             
             if (session.selectedMarkerId && vectorSourceMarkers.getFeatureById(session.selectedMarkerId)) {
                 let extent = ol.proj.toLonLat(vectorSourceMarkers.getFeatureById(session.selectedMarkerId).getGeometry().getExtent());
@@ -1093,6 +1111,11 @@ function ViciWidget(element, options) {
 
     // updates the display of selected marker
     function updateInfobox(feature) {
+        // a previously selected marker is not always in the result set
+        // (e.g. tag-filtered theme pages); nothing to show then
+        if (!feature || !feature.vici) {
+            return;
+        }
 
         let markerData = feature.vici;
         let contents = '';
@@ -1202,8 +1225,10 @@ function ViciWidget(element, options) {
 
         document.getElementById(element).appendChild(prefbox);
 
-        document.getElementById(session.filter.visibility).checked = true;
-        document.getElementById(session.filter.era).checked = true;
+        if (options.showFilter) {
+            document.getElementById(session.filter.visibility).checked = true;
+            document.getElementById(session.filter.era).checked = true;
+        }
 
         // attach eventlisteners:
         document.getElementById('vicihandle').addEventListener('click', function() {

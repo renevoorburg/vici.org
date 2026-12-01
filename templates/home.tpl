@@ -40,5 +40,6 @@
 {/block}
 
 {block name=footerscripts}
-    <script src="/js/footer-home.js?v={$smarty.now|date_format:"%Y%m%d"}"></script>
+    <script src="/js/mapsidebar.js?v={assetv file='/js/mapsidebar.js'}"></script>
+    <script src="/js/footer-home.js?v={assetv file='/js/footer-home.js'}"></script>
 {/block}

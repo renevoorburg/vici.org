@@ -69,21 +69,24 @@ class LocaleCollection implements \ArrayAccess, \IteratorAggregate, \Countable
         return '';
     }
 
-    public function preferredLocaleLanguage(string $language): string
+    /**
+     * Most preferred locale with a description, walking $langChain
+     * (active language, browser preferences, rest — see
+     * Session::getLanguageChain).
+     */
+    public function preferredLocaleLanguage(array $langChain): string
     {
-        if ($this->offsetExists($language) && $this->locales[$language]->description) {
-            return $language;
-        } elseif ($this->offsetExists('en') && $this->locales['en']->description) {
-            return 'en';
-        } else {
-            $key = $this->getFirstLocaleWithDescriptionKey();
-            if ($key !== null) {
-                return $key;
+        foreach ($langChain as $language) {
+            if ($this->offsetExists($language) && $this->locales[$language]->description) {
+                return $language;
             }
-            $fallbackKey = $this->getFirstLocaleKey();
-            return $fallbackKey !== null ? $fallbackKey : '';
-
         }
+        $key = $this->getFirstLocaleWithDescriptionKey();
+        if ($key !== null) {
+            return $key;
+        }
+        $fallbackKey = $this->getFirstLocaleKey();
+        return $fallbackKey !== null ? $fallbackKey : '';
     }
 
     public function getFirstLocaleWithDescriptionKey(): ?string

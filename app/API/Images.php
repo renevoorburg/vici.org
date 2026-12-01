@@ -44,6 +44,8 @@ class Images extends APICall
         $minLng = (float)$bounds[1];
         $maxLat = (float)$bounds[2];
         $maxLng = (float)$bounds[3];
+        $centerLat = $minLat + ($maxLat - $minLat) / 2;
+        $centerLng = $minLng + ($maxLng - $minLng) / 2;
 
         $reqLang = $_GET['lang'] ?? '';
         $lang = in_array($reqLang, ['de', 'en', 'fr', 'nl'], true)
@@ -62,41 +64,73 @@ class Images extends APICall
             $filterSQL .= ' AND (p2.pnt_visible=1)';
         }
 
+        // theme pages (TAGS.md) restrict the slideshow to points carrying the
+        // tag; the zoom restriction is meaningless there (the map fits all
+        // tagged points, however spread out), so it is dropped
+        $useZoomRestriction = true;
+        if (isset($_GET['tag']) && (int)$_GET['tag'] > 0) {
+            $filterSQL .= ' AND p2.pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ' . (int)$_GET['tag'] . ')';
+            $useZoomRestriction = false;
+        }
+        $zoomRestrictSQL = $useZoomRestriction ? ' AND k2.pkind_low <= :zoom' : '';
+
         // pnt_img_lnk can link one image to multiple points; the derived
-        // table pins each image to the lowest point id that is actually
-        // inside the requested view, so slides stay unique and in-scope.
+        // table pins each image to its closest in-view point (not merely
+        // the lowest point id), so the center-weighted ordering below is
+        // meaningful and slides stay unique and in-scope.
         $sql = "SELECT p.pnt_id, pnt_name, pnt_kind, pnt_country, pnt_place,
                 pnt_dflt_short, s.psum_pnt_name, s.psum_short,
                 i.img_id, i.img_path,
                 d.imgd_title, d.imgd_width, d.imgd_height,
                 d.imgd_creator, d.imgd_ownwork,
-                lic.license_abbr, acc.acc_realname
+                lic.license_abbr, acc.acc_realname,
+                l.distance
             FROM (
-                SELECT pil_img AS img_id, MIN(pil_pnt) AS pnt_id
-                FROM pnt_img_lnk pil
-                JOIN points p2 ON p2.pnt_id = pil.pil_pnt AND p2.pnt_hide = 0
-                JOIN images i2 ON i2.img_id = pil.pil_img AND i2.img_hide = 0 AND i2.img_path != ''
-                LEFT JOIN pkinds k2 ON k2.pkind_id = p2.pnt_kind
-                WHERE p2.pnt_lat > :minLat AND p2.pnt_lat < :maxLat
-                    AND p2.pnt_lng > :minLng AND p2.pnt_lng < :maxLng
-                    AND k2.pkind_low <= :zoom" . $filterSQL . "
-                GROUP BY pil_img) l
+                SELECT img_id, pnt_id, distance
+                FROM (
+                    SELECT cand.*,
+                           ROW_NUMBER() OVER (PARTITION BY img_id ORDER BY distance) AS rn
+                    FROM (
+                        SELECT pil.pil_img AS img_id, pil.pil_pnt AS pnt_id,
+                               6371*acos(GREATEST(-1,LEAST(1,cos(radians(:clat1))*cos(radians(p2.pnt_lat))*cos(radians(p2.pnt_lng)-radians(:clng))+sin(radians(:clat2))*sin(radians(p2.pnt_lat))))) AS distance
+                        /* points-first so the (pnt_lat, pnt_lng) index serves the
+                           bounding-box scan; starting from images scanned every
+                           image in the database on each request */
+                        FROM points p2
+                        JOIN pnt_img_lnk pil ON pil.pil_pnt = p2.pnt_id
+                        JOIN images i2 ON i2.img_id = pil.pil_img AND i2.img_hide = 0 AND i2.img_path != ''
+                        LEFT JOIN pkinds k2 ON k2.pkind_id = p2.pnt_kind
+                        WHERE p2.pnt_hide = 0
+                            AND p2.pnt_lat > :minLat AND p2.pnt_lat < :maxLat
+                            AND p2.pnt_lng > :minLng AND p2.pnt_lng < :maxLng"
+                            . $zoomRestrictSQL . $filterSQL . "
+                    ) cand
+                ) ranked
+                WHERE rn = 1) l
             JOIN points p ON p.pnt_id = l.pnt_id
             JOIN images i ON i.img_id = l.img_id AND i.img_hide = 0 AND i.img_path != ''
             LEFT JOIN img_data d ON d.imgd_imgid = i.img_id
             LEFT JOIN licenses lic ON lic.license_id = d.imgd_license
             LEFT JOIN accounts acc ON acc.acc_id = d.imgd_uploader
             LEFT JOIN psummaries s ON p.pnt_id = s.psum_pnt_id AND s.psum_lang = :lang
-            ORDER BY RAND()
+            /* strongly prefer points near the map center while RAND() keeps
+               nearby slides lightly shuffled: cubing the distance gives a
+               point 2× farther away only a ~6% pairwise win chance */
+            ORDER BY POW(distance, 3) * RAND()
             LIMIT :limit";
 
         $stmt = $this->db->prepare($sql);
+        $stmt->bindValue('clat1', $centerLat);
+        $stmt->bindValue('clat2', $centerLat);
+        $stmt->bindValue('clng', $centerLng);
         $stmt->bindValue('lang', $lang);
         $stmt->bindValue('minLat', $minLat);
         $stmt->bindValue('maxLat', $maxLat);
         $stmt->bindValue('minLng', $minLng);
         $stmt->bindValue('maxLng', $maxLng);
-        $stmt->bindValue('zoom', $zoom, PDO::PARAM_INT);
+        if ($useZoomRestriction) {
+            $stmt->bindValue('zoom', $zoom, PDO::PARAM_INT);
+        }
         $stmt->bindValue('limit', self::MAX_IMAGES + 1, PDO::PARAM_INT);
         $stmt->execute();
 
