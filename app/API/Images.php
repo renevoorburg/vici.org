@@ -100,10 +100,10 @@ class Images extends APICall
             LEFT JOIN licenses lic ON lic.license_id = d.imgd_license
             LEFT JOIN accounts acc ON acc.acc_id = d.imgd_uploader
             LEFT JOIN psummaries s ON p.pnt_id = s.psum_pnt_id AND s.psum_lang = :lang
-            /* same center-weighting as Highlights.php: squaring the distance
-               strongly prefers points near the map center while RAND() keeps
-               nearby slides lightly shuffled */
-            ORDER BY POW(distance, 2) * RAND()
+            /* strongly prefer points near the map center while RAND() keeps
+               nearby slides lightly shuffled: cubing the distance gives a
+               point 2× farther away only a ~6% pairwise win chance */
+            ORDER BY POW(distance, 3) * RAND()
             LIMIT :limit";
 
         $stmt = $this->db->prepare($sql);
