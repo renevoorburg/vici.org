@@ -1729,10 +1729,7 @@ main.tagsadmin .stats-table td:nth-child(5) {
    compact input with an explicit Add button */
 .identifier-list li.pill-tag-add {
     background: transparent;
-    /* the li carries the pill padding; the 1px dashed border of the
-       toggle inside is subtracted so it ends up exactly as tall as the
-       borderless tag pills beside it */
-    padding: calc(0.1em - 1px) 0.5em;
+    padding: 0;
 }
 .tag-pill-remove {
     border: none;
@@ -1762,13 +1759,22 @@ main.tagsadmin .stats-table td:nth-child(5) {
     background: #d6f5dc;
 }
 .tag-add-toggle {
+    display: inline-flex;
+    align-items: center;
     border: 1px dashed #9cb3d9;
     border-radius: 0.5em;
     background: transparent;
     color: #1e3a8a;
-    padding: 0;
+    /* padding is on the button so the dashed border hugs the pill shape;
+       0.125em ≈ 0.1em in the base font (the glyph is 0.8em), minus 1px
+       to compensate for the border — the result is exactly as tall as
+       the borderless tag pills beside it */
+    padding: calc(0.125em - 1px) 0.625em;
     font-size: 0.8em;
     font-family: inherit;
+    /* buttons in WebKit get a font-dependent UA line-height instead of
+       the body's 1.5 factor — pin it so the pill matches the tag pills */
+    line-height: 1.5;
     cursor: pointer;
 }
 .tag-add-toggle:hover {
@@ -1790,6 +1796,7 @@ main.tagsadmin .stats-table td:nth-child(5) {
     padding: 0.1em 0.5em;
     font-size: 0.8em;
     font-family: inherit;
+    line-height: 1.5;
     box-sizing: border-box;
     width: 11em;
 }
@@ -1806,6 +1813,7 @@ main.tagsadmin .stats-table td:nth-child(5) {
     margin-left: 0.3em;
     font-size: 0.8em;
     font-family: inherit;
+    line-height: 1.5;
     cursor: pointer;
 }
 .tag-add-submit:hover {
