@@ -1111,6 +1111,11 @@ function ViciWidget(element, options) {
 
     // updates the display of selected marker
     function updateInfobox(feature) {
+        // a previously selected marker is not always in the result set
+        // (e.g. tag-filtered theme pages); nothing to show then
+        if (!feature || !feature.vici) {
+            return;
+        }
 
         let markerData = feature.vici;
         let contents = '';
