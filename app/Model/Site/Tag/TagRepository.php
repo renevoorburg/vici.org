@@ -224,6 +224,27 @@ class TagRepository
     }
 
     /**
+     * A representative image for the theme page (og:image, JSON-LD): the
+     * default image of the first published site carrying the tag.
+     */
+    public function getRepresentativeImage(int $tagId): ?string
+    {
+        $stmt = $this->db->prepare(
+            "SELECT i.img_path
+             FROM pnt_tag_lnk t
+             JOIN points p ON p.pnt_id = t.ptl_pnt AND p.pnt_hide = 0
+             JOIN pnt_img_lnk l ON l.pil_pnt = t.ptl_pnt AND l.pil_dflt = 1
+             JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
+             WHERE t.ptl_tag = :tag
+             ORDER BY t.ptl_pnt
+             LIMIT 1"
+        );
+        $stmt->execute(['tag' => $tagId]);
+        $path = $stmt->fetchColumn();
+        return $path !== false ? $path : null;
+    }
+
+    /**
      * Published sites carrying a tag, for the crawlable list on the theme
      * page. Title prefers the psummaries name in $lang, falling back to the
      * default points.pnt_name.
@@ -249,7 +270,7 @@ class TagRepository
     public function resolveSlug(string $slug): ?array
     {
         $stmt = $this->db->prepare(
-            "SELECT tl_tag, tl_lang, tl_label, tl_slug, tl_title, tl_descr, tl_text, tl_enabled
+            "SELECT tl_tag, tl_lang, tl_label, tl_slug, tl_title, tl_descr, tl_text, tl_enabled, tl_modified
              FROM tag_labels WHERE tl_slug = :slug ORDER BY tl_lang LIMIT 1"
         );
         $stmt->execute(['slug' => $slug]);

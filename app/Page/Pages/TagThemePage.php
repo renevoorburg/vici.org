@@ -67,17 +67,78 @@ class TagThemePage extends PageRenderer
         // the content language is the label's language, not the UI language
         // an admin-set tl_title replaces the tag label as the page heading
         $pageTitle = trim((string)($row['tl_title'] ?? '')) !== '' ? $row['tl_title'] : $row['tl_label'];
+        $sites = $repo->getSitesForTag($tagId, $row['tl_lang']);
+        $tag = $repo->getTag($tagId);
+        $imagePath = $repo->getRepresentativeImage($tagId);
+        $ogImage = $imagePath !== null ? 'https://images.vici.org/auto' . $imagePath : null;
+        $modified = !empty($row['tl_modified']) ? date('Y-m-d\TH:i:sP', strtotime($row['tl_modified'])) : null;
+        $ogLocales = ['en' => 'en_US', 'nl' => 'nl_NL', 'de' => 'de_DE', 'fr' => 'fr_FR'];
+        $ogLocale = $ogLocales[$row['tl_lang']] ?? ($row['tl_lang'] . '_' . strtoupper($row['tl_lang']));
+
+        $jsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'CollectionPage',
+            'name' => $pageTitle,
+            'url' => $canonicalUrl,
+            'inLanguage' => $row['tl_lang'],
+            'isPartOf' => ['@type' => 'WebSite', 'name' => 'Vici.org', 'url' => $base],
+        ];
+        if ($metaDescription !== '') {
+            $jsonLd['description'] = $metaDescription;
+        }
+        if ($modified !== null) {
+            $jsonLd['dateModified'] = $modified;
+        }
+        if ($ogImage !== null) {
+            $jsonLd['image'] = $ogImage;
+        }
+        // the tag's linked-data object identifies the entity this page is
+        // about (e.g. a Wikidata item); additionalType is a classification
+        // rather than a subject, so it maps to its own property
+        if (!empty($tag['tag_object'])) {
+            if (($tag['tag_predicate'] ?? '') === 'http://schema.org/additionalType') {
+                $jsonLd['additionalType'] = $tag['tag_object'];
+            } else {
+                $jsonLd['about'] = ['@type' => 'Thing', '@id' => $tag['tag_object']];
+            }
+        }
+        if ($sites !== []) {
+            $itemList = [];
+            foreach ($sites as $pos => $site) {
+                $itemList[] = [
+                    '@type' => 'ListItem',
+                    'position' => $pos + 1,
+                    'url' => $base . '/vici/' . $site['pnt_id'],
+                    'name' => $site['title'],
+                ];
+            }
+            $jsonLd['mainEntity'] = [
+                '@type' => 'ItemList',
+                'numberOfItems' => count($sites),
+                'itemListElement' => $itemList,
+            ];
+        }
+        $jsonLdJson = json_encode($jsonLd,
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
+        if ($jsonLdJson === false) {
+            $jsonLdJson = '{}';
+        }
+
         $this->assign('lang', $row['tl_lang']);
         $this->assign('title', $pageTitle);
         $this->assign('tag_title', $pageTitle);
         $this->assign('tag_descr', $row['tl_descr']);
         $this->assign('tag_text', self::sanitizeThemeHtml($row['tl_text']));   // admin-authored HTML, sanitized
         $this->assign('tag_id', $tagId);
-        $this->assign('tag_sites', $repo->getSitesForTag($tagId, $row['tl_lang']));
+        $this->assign('tag_sites', $sites);
         $this->assign('tag_sites_heading', (new Translator($row['tl_lang']))->get('Sites with this tag'));
         $this->assign('meta_description', $metaDescription);
         $this->assign('canonical_url', $canonicalUrl);
         $this->assign('hreflang_alternates', $hreflangAlternates);
+        $this->assign('og_image', $ogImage);
+        $this->assign('og_locale', $ogLocale);
+        $this->assign('article_modified', $modified);
+        $this->assign('jsonld', $jsonLdJson);
     }
 
     /**

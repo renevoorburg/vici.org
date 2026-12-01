@@ -11,6 +11,22 @@
     <meta property="og:title" content="{$title|escape}">
     <meta property="og:description" content="{$meta_description|escape}">
     <meta property="og:url" content="{$canonical_url|escape}">
+    <meta property="og:locale" content="{$og_locale|escape}">
+    {if $og_image}
+    <meta property="og:image" content="{$og_image|escape}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{$og_image|escape}">
+    {else}
+    <meta name="twitter:card" content="summary">
+    {/if}
+    <meta name="twitter:title" content="{$title|escape}">
+    <meta name="twitter:description" content="{$meta_description|escape}">
+    {if $article_modified}
+    <meta property="article:modified_time" content="{$article_modified|escape}">
+    {/if}
+    {if $jsonld}
+    <script type="application/ld+json">{$jsonld}</script>
+    {/if}
 {/block}
 
 {block name=stylesheets}
