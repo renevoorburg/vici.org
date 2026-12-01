@@ -1724,6 +1724,107 @@ main.tagsadmin .stats-table td:nth-child(5) {
     font-family: inherit;
 }
 
+/* inline tag editing on the item page: a dashed toggle pill that expands
+   into edit mode — existing pills gain an ×, new tags go through a
+   compact input with an explicit Add button */
+.identifier-list li.pill-tag-add {
+    background: transparent;
+    padding: 0;
+}
+.tag-pill-remove {
+    border: none;
+    background: transparent;
+    color: #1e3a8a;
+    font-weight: 600;
+    font-size: inherit;
+    font-family: inherit;
+    padding: 0 0 0 0.35em;
+    cursor: pointer;
+}
+.tag-pill-remove:hover {
+    color: #b91c1c;
+}
+/* a pill marked with × is pending removal — only effective on save.
+   Must be at least as specific as .identifier-list li.pill-tag above,
+   otherwise the blue background wins */
+.identifier-list li.pill-tag.tag-pill--marked {
+    background: #f5dcdc;
+}
+.identifier-list li.pill-tag.tag-pill--marked a {
+    text-decoration: line-through;
+    opacity: 0.75;
+}
+/* a freshly picked tag is pending addition — green until saved */
+.identifier-list li.pill-tag--new {
+    background: #d6f5dc;
+}
+.tag-add-toggle {
+    border: 1px dashed #9cb3d9;
+    border-radius: 0.5em;
+    background: transparent;
+    color: #1e3a8a;
+    /* the 1px border would otherwise make the toggle 2px taller than
+       the borderless tag pills beside it */
+    padding: calc(0.1em - 1px) 0.5em;
+    font-size: 0.8em;
+    font-family: inherit;
+    cursor: pointer;
+}
+.tag-add-toggle:hover {
+    border-color: #1e3a8a;
+    background: #dce9f5;
+}
+.tag-add-form {
+    position: relative;
+    display: flex;
+}
+/* the hidden attribute must win over the flex display above, so the
+   input only appears after the "+ Tag" pill is clicked */
+.tag-add-form[hidden] {
+    display: none;
+}
+.tag-add-input {
+    border: 1px solid #9cb3d9;
+    border-radius: 0.5em;
+    padding: 0.1em 0.5em;
+    font-size: 0.8em;
+    font-family: inherit;
+    box-sizing: border-box;
+    width: 11em;
+}
+.tag-add-input:focus {
+    outline: none;
+    border-color: #1e3a8a;
+}
+.tag-add-submit {
+    border: none;
+    border-radius: 0.5em;
+    background: #1e3a8a;
+    color: white;
+    padding: 0.1em 0.6em;
+    margin-left: 0.3em;
+    font-size: 0.8em;
+    font-family: inherit;
+    cursor: pointer;
+}
+.tag-add-submit:hover {
+    background: #1a3478;
+}
+.tag-add-suggestions {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    z-index: 60;
+    min-width: 100%;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.25rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+.tag-add-suggestions:empty {
+    display: none;
+}
+
 /* clickable suggestions under the tag input on the edit form */
 .tag-suggestion {
     cursor: pointer;
@@ -1747,6 +1848,10 @@ main.tagsadmin .stats-table td:nth-child(5) {
     padding: 0.1em 0.5em;
     white-space: nowrap;
     cursor: pointer;
+}
+/* picked through the picker, pending addition until the form is saved */
+.tag-current .tag-pill--new {
+    background: #d6f5dc;
 }
 /* the checkbox is the no-JS carrier for the unlink mark — visually the
    pill itself with its × is the control */

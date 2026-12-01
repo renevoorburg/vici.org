@@ -31,24 +31,4 @@ class TagApiController
             JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
-    /**
-     * GET /api/tags?labels=a,b,c — validation for the edit form's live
-     * check: which comma-separated labels do not exist. Mirrors the
-     * EditPage rules exactly: segments shorter than 2 characters are
-     * skipped, lookup is global across languages.
-     */
-    public function validate(): void
-    {
-        header('Content-Type: application/json; charset=utf-8');
-        $repo = new TagRepository($this->session->getDBConnector());
-        $unknown = [];
-        foreach (explode(',', (string)($_GET['labels'] ?? '')) as $label) {
-            $label = mb_substr(trim($label), 0, 63);
-            if (mb_strlen($label) >= 2 && $repo->findTagByLabel($label) === null) {
-                $unknown[] = $label;
-            }
-        }
-        echo json_encode(['unknown' => $unknown],
-            JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-    }
 }

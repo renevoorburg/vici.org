@@ -70,8 +70,6 @@
 
             <label class="vici-label vici-label--top" for="frm_tags">{$edit_label_tags|default:"Tags"}</label>
             <div class="vici-grid-field" id="tagbox"
-                 data-tags-ok="{$edit_tags_ok|default:"All tags exist"|escape:'html'}"
-                 data-tags-error="{$edit_tags_error|default:"Unknown tags"|escape:'html'}"
                  data-tags-remove="{$edit_tag_remove_hint|default:"Click to remove"|escape:'html'}">
                 <div class="tag-current">
                     {foreach from=$site_tags item=tag}
@@ -79,8 +77,7 @@
                     {/foreach}
                 </div>
                 <span class="vici-extid-field">
-                    <input class="vici-input" type="text" id="frm_tags" name="frm_tags" value="{$f_tags|escape}" autocomplete="off" placeholder="{$edit_tags_placeholder|default:"comma-separated tags"|escape:'html'}">
-                    <span class="extid-status" aria-live="polite"></span>
+                    <input class="vici-input" type="text" id="frm_tags" name="frm_tags" value="{$f_tags|escape}" autocomplete="off" placeholder="{$item_tag_search|default:"Search tag"|escape:'html'}">
                 </span>
                 {if $is_trusted}<p class="vici-hint">{$edit_tags_no_create|default:"You can only link existing tags here. Manage tags via the “Tags” menu."}</p>{/if}
                 <div id="tag_suggestions" aria-live="polite"></div>
@@ -276,7 +273,6 @@ document.getElementById('frm_ownership')?.addEventListener('change', function ()
 editPage();
 initExtIdChecker();
 initTagSuggest();
-initTagChecker();
 initTagPills();
 (function () {
     var coordsField = document.getElementById('coords_frm');

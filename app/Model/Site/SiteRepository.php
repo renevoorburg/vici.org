@@ -156,7 +156,7 @@ class SiteRepository
         return new SiteCollection($sites);
     }
 
-    public function search(string $query, string $lang = 'en'): SiteCollection
+    public function search(string $query): SiteCollection
     {
         // UNION of fulltext searches plus a place-name (toponym) match:
         // each leg uses its own fulltext index instead of evaluating

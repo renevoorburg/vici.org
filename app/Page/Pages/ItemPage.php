@@ -49,6 +49,40 @@ class ItemPage extends PageRenderer
         }
         $this->assign('site_is_hidden', !$site->isPublished);
 
+        // inline tag editing for confirmed users (level >= confirmed):
+        // pills marked with × and newly picked tags are applied together,
+        // only when the user explicitly saves. Unknown labels are skipped
+        // — the picker only offers existing tags anyway.
+        $tagRepo = new \Vici\Model\Site\Tag\TagRepository($db);
+        $user = $session->hasUser() ? $session->getUser() : null;
+        $canAddTags = $user !== null && $user->isConfirmed();
+        if ($canAddTags && $_SERVER['REQUEST_METHOD'] === 'POST'
+            && (isset($_POST['add_tags']) || isset($_POST['remove_tags']))
+            && $session->isCsrfTokenValid($_POST['csrf_token'] ?? null)) {
+            $changed = false;
+            foreach ((array)($_POST['remove_tags'] ?? []) as $tagId) {
+                $tagRepo->unlink((int)$tagId, $site->id);
+                $changed = true;
+            }
+            foreach ((array)($_POST['add_tags'] ?? []) as $label) {
+                $label = mb_substr(trim((string)$label), 0, 63);
+                if (mb_strlen($label) < 2) {
+                    continue;
+                }
+                $tagId = $tagRepo->findTagByLabel($label);
+                if ($tagId !== null) {
+                    $tagRepo->link($tagId, $site->id, $user->getId());
+                    $changed = true;
+                }
+            }
+            if ($changed) {
+                $siteRepo->touchEditStamp($site->id, $user->getId());
+                header('Location: /vici/' . $site->id);
+                exit;
+            }
+        }
+        $this->assign('can_add_tags', $canAddTags);
+
         $nearbySites = $siteRepo->findNearbySites($site->representativeLocation->latitude, $site->representativeLocation->longitude);
         $relevantMuseums = $siteRepo->findRelevantMuseums($site->representativeLocation->latitude, $site->representativeLocation->longitude);
 
@@ -64,7 +98,6 @@ class ItemPage extends PageRenderer
         $this->assign('nearbySites', $nearbySites);
         $this->assign('relevantMuseums', $relevantMuseums);
 
-        $tagRepo = new \Vici\Model\Site\Tag\TagRepository($db);
         $this->assign('site_tags', $tagRepo->getForSite($site->id, $session->getLanguageChain()));
         $this->assign('site_type', $site->type);
         $this->assign('classification_description', $this->session->translator->get("markerdef." . $site->type->id));  

@@ -522,7 +522,7 @@ class TagRepository
                 ->execute(['from' => $fromId]);
             $this->db->prepare("UPDATE IGNORE tag_labels SET tl_tag = :into WHERE tl_tag = :from")
                 ->execute(['into' => $intoId, 'from' => $fromId]);
-            $this->db->prepare("DELETE FROM tag_labels WHERE ptl_tag = :from")
+            $this->db->prepare("DELETE FROM tag_labels WHERE tl_tag = :from")
                 ->execute(['from' => $fromId]);
             $this->db->prepare("DELETE FROM tags WHERE tag_id = :from")
                 ->execute(['from' => $fromId]);

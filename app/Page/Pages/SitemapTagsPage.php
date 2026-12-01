@@ -27,20 +27,32 @@ class SitemapTagsPage
     public function display(): void
     {
         $dir = dirname(__DIR__, 3) . '/var';
-        if (!is_dir($dir)) {
-            mkdir($dir, 0775, true);
-        }
         $cacheFile = $dir . '/sitemap-tags.xml';
+        $xml = null;
 
-        if (!is_file($cacheFile) || filemtime($cacheFile) < time() - self::CACHE_TTL) {
-            $tmp = $cacheFile . '.' . getmypid();
-            file_put_contents($tmp, $this->generate());
-            rename($tmp, $cacheFile);
+        $canWriteCache = is_dir($dir) || mkdir($dir, 0775, true);
+        $canWriteCache = $canWriteCache && is_writable($dir);
+        if ($canWriteCache) {
+            if (!is_file($cacheFile) || filemtime($cacheFile) < time() - self::CACHE_TTL) {
+                $xml = $this->generate();
+                $tmp = $cacheFile . '.' . getmypid();
+                if (file_put_contents($tmp, $xml) === false || !rename($tmp, $cacheFile)) {
+                    if (is_file($tmp)) {
+                        unlink($tmp);
+                    }
+                }
+            }
+            if (is_file($cacheFile)) {
+                header('Content-Type: application/xml; charset=UTF-8');
+                header('Content-Length: ' . filesize($cacheFile));
+                readfile($cacheFile);
+                return;
+            }
         }
 
+        // no writable cache directory: generate the sitemap on the fly
         header('Content-Type: application/xml; charset=UTF-8');
-        header('Content-Length: ' . filesize($cacheFile));
-        readfile($cacheFile);
+        echo $xml ?? $this->generate();
     }
 
     private function generate(): string

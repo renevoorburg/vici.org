@@ -182,14 +182,14 @@ function initExtIdChecker() {
     });
 }
 
-// New (not yet saved) tags become pills — exactly like already-linked
-// ones — as soon as a segment is finished with a comma or Enter, or a
-// suggestion is picked. The input itself only holds the tag currently
-// being typed, so nothing shows twice; on submit the committed pills are
-// merged back into the input, so the server keeps receiving one
-// comma-separated field. Clicking such a pill removes it — it was never
-// in the database, so there is no "marked for removal" state as with the
-// existing pills. Labels already linked to the site are silently skipped.
+// New (not yet saved) tags are picked through the input, which is only a
+// picker: typing shows suggestions and choosing one turns it into a
+// green pill — it never stays in the field. Clicking such a pill removes
+// it again (it was never in the database). Re-picking an existing pill
+// that is marked for removal (checkbox checked) simply unmarks it — the
+// net change is zero and the pill turns plain blue again. At submit the
+// pending labels are merged into the input so the server keeps receiving
+// one comma-separated field, saved by the form-wide save button.
 function initTagPills() {
     var input = document.getElementById('frm_tags');
     var container = document.querySelector('.tag-current');
@@ -197,20 +197,36 @@ function initTagPills() {
     var tagbox = document.getElementById('tagbox');
     var removeText = (tagbox && tagbox.dataset.tagsRemove) || 'Click to remove';
     var form = input.closest('form');
-    var committed = [];
+    var committed = [];            // pending addition labels, original case
     input._committedTags = committed;
 
-    function existingLabels() {
-        var labels = committed.map(function (l) { return l.toLowerCase(); });
+    function committedHas(label) {
+        return committed.some(function (l) { return l.toLowerCase() === label.toLowerCase(); });
+    }
+
+    // the server-rendered pill carrying this label, if any
+    function existingPill(label) {
+        var lower = label.toLowerCase();
+        var found = null;
         container.querySelectorAll('.tag-pill:not(.tag-pill--new)').forEach(function (p) {
-            labels.push(p.textContent.replace(/×\s*$/, '').trim().toLowerCase());
+            if (p.textContent.replace(/×\s*$/, '').trim().toLowerCase() === lower) {
+                found = p;
+            }
         });
-        return labels;
+        return found;
     }
 
     function commit(label) {
         label = label.trim();
-        if (label === '' || existingLabels().indexOf(label.toLowerCase()) !== -1) return;
+        input.value = '';
+        if (label === '') return;
+        var existing = existingPill(label);
+        if (existing) {
+            var cb = existing.querySelector('input[type="checkbox"]');
+            if (cb && cb.checked) cb.checked = false;
+            return;
+        }
+        if (committedHas(label)) return;
         committed.push(label);
         var pill = document.createElement('span');
         pill.className = 'tag-pill tag-pill--edit tag-pill--new';
@@ -238,27 +254,27 @@ function initTagPills() {
         });
         container.appendChild(pill);
         input.dispatchEvent(new Event('input'));
+        input.focus();
     }
     input._commitTag = commit;
 
     input.addEventListener('input', function () {
-        if (input.value.indexOf(',') === -1) return;
-        var parts = input.value.split(',');
-        input.value = parts.pop();
-        parts.forEach(commit);
+        // the field is a picker, not a value — commas are meaningless
+        if (input.value.indexOf(',') !== -1) {
+            input.value = input.value.replace(/,+/g, '');
+        }
     });
     input.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
+            // Enter selects the first suggestion instead of submitting
             e.preventDefault();
-            commit(input.value);
-            input.value = '';
+            var first = document.querySelector('#tag_suggestions .tag-suggestion');
+            if (first) first.click();
         }
     });
     if (form) {
         form.addEventListener('submit', function () {
-            var all = committed.slice();
-            if (input.value.trim() !== '') all.push(input.value.trim());
-            input.value = all.join(', ');
+            input.value = committed.join(', ');
         });
     }
 
@@ -266,63 +282,6 @@ function initTagPills() {
     // still comma-separated in the input — move them into pills
     input.value.split(',').forEach(commit);
     input.value = '';
-}
-
-// Live validation for the tags input, like the identifier checker: green ✓
-// when every comma-separated label is an existing tag, red ✗ with the
-// unknown ones listed otherwise. Empty input shows nothing.
-function initTagChecker() {
-    var input = document.getElementById('frm_tags');
-    if (!input) return;
-    var status = input.parentElement.querySelector('.extid-status');
-    if (!status) return;
-    var tagbox = document.getElementById('tagbox');
-    var okText = (tagbox && tagbox.dataset.tagsOk) || 'All tags exist';
-    var errText = (tagbox && tagbox.dataset.tagsError) || 'Unknown tags';
-    var timer = null;
-
-    function setStatus(cls, symbol, title) {
-        status.className = 'extid-status ' + cls;
-        status.textContent = symbol;
-        status.title = title;
-    }
-
-    function combinedValue() {
-        var committed = Array.isArray(input._committedTags) ? input._committedTags.slice() : [];
-        if (input.value.trim() !== '') committed.push(input.value.trim());
-        return committed.join(', ');
-    }
-
-    function check() {
-        var value = combinedValue();
-        if (value === '') {
-            setStatus('', '', '');
-            return;
-        }
-        setStatus('extid-status--pending', '…', '');
-        fetch('/api/tags?labels=' + encodeURIComponent(value), {
-            headers: { 'Accept': 'application/json' }
-        }).then(function (r) { return r.json(); }).then(function (data) {
-            if (combinedValue() !== value) return;
-            if (data.unknown.length === 0) {
-                setStatus('extid-status--ok', '✓', okText);
-            } else {
-                setStatus('extid-status--error', '✗', errText + ': ' + data.unknown.join(', '));
-            }
-        }).catch(function () {
-            setStatus('', '', '');
-        });
-    }
-
-    input.addEventListener('input', function () {
-        clearTimeout(timer);
-        timer = setTimeout(check, 400);
-    });
-    input.addEventListener('blur', check);
-
-    if (input.value.trim() !== '') {
-        check();
-    }
 }
 
 // Autocomplete for the tags input: suggestions after 2+ characters for the
@@ -365,7 +324,12 @@ function initTagSuggest() {
                 var row = document.createElement('div');
                 row.className = 'tag-suggestion';
                 row.textContent = item.tl_label + ' (' + item.use_count + '×)';
-                row.addEventListener('click', function () { replaceLastSegment(item.tl_label); });
+                row.addEventListener('mousedown', function (e) {
+                    // keep focus in the input so the blur handler does not
+                    // clear the suggestions before the selection is applied
+                    e.preventDefault();
+                    replaceLastSegment(item.tl_label);
+                });
                 box.appendChild(row);
             });
         }).catch(function () {});
