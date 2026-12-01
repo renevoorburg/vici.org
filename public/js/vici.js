@@ -380,7 +380,14 @@ function ViciWidget(element, options) {
         slideshowButton.setAttribute('aria-label', txt["Look_around"]);
         slideshowButton.addEventListener('click', function() {
             const snappedView = getSnappedView();
-            options.slideshowFunc(snappedView.bounds, snappedView.zoom, session.filter, mapState.lang);
+            // the snapped bounds round outward up to 1° (cache-friendly grid
+            // for marker requests); "Look around" should show strictly what
+            // is on the visible map, so it uses the exact viewport extent
+            const extent = map.getView().calculateExtent();
+            const rawSW = ol.proj.toLonLat([extent[0], extent[1]]);
+            const rawNE = ol.proj.toLonLat([extent[2], extent[3]]);
+            const exactBounds = rawSW[1] + "," + rawSW[0] + "," + rawNE[1] + "," + rawNE[0];
+            options.slideshowFunc(exactBounds, snappedView.zoom, session.filter, mapState.lang);
         }, false);
 
         slideshowControlEl = document.createElement('div');
