@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS tag_labels (
     tl_lang VARCHAR(2) NOT NULL,
     tl_label VARCHAR(63) NOT NULL,
     tl_slug VARCHAR(63) NULL DEFAULT NULL,      -- effective URL slug; default = label; NULL = no theme page URL
+    tl_title VARCHAR(255) NULL DEFAULT NULL,    -- optional theme page title; NULL = label is the heading
     tl_descr VARCHAR(255) NULL DEFAULT NULL,    -- optional short description
     tl_text MEDIUMTEXT NULL DEFAULT NULL,       -- theme page HTML for this language
     tl_enabled TINYINT(1) NOT NULL DEFAULT 0,   -- admin toggle: show the theme page
@@ -55,6 +56,11 @@ CREATE TABLE IF NOT EXISTS tag_labels (
 -- theme page URL for that language and frees the slug for reuse (NULLs
 -- never collide in the unique key). Idempotent for existing installs.
 ALTER TABLE tag_labels MODIFY tl_slug VARCHAR(63) NULL DEFAULT NULL;
+
+-- tl_title is the optional theme-page title; idempotent for existing
+-- installs where the table already exists without the column.
+ALTER TABLE tag_labels
+    ADD COLUMN IF NOT EXISTS tl_title VARCHAR(255) NULL DEFAULT NULL AFTER tl_slug;
 
 CREATE TABLE IF NOT EXISTS pnt_tag_lnk (
     ptl_tag INT UNSIGNED NOT NULL,

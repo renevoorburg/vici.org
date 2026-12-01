@@ -30,6 +30,10 @@
                             <label class="vici-label" for="slug_{$l.lang}">{$tagsadmin_slug|default:"slug"}</label>
                             <input class="vici-input vici-input--compact" type="text" id="slug_{$l.lang}" name="slug_{$l.lang}" value="{$l.row.tl_slug|default:''|escape}" maxlength="63" placeholder="{$l.row.tl_label|default:''|escape}">
                         </div>
+                        <div>
+                            <label class="vici-label" for="title_{$l.lang}">{$tagsadmin_pagetitle|default:"page title"}</label>
+                            <input class="vici-input vici-input--compact" type="text" id="title_{$l.lang}" name="title_{$l.lang}" value="{$l.row.tl_title|default:''|escape}" maxlength="255" placeholder="{$l.row.tl_label|default:''|escape}">
+                        </div>
                         {/if}
                         <div>
                             <label class="vici-label" for="descr_{$l.lang}">{$tagsadmin_descr|default:"short description"}</label>
@@ -51,7 +55,7 @@
                     {/if}
                 </fieldset>
                 {/foreach}
-                <p class="vici-hint">{if $is_admin}{$tagsadmin_label_hint|default:"An empty label removes that language version. Clearing the slug of an existing language removes its theme page URL and frees the slug; a new language with an empty slug gets one derived from the label. A theme page is shown only where a slug and text are present and the toggle is on."}{else}{$tagsadmin_label_hint_trusted|default:"An empty label removes that language version."}{/if}</p>
+                <p class="vici-hint">{if $is_admin}{$tagsadmin_label_hint|default:"An empty label removes that language version. Clearing the slug of an existing language removes its theme page URL and frees the slug; a new language with an empty slug gets one derived from the label. A theme page is shown only where a slug and text are present and the toggle is on. The optional page title replaces the tag label as the page heading."}{else}{$tagsadmin_label_hint_trusted|default:"An empty label removes that language version."}{/if}</p>
                 <input type="submit" class="vici-btn" value="{$tagsadmin_save|default:"Save labels"}">
             </form>
 
@@ -112,6 +116,7 @@
                         <th>id</th>
                         <th>{$tagsadmin_labels|default:"labels"}</th>
                         <th>{$tagsadmin_descr_col|default:"descriptions"}</th>
+                        <th>{$tagsadmin_titles_col|default:"titles"}</th>
                         <th>{$tagsadmin_uses|default:"uses"}</th>
                         <th>predicate → object</th>
                         <th></th>
@@ -123,6 +128,7 @@
                         <td>{$t.tag_id|escape}</td>
                         <td>{$t.labels|default:''|escape}</td>
                         <td>{$t.descriptions|default:''|escape}</td>
+                        <td>{$t.titles|default:''|escape}</td>
                         <td>{$t.use_count|escape}</td>
                         <td>{if $t.tag_predicate}{$t.tag_predicate|escape} → {$t.tag_object|escape}{/if}</td>
                         <td><a class="vici-btn vici-btn--compact" href="/tags?id={$t.tag_id|escape}">{$tagsadmin_edit|default:"edit"}</a></td>

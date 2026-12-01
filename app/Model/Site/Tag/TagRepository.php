@@ -249,7 +249,7 @@ class TagRepository
     public function resolveSlug(string $slug): ?array
     {
         $stmt = $this->db->prepare(
-            "SELECT tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_text, tl_enabled
+            "SELECT tl_tag, tl_lang, tl_label, tl_slug, tl_title, tl_descr, tl_text, tl_enabled
              FROM tag_labels WHERE tl_slug = :slug ORDER BY tl_lang LIMIT 1"
         );
         $stmt->execute(['slug' => $slug]);
@@ -337,7 +337,10 @@ class TagRepository
                     GROUP_CONCAT(DISTINCT CONCAT(tl.tl_label, ' (', tl.tl_lang, ')') ORDER BY tl.tl_lang SEPARATOR ', ') AS labels,
                     GROUP_CONCAT(DISTINCT IF(tl.tl_descr IS NOT NULL AND tl.tl_descr <> '',
                         CONCAT(tl.tl_descr, ' (', tl.tl_lang, ')'), NULL)
-                        ORDER BY tl.tl_lang SEPARATOR ', ') AS descriptions
+                        ORDER BY tl.tl_lang SEPARATOR ', ') AS descriptions,
+                    GROUP_CONCAT(DISTINCT IF(tl.tl_title IS NOT NULL AND tl.tl_title <> '',
+                        CONCAT(tl.tl_title, ' (', tl.tl_lang, ')'), NULL)
+                        ORDER BY tl.tl_lang SEPARATOR ', ') AS titles
              FROM tags t
              LEFT JOIN pnt_tag_lnk l ON l.ptl_tag = t.tag_id
              LEFT JOIN tag_labels tl ON tl.tl_tag = t.tag_id
@@ -360,7 +363,7 @@ class TagRepository
     public function getLabels(int $tagId): array
     {
         $stmt = $this->db->prepare(
-            "SELECT tl_lang, tl_label, tl_slug, tl_descr, tl_text, tl_enabled
+            "SELECT tl_lang, tl_label, tl_slug, tl_title, tl_descr, tl_text, tl_enabled
              FROM tag_labels WHERE tl_tag = :tag ORDER BY tl_lang"
         );
         $stmt->execute(['tag' => $tagId]);
@@ -380,7 +383,7 @@ class TagRepository
         return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
     }
 
-    public function saveLabel(int $tagId, string $lang, string $label, string $slug, ?string $descr, ?string $text, bool $enabled = true): void
+    public function saveLabel(int $tagId, string $lang, string $label, string $slug, ?string $title, ?string $descr, ?string $text, bool $enabled = true): void
     {
         $exists = $this->labelRowExists($tagId, $lang);
         if ($slug === '') {
@@ -404,26 +407,27 @@ class TagRepository
             }
         }
         $this->assertNoConflict($tagId, $lang, $label, $slug);
-        $descr = ($descr !== null && $descr !== '' ? $descr : null);
+        $title = ($title !== null && trim($title) !== '' ? trim($title) : null);
+        $descr = ($descr !== null && trim($descr) !== '' ? trim($descr) : null);
         $text = ($text !== null && trim($text) !== '' ? $text : null);
         $params = [
             'tag' => $tagId, 'lang' => $lang, 'label' => $label, 'slug' => $slug,
-            'descr' => $descr, 'text' => $text, 'enabled' => $enabled ? 1 : 0,
+            'title' => $title, 'descr' => $descr, 'text' => $text, 'enabled' => $enabled ? 1 : 0,
         ];
         // explicit INSERT/UPDATE per primary key: ON DUPLICATE KEY UPDATE
         // would also fire on the label/slug unique keys and overwrite the
         // conflicting row, which may belong to a different tag
         if ($exists) {
             $this->db->prepare(
-                "UPDATE tag_labels SET tl_label = :label, tl_slug = :slug,
+                "UPDATE tag_labels SET tl_label = :label, tl_slug = :slug, tl_title = :title,
                         tl_descr = :descr, tl_text = :text, tl_enabled = :enabled,
                         tl_modified = NOW()
                  WHERE tl_tag = :tag AND tl_lang = :lang"
             )->execute($params);
         } else {
             $this->db->prepare(
-                "INSERT INTO tag_labels (tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_text, tl_enabled, tl_modified)
-                 VALUES (:tag, :lang, :label, :slug, :descr, :text, :enabled, NOW())"
+                "INSERT INTO tag_labels (tl_tag, tl_lang, tl_label, tl_slug, tl_title, tl_descr, tl_text, tl_enabled, tl_modified)
+                 VALUES (:tag, :lang, :label, :slug, :title, :descr, :text, :enabled, NOW())"
             )->execute($params);
         }
     }

@@ -47,6 +47,8 @@ vertrouwde (trusted) gebruikers. Vertrouwde gebruikers kunnen:
 Beheerders (admins) kunnen daarnaast:
 
 - tekst voor een themapagina toevoegen (per taal);
+- per taal een paginatitel instellen die op de themapagina als kop
+  geldt in plaats van de tag zelf;
 - per taal de slug instellen en de themapagina aan/uit zetten;
 - tags samenvoegen of verwijderen;
 - tags van predicaat/object voorzien.
@@ -107,6 +109,7 @@ Search Console.
 - `tags` — tag_id, predicaat (uit beheerde vocabulaire, nullable),
   object-URI (nullable)
 - `tag_labels` — tag_id, lang, label, slug (nullable → default label),
+  titel (nullable → default label als kop van de themapagina),
   beschrijving (kort, nullable), thematekst (nullable; aanwezigheid
   bepaalt of de themapagina in die taal bestaat)
 - `pnt_tag_lnk` — tag_id, pnt_id, toegevoegd door/wanneer

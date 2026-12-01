@@ -59,15 +59,17 @@ class TagThemePage extends PageRenderer
         }
         $metaDescription = mb_strimwidth($metaDescription, 0, 160, '');
         if ($metaDescription === '') {
-            $metaDescription = $row['tl_label'] . ' — Vici.org';
+            $metaDescription = (trim((string)($row['tl_title'] ?? '')) !== '' ? $row['tl_title'] : $row['tl_label']) . ' — Vici.org';
         }
 
         $this->assign('show_footer_arrow', true);
 
         // the content language is the label's language, not the UI language
+        // an admin-set tl_title replaces the tag label as the page heading
+        $pageTitle = trim((string)($row['tl_title'] ?? '')) !== '' ? $row['tl_title'] : $row['tl_label'];
         $this->assign('lang', $row['tl_lang']);
-        $this->assign('title', $row['tl_label']);
-        $this->assign('tag_label', $row['tl_label']);
+        $this->assign('title', $pageTitle);
+        $this->assign('tag_title', $pageTitle);
         $this->assign('tag_descr', $row['tl_descr']);
         $this->assign('tag_text', self::sanitizeThemeHtml($row['tl_text']));   // admin-authored HTML, sanitized
         $this->assign('tag_id', $tagId);

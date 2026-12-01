@@ -22,7 +22,7 @@
     <main class="tagpage-home">
         <div class="tagpage-leftcol">
             <div class="tagpage-intro">
-                <h1>{$tag_label|escape}</h1>
+                <h1>{$tag_title|escape}</h1>
                 {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
             </div>
             <div id="map"></div>

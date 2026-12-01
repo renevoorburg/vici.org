@@ -206,9 +206,10 @@ class TagsAdminPage extends PageRenderer
                 $descr = trim((string)($_POST['descr_' . $lang] ?? ''));
                 if ($isAdmin) {
                     $slug = mb_substr(trim((string)($_POST['slug_' . $lang] ?? '')), 0, 63);
+                    $title = mb_substr(trim((string)($_POST['title_' . $lang] ?? '')), 0, 255);
                     $text = trim((string)($_POST['text_' . $lang] ?? ''));
                     $enabled = isset($_POST['enabled_' . $lang]);
-                    $repo->saveLabel($tagId, $lang, $label, $slug, $descr, $text, $enabled);
+                    $repo->saveLabel($tagId, $lang, $label, $slug, $title, $descr, $text, $enabled);
                 } else {
                     $repo->saveLabelBasics($tagId, $lang, $label, $descr);
                 }
