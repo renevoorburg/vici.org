@@ -4,11 +4,7 @@ namespace Vici\Model\Site\Identifier;
 
 use Vici\DB\DBConnector;
 use PDO;
-use Vici\Model\Site\Identifier\Identifier;
-use Vici\Model\Site\Identifier\IdentifierCollection;
-
-use Vici\Identifiers\NormalizersIndex;
-use Vici\Identifiers\ExternalIdentifiers;
+use Vici\Identifiers\IdentifierType;
 
 class IdentifierRepository
 {
@@ -19,80 +15,36 @@ class IdentifierRepository
         $this->db = $db;
     }
 
+    /**
+     * All external identifiers of a site: one row per (type, value) from
+     * the value table joined with its type definition (IDENTIFIERS.md).
+     * Types marked 'inactive' are skipped; 'display'-only legacy types
+     * still show. Identifiers without a derived URI (e.g. corpus numbers)
+     * get an empty uri — renderers must show the qname as plain text.
+     */
     public function findBySite(int $id): ?IdentifierCollection
     {
         $stmt = $this->db->prepare("
-            SELECT pmeta_extids, pmeta_pleiades, pmeta_livius, pmeta_romaq, pmeta_dare
-            FROM pmetadata
-            WHERE pmeta_pnt_id = :site_id
+            SELECT t.*, l.pxl_value
+            FROM pnt_extid_lnk l
+            JOIN extid_types t ON t.ext_id = l.pxl_type
+            WHERE l.pxl_pnt = :site_id AND t.ext_status != 'inactive'
+            ORDER BY t.ext_sort, l.pxl_value
         ");
         $stmt->execute(['site_id' => $id]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        $identifiers = $row ? $this->mapRowToIdentifiers($row) : [];
-        return new IdentifierCollection($identifiers);
-    }
 
-    private function mapRowToIdentifiers(array $row): array
-    {
         $identifiers = [];
-        if ($row['pmeta_pleiades']) {
-            $normalizer = NormalizersIndex::getIndexedNormalizer('pleiades');
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $type = IdentifierType::fromRow($row);
             $identifier = new Identifier();
-            $identifier->prefix = $normalizer->getPrefix();
-            $identifier->namespace = $normalizer->getNamespace();
-            $identifier->uri = $identifier->namespace . $row['pmeta_pleiades'];
-            $identifiers[$identifier->uri] = $identifier;
+            $identifier->type = $type;
+            $identifier->value = $row['pxl_value'];
+            $identifier->prefix = $type->key;
+            $identifier->namespace = '';
+            $identifier->uri = $type->idToUrl($row['pxl_value']);
+            $identifiers[] = $identifier;
         }
-
-        if ($row['pmeta_livius']) {
-            $normalizer = NormalizersIndex::getIndexedNormalizer('livius');
-            $identifier = new Identifier();
-            $identifier->prefix = $normalizer->getPrefix();
-            $identifier->namespace = $normalizer->getNamespace();
-            $identifier->uri = $normalizer->idToUrl($row['pmeta_livius']);
-            // a normalizer that cannot map the stored id must not emit an empty link
-            if ($identifier->uri !== '') {
-                $identifiers[$identifier->uri] = $identifier;
-            }
-        }
-
-        if ($row['pmeta_romaq']) {
-            $normalizer = NormalizersIndex::getIndexedNormalizer('romaq');
-            $identifier = new Identifier();
-            $identifier->prefix = $normalizer->getPrefix();
-            $identifier->namespace = $normalizer->getNamespace();
-            $identifier->uri = $identifier->namespace . $row['pmeta_romaq'];
-            $identifiers[$identifier->uri] = $identifier;
-        }
-
-        if ($row['pmeta_dare']) {
-            $normalizer = NormalizersIndex::getIndexedNormalizer('dare');
-            $identifier = new Identifier();
-            $identifier->prefix = $normalizer->getPrefix();
-            $identifier->namespace = $normalizer->getNamespace();
-            $identifier->uri = $identifier->namespace . $row['pmeta_dare'];
-            $identifiers[$identifier->uri] = $identifier;
-        }
-
-        if ($row['pmeta_extids']) {
-            $other_ids = ExternalIdentifiers::withDbParams($row['pmeta_extids']);
-            $urls = $other_ids->getAllUrlsArray();
-            foreach ($urls as $url) {
-                foreach (NormalizersIndex::getNormalizerKeys() as $key) {
-                    $normalizer = NormalizersIndex::getIndexedNormalizer($key);
-                    if ($normalizer->isValidURL($url)) {
-                        $identifier = new Identifier();
-                        $identifier->prefix = $normalizer->getPrefix();
-                        $identifier->namespace = $normalizer->getNamespace();
-                        $identifier->uri = $url;
-                        $identifiers[$identifier->uri] = $identifier;
-                        break;
-                    }
-                }
-            }
-        }
-
-        return array_values($identifiers);
+        return new IdentifierCollection($identifiers);
     }
 
 }

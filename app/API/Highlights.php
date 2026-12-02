@@ -5,6 +5,7 @@ namespace Vici\API;
 use PDO;
 use Vici\Session\Session;
 use Vici\DB\DBConnector;
+use Vici\Identifiers\IdentifierTypeRepository;
 
 class Highlights extends APICall
 {
@@ -84,27 +85,16 @@ class Highlights extends APICall
         //  A 'perspective' shows only markers that have a specified external identifier.
         //  Links to the related external site are added to the output. 
         //  Perspectives are only applied when a boundary / zoom based subset is requested.
-        $perspective = (isset($_GET['perspective']) ? $_GET['perspective'] : '');
-        $perspectivePointJoinSQL = ($perspective ? " LEFT JOIN pmetadata ON pnt_id=pmeta_pnt_id " : "");
-
-        // TODO some stuff similar to geojson.php, should move to NormalizersIndex
-
-        // set specific (SQL) modifiers for when using a perspective: 
-        $perspectiveArr = array ( 
-            ''         => array ( "",                         "",                          ""),
-            'pleiades' => array ( " AND pmeta_pleiades > 0 ", ", pmeta_pleiades AS extid ", "http://pleiades.stoa.org/places/$1"),
-            'livius'   => array ( " AND pmeta_livius > '' ",  ", pmeta_livius AS extid ",   "http://livius.org/place/$1"),
-            'mithraeum'=> array ( " AND pmeta_mithraeum > '' ",  ", pmeta_mithraeum AS extid ",   "http://livius.org/place/$1"),
-            'romaq'    => array ( " AND pmeta_romaq > 0 ",    ", pmeta_romaq AS extid ",    "http://romaq.org/the-project/aqueducts/article/$1"),
-            'dare'     => array ( " AND pmeta_dare > 0 ",     ", pmeta_dare AS extid ",     "https://dh.gu.se/dare/#/atlas/places/$1")
-        );
-        if (!isset($perspectiveArr[$perspective])) {
-            $perspective = '';
-            $perspectivePointJoinSQL = "";
-        }
-        $perspectiveRestrictSQL = $perspectiveArr[$perspective][0];
-        $perspectiveSelectSQL   = $perspectiveArr[$perspective][1];
-        $perspectiveLinkTempl   = $perspectiveArr[$perspective][2];
+        //  Every displayable identifier type is a valid perspective key
+        //  (IDENTIFIERS.md); the filter is a uniform EXISTS on the value
+        //  table, keyed on ext_key. No join or link template needed.
+        $typeRepo = new IdentifierTypeRepository($this->db);
+        $perspectiveKey = isset($_GET['perspective']) ? $_GET['perspective'] : '';
+        $perspectiveType = $perspectiveKey !== '' ? $typeRepo->byKey($perspectiveKey) : null;
+        $perspective = ($perspectiveType !== null && $perspectiveType->isDisplayable()) ? $perspectiveKey : '';
+        $perspectiveRestrictSQL = $perspective !== ''
+            ? " AND EXISTS (SELECT 1 FROM pnt_extid_lnk e JOIN extid_types t ON t.ext_id = e.pxl_type AND t.ext_key = '" . preg_replace('/[^a-z0-9_-]/i', '', $perspective) . "' WHERE e.pxl_pnt = pnt_id) "
+            : '';
 
         // . "(POW($centerLat - pnt_lat, 2) + POW(($centerLng - pnt_lng)*1.6, 2))/(pkind_zindex + 40*pnt_promote) AS distance "
 
@@ -120,11 +110,9 @@ class Highlights extends APICall
                 . "(SELECT i.img_path FROM pnt_img_lnk pl JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 "
                 .   "WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1 ORDER BY pl.pil_img LIMIT 1) AS img_path, "
                 . "6371*acos(GREATEST(-1,LEAST(1,cos(radians(:clat1))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(:clng))+sin(radians(:clat2))*sin(radians(pnt_lat))))) AS distance "
-                . $perspectiveSelectSQL
                 . "FROM points "
                 . "LEFT JOIN psummaries ON pnt_id = psum_pnt_id AND psum_lang = :lang "
                 . "LEFT JOIN pkinds ON pkinds.pkind_id=points.pnt_kind "
-                . $perspectivePointJoinSQL
                 . "WHERE (pnt_lat > :minlat) AND (pnt_lat < :maxlat) AND (pnt_lng > :minlng) AND (pnt_lng < :maxlng) "
                 .      "AND (pnt_hide=0) " . $zoomRestrictSQL
                 .      "AND ((pnt_promote=1) OR EXISTS (SELECT 1 FROM pnt_img_lnk pchk WHERE pchk.pil_pnt = pnt_id AND pchk.pil_dflt = 1)) "
@@ -156,10 +144,6 @@ class Highlights extends APICall
             // prepare output:
             $name  = (empty($row['psum_pnt_name']) ? $row['pnt_name'] : $row['psum_pnt_name']);
             $short = (empty($row['psum_short']) ? $row['pnt_dflt_short'] : $row['psum_short']);
-            // $fullUrl = $perspective
-            //     ? str_replace('$1', str_replace('=', '/', $row['extid']), $perspectiveLinkTempl)
-            //     : ViciCommon::$url_base.$row['pnt_id']."/".ViciCommon::urlencodeVici(str_replace(' ', '_', $row['pnt_name'])).$lng->getLangGET('?');
-
             $fullUrl =  $this->session->getViciBase() . '/vici/' . $row['pnt_id'] . '/' ;
 
             // output

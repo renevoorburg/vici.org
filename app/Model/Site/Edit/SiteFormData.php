@@ -2,8 +2,7 @@
 
 namespace Vici\Model\Site\Edit;
 
-use Vici\Identifiers\ExternalIdentifiers;
-use Vici\Identifiers\IdentifierValidator;
+use Vici\Identifiers\IdentifierTypeRepository;
 
 /**
  * Validated data from the site edit form, following the same rules as
@@ -24,7 +23,8 @@ class SiteFormData
     public ?string $startYearStr = null;
     public ?int $endYear = null;
     public ?string $endYearStr = null;
-    public ExternalIdentifiers $extIds;
+    /** @var array<int, array{key: string, id: string}> validated identifier rows */
+    public array $extIdRows = [];
 
     private array $errors = [];
 
@@ -33,20 +33,11 @@ class SiteFormData
 
     private function __construct() {}
 
-    public static function fromPost(array $post, ?int $siteId): self
+    public static function fromPost(array $post, ?int $siteId, IdentifierTypeRepository $typeRepo): self
     {
         $data = new self();
         $data->id = $siteId;
-        $normalized = [];
-        foreach (self::postedExtIds($post) as $value) {
-            $url = IdentifierValidator::normalize($value);
-            if ($url === null) {
-                $data->errors[] = 'Unrecognized external identifier: ' . $value;
-            } else {
-                $normalized[] = $url;
-            }
-        }
-        $data->extIds = ExternalIdentifiers::withUrlsAndTagsArray($normalized);
+        $data->extIdRows = self::postedExtIds($post, $typeRepo, $data->errors);
 
         $data->setTitle($post['kop_edit'] ?? '');
         $data->setSummary($post['short_edit'] ?? '');
@@ -62,16 +53,42 @@ class SiteFormData
         return $data;
     }
 
-    private static function postedExtIds(array $post): array
+    /**
+     * Parallel arrays extid_type[] / extid_value[] posted by the /edit
+     * identifier list. Each value is normalized via the chosen type's
+     * patterns, so a pasted tag or URL is reduced to the canonical id —
+     * unknown type keys and unmatched values are rejected (IDENTIFIERS.md §2.3).
+     */
+    private static function postedExtIds(array $post, IdentifierTypeRepository $typeRepo, array &$errors): array
     {
-        $urls = [];
-        for ($i = 0; $i <= 10; $i++) {
-            $value = trim($post['extid' . $i] ?? '');
-            if ($value !== '') {
-                $urls[] = $value;
+        $rows = [];
+        $keys = is_array($post['extid_type'] ?? null) ? $post['extid_type'] : [];
+        $values = is_array($post['extid_value'] ?? null) ? $post['extid_value'] : [];
+        $seen = [];
+        foreach ($keys as $i => $key) {
+            $key = trim((string)$key);
+            $value = trim((string)($values[$i] ?? ''));
+            if ($key === '' && $value === '') {
+                continue;
             }
+            $type = $typeRepo->byKey($key);
+            if ($type === null || !$type->isDisplayable()) {
+                $errors[] = 'Unknown identifier type: ' . $key;
+                continue;
+            }
+            $hit = $type->recognize($value);
+            if ($hit === null) {
+                $errors[] = 'Unrecognized ' . $type->label . ' identifier: ' . $value;
+                continue;
+            }
+            $dedupe = $type->key . ' ' . mb_strtolower($hit['id']);
+            if (isset($seen[$dedupe])) {
+                continue;
+            }
+            $seen[$dedupe] = true;
+            $rows[] = ['key' => $type->key, 'id' => $hit['id']];
         }
-        return $urls;
+        return $rows;
     }
 
     public function isNew(): bool
@@ -94,9 +111,9 @@ class SiteFormData
         return implode('', array_map(fn($e) => 'Error: ' . htmlspecialchars($e, ENT_QUOTES, 'UTF-8') . '<br>', $this->errors));
     }
 
-    public function getExtIdUrls(): array
+    public function getExtIdRows(): array
     {
-        return $this->extIds->getAllUrlsArray();
+        return $this->extIdRows;
     }
 
     private function setTitle(string $title): void

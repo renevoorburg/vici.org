@@ -132,54 +132,139 @@ function MapWidget(canvas, positionField, lng, lat, markerType) {
     }
 }
 
-function initExtIdChecker() {
+// The identifier list: each row carries hidden extid_type[]/extid_value[]
+// inputs — the DOM is the state, the form submit is the only truth.
+// Removal deletes the row; the add-row validates via /api/extid (scoped to
+// the chosen type first, then unscoped so a pasted URL can switch type).
+function initExtIdEditor() {
+    var list = document.getElementById('extid-rows');
+    var typeSel = document.getElementById('extid-add-type');
+    var valueIn = document.getElementById('extid-add-value');
+    var addBtn = document.getElementById('extid-add-btn');
+    var status = document.getElementById('extid-add-status');
     var container = document.getElementById('extids');
-    if (!container) return;
-    var okText = container.dataset.extidOk || 'Recognized identifier';
-    var errText = container.dataset.extidError || 'Unrecognized identifier';
+    if (!list || !typeSel || !valueIn || !addBtn) return;
+    var okText = (container && container.dataset.extidOk) || 'Recognized identifier';
+    var errText = (container && container.dataset.extidError) || 'Unrecognized identifier';
+    var timer = null;
 
-    container.querySelectorAll('input[name^="extid"]').forEach(function (input) {
-        var status = input.parentElement.querySelector('.extid-status');
-        if (!status) return;
-        var timer = null;
+    function setStatus(cls, text) {
+        status.className = 'extid-status ' + cls;
+        status.textContent = text;
+        status.title = text;
+    }
 
-        function setStatus(cls, symbol, title) {
-            status.className = 'extid-status ' + cls;
-            status.textContent = symbol;
-            status.title = title;
+    // pick a type → the field mirrors its placeholder and pattern
+    function applyType() {
+        var opt = typeSel.options[typeSel.selectedIndex];
+        valueIn.placeholder = (opt && opt.dataset.example) || 'id';
+        valueIn.setAttribute('pattern', (opt && opt.dataset.pattern) || '.*');
+    }
+    typeSel.addEventListener('change', function () {
+        applyType();
+        valueIn.focus();
+    });
+
+    function removeRow(row) {
+        row.remove();
+    }
+    list.addEventListener('click', function (e) {
+        var btn = e.target.closest('.extid-remove');
+        if (btn) removeRow(btn.closest('.extid-row'));
+    });
+
+    function hasRow(key, id) {
+        var qname = (key + ':' + id).toLowerCase();
+        var found = false;
+        list.querySelectorAll('.extid-row').forEach(function (row) {
+            var k = row.querySelector('input[name="extid_type[]"]').value;
+            var v = row.querySelector('input[name="extid_value[]"]').value;
+            if ((k + ':' + v).toLowerCase() === qname) found = true;
+        });
+        return found;
+    }
+
+    function appendRow(typeKey, id, url, display) {
+        var li = document.createElement('li');
+        li.className = 'extid-row extid-row--new';
+        li.innerHTML =
+            '<input type="hidden" name="extid_type[]" value="">' +
+            '<input type="hidden" name="extid_value[]" value="">' +
+            '<span class="extid-qname"></span>' +
+            (url ? ' <a class="hover extid-link" target="_blank" rel="noopener">↗</a>' : '') +
+            ' <button type="button" class="extid-remove" aria-label="×">×</button>';
+        li.querySelector('input[name="extid_type[]"]').value = typeKey;
+        li.querySelector('input[name="extid_value[]"]').value = id;
+        li.querySelector('.extid-qname').textContent = display || (typeKey + ':' + id);
+        if (url) {
+            var a = li.querySelector('.extid-link');
+            a.href = url;
+            a.title = url;
         }
+        list.appendChild(li);
+    }
 
-        function check() {
-            var value = input.value.trim();
-            if (value === '') {
-                setStatus('', '', '');
+    function check(scoped, done) {
+        var typeKey = scoped ? typeSel.value : '';
+        var url = '/api/extid?value=' + encodeURIComponent(valueIn.value.trim())
+                + (typeKey ? '&type=' + encodeURIComponent(typeKey) : '');
+        fetch(url, { headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.json(); })
+            .then(done)
+            .catch(function () { setStatus('', ''); });
+    }
+
+    function livePreview() {
+        var value = valueIn.value.trim();
+        if (value === '' || typeSel.value === '') { setStatus('', ''); return; }
+        check(true, function (data) {
+            if (data.valid && data.id) {
+                setStatus('extid-status--ok', '✓ ' + data.type + ':' + data.id + (data.url ? ' → ' + data.url : ''));
+            } else {
+                setStatus('', '');
+            }
+        });
+    }
+
+    function add() {
+        var value = valueIn.value.trim();
+        if (value === '') { valueIn.focus(); return; }
+        setStatus('extid-status--pending', '…');
+        check(true, function (data) {
+            if (!data.valid) {
+                // pasted a tag/URL of another type? retry unscoped
+                check(false, function (data2) {
+                    if (data2.valid && data2.id) {
+                        finish(data2);
+                    } else {
+                        setStatus('extid-status--error', '✗ ' + errText);
+                    }
+                });
                 return;
             }
-            setStatus('extid-status--pending', '…', '');
-            fetch('/api/extid?value=' + encodeURIComponent(value), {
-                headers: { 'Accept': 'application/json' }
-            }).then(function (r) { return r.json(); }).then(function (data) {
-                if (input.value.trim() !== value) return;
-                if (data.valid) {
-                    setStatus('extid-status--ok', '✓', okText + (data.url ? ' → ' + data.url : ''));
-                } else {
-                    setStatus('extid-status--error', '✗', errText);
-                }
-            }).catch(function () {
-                setStatus('', '', '');
-            });
-        }
-
-        input.addEventListener('input', function () {
-            clearTimeout(timer);
-            timer = setTimeout(check, 400);
+            finish(data);
         });
-        input.addEventListener('blur', check);
-
-        if (input.value.trim() !== '') {
-            check();
+    }
+    function finish(data) {
+        if (hasRow(data.type, data.id)) {
+            setStatus('extid-status--error', '✗ ' + data.type + ':' + data.id);
+            return;
         }
+        appendRow(data.type, data.id, data.url || '', data.display || '');
+        setStatus('extid-status--ok', '✓ ' + okText);
+        valueIn.value = '';
+        valueIn.focus();
+    }
+
+    addBtn.addEventListener('click', add);
+    valueIn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); add(); }
     });
+    valueIn.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(livePreview, 350);
+    });
+    applyType();
 }
 
 // New (not yet saved) tags are picked through the input, which is only a

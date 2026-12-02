@@ -201,6 +201,10 @@ switch ($session->getRequestedAction()) {
         $accessControl->setRequiresAuthenticatedUser(true);
         $action = fn() => (new Pages\TagsAdminPage($session))->display();
         break;
+    case 'extids':
+        $accessControl->setRequiresAuthenticatedUser(true);
+        $action = fn() => (new Pages\ExtIdsAdminPage($session))->display();
+        break;
     case 'add':
         $accessControl->setRequiresAuthenticatedUser(true);
         $action = fn() => (new Pages\EditPage($session))->display();
