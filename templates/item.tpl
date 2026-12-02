@@ -166,11 +166,9 @@
                             <h2>{$nearby_sites_label|default:"Nearby sites"}</h2>
                             <ul>
                                 {foreach from=$nearbySites item=site}
-                                    {if $site->id != $mainSite->id}
-                                        <li>
-                                            {include file="include/site_list_item.tpl"}
-                                        </li>
-                                    {/if}
+                                    <li>
+                                        {include file="include/site_list_item.tpl"}
+                                    </li>
                                 {/foreach}
                             </ul>
                         </div>

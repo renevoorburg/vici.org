@@ -85,22 +85,25 @@ class SiteRepository
         return $this->mapRowToSite($row, $id);
     }
 
-    public function findNearbySites(float $lat, float $lng, int $number = 5): SiteCollection
+    public function findNearbySites(float $lat, float $lng, ?int $excludeId = null, int $number = 5): SiteCollection
     {
         $number = (int) $number;
         $latDelta = 25 / 111.0;
         $lngDelta = min(25 / (111.0 * max(cos(deg2rad($lat)), 0.1)), 180.0);
+        $excludeSql = $excludeId !== null ? 'AND pnt_id != ?' : '';
         $query = self::getBaseSelect() . "
             WHERE pnt_hide = 0
+            $excludeSql
             AND pnt_lat BETWEEN ? AND ? AND pnt_lng BETWEEN ? AND ?
             AND 6371*acos(cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat))) < ?
             ORDER BY acos(cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat)))
             LIMIT $number";
         $stmt = $this->db->prepare($query);
-        $stmt->execute([
+        $params = $excludeId !== null ? [$excludeId] : [];
+        $stmt->execute(array_merge($params, [
             $lat - $latDelta, $lat + $latDelta, $lng - $lngDelta, $lng + $lngDelta,
             $lat, $lng, $lat, 25, $lat, $lng, $lat
-        ]);
+        ]));
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $sites = [];
         foreach ($result as $row) {

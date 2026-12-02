@@ -83,7 +83,7 @@ class ItemPage extends PageRenderer
         }
         $this->assign('can_add_tags', $canAddTags);
 
-        $nearbySites = $siteRepo->findNearbySites($site->representativeLocation->latitude, $site->representativeLocation->longitude);
+        $nearbySites = $siteRepo->findNearbySites($site->representativeLocation->latitude, $site->representativeLocation->longitude, $site->id);
         $relevantMuseums = $siteRepo->findRelevantMuseums($site->representativeLocation->latitude, $site->representativeLocation->longitude);
 
         $preferredLocaleLanguage = $site->locales->preferredLocaleLanguage($session->getLanguageChain());
