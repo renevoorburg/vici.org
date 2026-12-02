@@ -83,7 +83,8 @@ class Highlights extends APICall
         }
 
         //  A 'perspective' shows only markers that have a specified external identifier.
-        //  Links to the related external site are added to the output. 
+        //  Markers always link to the vici record; the GeoJSON feed swaps in
+        //  the related external URL instead.
         //  Perspectives are only applied when a boundary / zoom based subset is requested.
         //  Every displayable identifier type is a valid perspective key
         //  (IDENTIFIERS.md); the filter is a uniform EXISTS on the value

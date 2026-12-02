@@ -72,11 +72,13 @@ class IdentifierType
         if ($rules === []) {
             return '';
         }
+        $count = 0;
         if (count($rules) === count($rules, COUNT_RECURSIVE)) {
             $ret = @preg_replace($rules[0], $rules[1], $source, -1, $count);
             return $count > 0 ? (string)$ret : '';
         }
         foreach ($rules as $rule) {
+            $count = 0;
             $ret = @preg_replace($rule[0], $rule[1], $source, -1, $count);
             if ($count > 0) {
                 return (string)$ret;

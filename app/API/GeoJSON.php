@@ -193,9 +193,10 @@ class GeoJSON extends APICall
             $short = (empty($row['psum_short']) ? $row['pnt_dflt_short'] : $row['psum_short']);
             $kind = $row['pnt_kind'];
 
+            $viciUrl = $this->session->getViciBase() . '/vici/' . $row['pnt_id'] . '/';
             $fullUrl = $perspective && !empty($row['extid'])
-                ? $perspectiveType->idToUrl($row['extid'])
-                : $this->session->getViciBase() . '/vici/' . $row['pnt_id'] . '/' ;
+                ? ($perspectiveType->idToUrl($row['extid']) ?: $viciUrl)
+                : $viciUrl;
             
             // write output:
             echo $sepx . "{\"type\":\"Feature\",";

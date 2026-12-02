@@ -219,7 +219,7 @@ function initExtIdEditor() {
         if (value === '' || typeSel.value === '') { setStatus('', ''); return; }
         check(true, function (data) {
             if (data.valid && data.id) {
-                setStatus('extid-status--ok', '✓ ' + data.type + ':' + data.id + (data.url ? ' → ' + data.url : ''));
+                setStatus('extid-status--ok', '✓ ' + (data.display || data.type + ':' + data.id) + (data.url ? ' → ' + data.url : ''));
             } else {
                 setStatus('', '');
             }
