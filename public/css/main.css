@@ -414,6 +414,9 @@ strong {
 .highlight-image {
     display: block;
     width: 100%;
+    /* auto height + the width/height attrs on the img: the browser reserves
+       the right aspect ratio before load (no CLS) and never distorts it */
+    height: auto;
     border-top-left-radius: 0.25rem;
     border-top-right-radius: 0.25rem;
 }
@@ -1457,6 +1460,14 @@ main.item #map {
     margin-bottom: 1em;
     border-bottom: 2px solid #ccc;
     position: relative;
+}
+.lang-title-col h1 {
+    margin-bottom: 0.15em;
+}
+.item-summary {
+    margin: 0 0 0.4em;
+    font-size: 1em;
+    color: #555;
 }
 #langSelBox ul {
     display: flex;

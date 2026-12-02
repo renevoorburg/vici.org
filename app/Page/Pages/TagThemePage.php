@@ -96,7 +96,10 @@ class TagThemePage extends PageRenderer
         // about (e.g. a Wikidata item); additionalType is a classification
         // rather than a subject, so it maps to its own property
         if (!empty($tag['tag_object'])) {
-            if (($tag['tag_predicate'] ?? '') === 'http://schema.org/additionalType') {
+            if (in_array($tag['tag_predicate'] ?? '', [
+                'https://schema.org/additionalType',
+                'http://schema.org/additionalType',
+            ], true)) {
                 $jsonLd['additionalType'] = $tag['tag_object'];
             } else {
                 $jsonLd['about'] = ['@type' => 'Thing', '@id' => $tag['tag_object']];

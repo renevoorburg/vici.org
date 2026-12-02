@@ -120,7 +120,12 @@
                 {/if}
 
                 <div class="lang-header-row">
-                    <h1>{$mainSite->locales[$preferredLocaleLanguage]->title|escape}</h1>
+                    <div class="lang-title-col">
+                        <h1>{$mainSite->locales[$preferredLocaleLanguage]->title|escape}</h1>
+                        {if $mainSite->locales[$preferredLocaleLanguage]->summary ne ''}
+                            <p class="item-summary">{$mainSite->locales[$preferredLocaleLanguage]->summary|escape}</p>
+                        {/if}
+                    </div>
                     <nav id="langSelBox">
                         <ul>
                             {foreach from=$mainSite->locales key=langKey item=langVal}

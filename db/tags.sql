@@ -21,20 +21,20 @@ CREATE TABLE IF NOT EXISTS tag_predicates (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT IGNORE INTO tag_predicates (tp_predicate, tp_note) VALUES
-    ('http://schema.org/about', 'generic subject'),
-    ('http://schema.org/additionalType', 'extra type/classification'),
+    ('https://schema.org/about', 'generic subject'),
+    ('https://schema.org/additionalType', 'extra type/classification'),
     ('http://purl.org/dc/terms/subject', 'Dublin Core subject');
 
--- schema.org IRIs are emitted over http in the RDF export; repair rows
--- seeded or chosen before the http switch. tp_predicate is the PK, so
--- repoint tags first, then drop the https predicate rows (the INSERT
--- IGNORE above guarantees the http rows exist).
-UPDATE tags SET tag_predicate = 'http://schema.org/about'
-    WHERE tag_predicate = 'https://schema.org/about';
-UPDATE tags SET tag_predicate = 'http://schema.org/additionalType'
-    WHERE tag_predicate = 'https://schema.org/additionalType';
+-- schema.org IRIs are emitted over https in the RDF export; repair rows
+-- seeded or chosen before the https switch. tp_predicate is the PK, so
+-- repoint tags first, then drop the http predicate rows (the INSERT
+-- IGNORE above guarantees the https rows exist).
+UPDATE tags SET tag_predicate = 'https://schema.org/about'
+    WHERE tag_predicate = 'http://schema.org/about';
+UPDATE tags SET tag_predicate = 'https://schema.org/additionalType'
+    WHERE tag_predicate = 'http://schema.org/additionalType';
 DELETE FROM tag_predicates
-    WHERE tp_predicate IN ('https://schema.org/about', 'https://schema.org/additionalType');
+    WHERE tp_predicate IN ('http://schema.org/about', 'http://schema.org/additionalType');
 
 CREATE TABLE IF NOT EXISTS tag_labels (
     tl_tag INT UNSIGNED NOT NULL,

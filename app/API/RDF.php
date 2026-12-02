@@ -76,7 +76,7 @@ class RDF extends APICall
         echo '@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .', "\n";
         echo '@prefix gis:    <http://www.opengis.net/ont/geosparql#> .', "\n";
         echo '@prefix sf:     <http://www.opengis.net/ont/sf#> .', "\n";
-        echo '@prefix sdo:    <http://schema.org/> .', "\n";
+        echo '@prefix sdo:    <https://schema.org/> .', "\n";
         echo '@prefix vici:   <http://vici.org/ns/2026/06/> .', "\n";
         echo "\n";
     }
@@ -407,10 +407,8 @@ class RDF extends APICall
      */
     private function compactUri($uri)
     {
-        foreach (['http://schema.org/', 'https://schema.org/'] as $base) {
-            if (str_starts_with($uri, $base)) {
-                return 'sdo:' . substr($uri, strlen($base));
-            }
+        if (str_starts_with($uri, 'https://schema.org/')) {
+            return 'sdo:' . substr($uri, strlen('https://schema.org/'));
         }
         return '<' . $this->sanitizeUri($uri) . '>';
     }

@@ -69,6 +69,8 @@ document.addEventListener('DOMContentLoaded', function () {
         center: { lat: window.lat, lng: window.lng },
         followFocus: true,
         focus: parseInt(window.siteId),
+        dimOthers: true,
+        zoomlevel: 15,
         showUserGeolocation: true,
         panToUserGeolocation: false,
         showScale: "metric"
@@ -219,7 +221,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     row.className = 'tag-suggestion';
                     row.setAttribute('role', 'option');
                     row.dataset.label = item.tl_label;
-                    row.textContent = item.tl_label + ' (' + item.use_count + '×)';
+                    row.textContent = item.tl_label + ' (' + item.use_count + '×)'
+                        + (item.tl_lang && item.tl_lang !== window.sessionLanguage ? ' · ' + item.tl_lang : '');
                     row.addEventListener('mousedown', function (e) {
                         // keep focus in the input so the blur handler does not
                         // clear the suggestions before the selection is applied

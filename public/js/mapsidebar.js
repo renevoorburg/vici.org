@@ -48,8 +48,8 @@ function updateSelectionBox(feature) {
     if (hasImage) {
         const imageUrl = `https://images.vici.org/crop/w440xh248${esc(feature.picture)}`;
         const imagePart = id
-            ? `<a href="${siteLink}" class="selection-link"><img src="${imageUrl}" loading="lazy" class="highlight-image" alt="${title}" /></a>`
-            : `<img src="${imageUrl}" loading="lazy" class="highlight-image" alt="${title}" />`;
+            ? `<a href="${siteLink}" class="selection-link"><img src="${imageUrl}" width="440" height="248" loading="lazy" class="highlight-image" alt="${title}" /></a>`
+            : `<img src="${imageUrl}" width="440" height="248" loading="lazy" class="highlight-image" alt="${title}" />`;
         selectionHTML += `<div class="relative">${imagePart}
                     <div class="absolute selection-overlay">
                         <div class="selection-overlay-content">
@@ -210,7 +210,7 @@ function updateHighlightsBox(highlights) {
         const id = String(highlight.properties.id || '');
         const titleHtml = id ? `<a href="/vici/${esc(id)}">${title}</a>` : title;
         const imageTag = img
-            ? `<img src="https://images.vici.org/crop/w440xh248${esc(img)}" class="highlight-image highlight-map-link" data-marker-id="${esc(id)}" alt="${title}" />`
+            ? `<img src="https://images.vici.org/crop/w440xh248${esc(img)}" width="440" height="248" loading="lazy" class="highlight-image highlight-map-link" data-marker-id="${esc(id)}" alt="${title}" />`
             : '';
 
         highlightHTML += `

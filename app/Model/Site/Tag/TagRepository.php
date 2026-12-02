@@ -33,17 +33,28 @@ class TagRepository
     }
 
     /**
-     * Autocomplete: labels starting with $prefix in $lang, most-used first.
+     * Autocomplete: labels starting with $prefix in any language,
+     * most-used first. One row per tag — when a tag matches in several
+     * languages the label in $lang wins, otherwise the alphabetically
+     * first matching label. tl_lang is included so the UI can mark
+     * labels in a foreign language.
      */
     public function suggest(string $prefix, string $lang, int $limit = 10): array
     {
         $stmt = $this->db->prepare(
-            "SELECT tl.tl_label, COUNT(l.ptl_pnt) AS use_count
-             FROM tag_labels tl
-             LEFT JOIN pnt_tag_lnk l ON l.ptl_tag = tl.tl_tag
-             WHERE tl.tl_lang = :lang AND tl.tl_label LIKE :prefix
-             GROUP BY tl.tl_tag, tl.tl_label
-             ORDER BY use_count DESC, tl.tl_label
+            "SELECT tl_label, tl_lang, use_count FROM (
+                 SELECT tl.tl_label, tl.tl_lang, COUNT(l.ptl_pnt) AS use_count,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY tl.tl_tag
+                            ORDER BY (tl.tl_lang = :lang) DESC, tl.tl_label
+                        ) AS pref
+                 FROM tag_labels tl
+                 LEFT JOIN pnt_tag_lnk l ON l.ptl_tag = tl.tl_tag
+                 WHERE tl.tl_label LIKE :prefix
+                 GROUP BY tl.tl_tag, tl.tl_label, tl.tl_lang
+             ) ranked
+             WHERE pref = 1
+             ORDER BY use_count DESC, tl_label
              LIMIT :limit"
         );
         $stmt->bindValue('lang', $lang);

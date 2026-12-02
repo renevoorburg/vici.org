@@ -323,7 +323,8 @@ function initTagSuggest() {
             items.forEach(function (item) {
                 var row = document.createElement('div');
                 row.className = 'tag-suggestion';
-                row.textContent = item.tl_label + ' (' + item.use_count + '×)';
+                row.textContent = item.tl_label + ' (' + item.use_count + '×)'
+                    + (item.tl_lang && item.tl_lang !== window.sessionLanguage ? ' · ' + item.tl_lang : '');
                 row.addEventListener('mousedown', function (e) {
                     // keep focus in the input so the blur handler does not
                     // clear the suggestions before the selection is applied
