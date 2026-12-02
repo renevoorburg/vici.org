@@ -1215,16 +1215,82 @@ main.margin {
     white-space: nowrap;
 }
 .extid-status {
-    flex: 0 0 auto;
-    width: 1.2rem;
-    text-align: center;
-    font-weight: bold;
+    font-size: 0.85rem;
+    color: #4a5568;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .extid-status--ok {
     color: #276749;
 }
 .extid-status--error {
     color: #db3e17;
+}
+.extid-status--pending {
+    color: #718096;
+}
+.extid-rows {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0 0 0.5rem;
+    padding: 0;
+}
+.extid-row {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #f2f2f2;
+    border-radius: 0.5em;
+    padding: 0.1em 0.5em;
+    margin: 0;
+}
+/* a row added this session looks pending until the form is saved —
+   same convention as tag-pill--new */
+.extid-row--new {
+    background: #c6f6d5;
+}
+.extid-qname {
+    font-family: monospace;
+    font-size: 0.8rem;
+    color: #333;
+}
+.extid-link {
+    color: #718096;
+    text-decoration: none;
+    font-size: 0.8rem;
+}
+.extid-link:hover {
+    color: #1e3a8a;
+}
+.extid-remove {
+    border: none;
+    background: none;
+    color: #a0aec0;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.15rem;
+}
+.extid-remove:hover {
+    color: #db3e17;
+}
+.extid-add {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.extid-add .vici-select {
+    width: auto;
+    flex: 0 0 auto;
+}
+.extid-add .vici-input {
+    flex: 1;
+    min-width: 10rem;
+    margin-bottom: 0;
 }
 .vici-field-error {
     color: #db3e17;
@@ -1592,11 +1658,15 @@ a.hover:hover {
        must not wrap mid-token at hyphens */
     white-space: nowrap;
 }
-.identifier-list li a {
+.identifier-list li a,
+.identifier-list li span.identifier-nolink {
     color: #333;
     text-decoration: none;
     font-family: monospace;
     font-size: 0.8em;
+}
+.identifier-list li span.identifier-nolink {
+    color: #555;
 }
 .identifier-list li a:hover {
     text-decoration: underline;

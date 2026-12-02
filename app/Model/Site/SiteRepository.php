@@ -383,6 +383,7 @@ class SiteRepository
             $this->savePoint($data);
             $id = (int)$data->id;
             $changed = $this->saveMetadata($id, $data, $userId);
+            $changed = $this->saveExtIds($id, $data) || $changed;
             $changed = $this->saveSummary($id, $data, $lang) || $changed;
             $changed = $this->saveText($id, $data, $userId, $lang) || $changed;
             if ($changed && $data->id !== null) {
@@ -441,14 +442,11 @@ class SiteRepository
 
     private function saveMetadata(int $siteId, \Vici\Model\Site\Edit\SiteFormData $data, int $userId): bool
     {
+        // the pmeta_extids/pmeta_<type> columns are no longer written —
+        // identifiers live in pnt_extid_lnk (see saveExtIds); the old
+        // columns keep their last values as archive (IDENTIFIERS.md §3)
         $values = [
             'pmeta_loc_accuracy' => $data->locationAccuracy,
-            'pmeta_extids' => $data->extIds->getAllUrlsSpanned(),
-            'pmeta_pleiades' => (int)$data->extIds->getId('pleiades') ?: null,
-            'pmeta_livius' => $data->extIds->getId('livius') ?: null,
-            'pmeta_romaq' => (int)$data->extIds->getId('romaq') ?: null,
-            'pmeta_dare' => (int)$data->extIds->getId('dare') ?: null,
-            'pmeta_mithraeum' => $data->extIds->getId('mithraeum') ?: null,
             'pmeta_startyr' => $data->startYear,
             'pmeta_endyr' => $data->endYear,
             'pmeta_startyr_str' => $data->startYearStr,
@@ -472,6 +470,56 @@ class SiteRepository
         }
 
         return $this->updateIfChanged('pmetadata', $values, 'pmeta_id = :id', ['id' => $row['pmeta_id']]);
+    }
+
+    /**
+     * Replace the site's identifier set in pnt_extid_lnk (delete-all +
+     * insert, see IDENTIFIERS.md §2.3). Compares current vs posted first so
+     * an unchanged set leaves the row — and the edit stamp — untouched.
+     */
+    private function saveExtIds(int $siteId, \Vici\Model\Site\Edit\SiteFormData $data): bool
+    {
+        $typeRepo = new \Vici\Identifiers\IdentifierTypeRepository($this->db);
+
+        $stmt = $this->db->prepare(
+            "SELECT t.ext_key, l.pxl_value FROM pnt_extid_lnk l
+             JOIN extid_types t ON t.ext_id = l.pxl_type
+             WHERE l.pxl_pnt = :id ORDER BY t.ext_key, l.pxl_value"
+        );
+        $stmt->execute(['id' => $siteId]);
+        $current = array_map(
+            fn($r) => $r['ext_key'] . ' ' . mb_strtolower($r['pxl_value']),
+            $stmt->fetchAll(PDO::FETCH_ASSOC)
+        );
+        $wanted = array_map(
+            fn($r) => $r['key'] . ' ' . mb_strtolower($r['id']),
+            $data->extIdRows
+        );
+        sort($current);
+        sort($wanted);
+        if ($current === $wanted) {
+            return false;
+        }
+
+        $this->db->prepare("DELETE FROM pnt_extid_lnk WHERE pxl_pnt = :id")
+            ->execute(['id' => $siteId]);
+        $ins = $this->db->prepare(
+            "INSERT IGNORE INTO pnt_extid_lnk (pxl_pnt, pxl_type, pxl_value, pxl_norm)
+             VALUES (:pnt, :type, :value, :norm)"
+        );
+        foreach ($data->extIdRows as $row) {
+            $type = $typeRepo->byKey($row['key']);
+            if ($type === null) {
+                continue;   // type was validated in SiteFormData; race-safe skip
+            }
+            $ins->execute([
+                'pnt' => $siteId,
+                'type' => $type->id,
+                'value' => $row['id'],
+                'norm' => mb_strtolower($row['id']),
+            ]);
+        }
+        return true;
     }
 
     private function saveSummary(int $siteId, \Vici\Model\Site\Edit\SiteFormData $data, string $lang): bool

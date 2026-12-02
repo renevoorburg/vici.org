@@ -84,7 +84,11 @@
                             <ul class="identifier-list">
                             <li><a href="https://vici.org/vici/{$mainSite->id|escape}" class="hover">vici:{$mainSite->id|escape}</a></li>
                             {foreach $mainSite->identifiers as $identifier}
+                            {if $identifier->uri != ''}
                             <li><a href="{$identifier->uri|escape}" class="hover">{$identifier->getQname()|escape}</a></li>
+                            {else}
+                            <li><span class="hover identifier-nolink">{$identifier->getQname()|escape}</span></li>
+                            {/if}
                             {/foreach}
                             {foreach $site_tags as $tag}
                             <li class="pill-tag" data-tag-id="{$tag.ptl_tag|escape}"><a class="tag-pill" href="{if $tag.has_text}/tag/{$tag.slug|escape:'url'}{else}/search?q={$tag.label|escape:'url'}{/if}">{$tag.label|escape}</a></li>

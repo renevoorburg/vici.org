@@ -11,7 +11,7 @@ use Vici\Model\Site\Image\ImageUploader;
 use Vici\Model\Site\Tag\TagRepository;
 use Vici\Model\Site\Line\KmlImporter;
 use Vici\Model\License\LicenseRepository;
-use Vici\Identifiers\ExternalIdentifiers;
+use Vici\Identifiers\IdentifierTypeRepository;
 
 class EditPage extends PageRenderer
 {
@@ -88,7 +88,11 @@ class EditPage extends PageRenderer
     private function handleDataPost($site, SiteRepository $siteRepo): void
     {
         $siteId = $site !== null ? $site->id : null;
-        $data = SiteFormData::fromPost($_POST, $siteId);
+        $data = SiteFormData::fromPost(
+            $_POST,
+            $siteId,
+            new IdentifierTypeRepository($this->session->getDBConnector())
+        );
 
         if ($data->hasErrors()) {
             $this->errors = $data->getErrors();
@@ -307,21 +311,32 @@ class EditPage extends PageRenderer
 
         $posted = $_SERVER['REQUEST_METHOD'] === 'POST';
 
+        // identifier rows for the /edit list: type key + canonical value,
+        // plus the inputable types for the add-row dropdown (IDENTIFIERS.md)
+        $typeRepo = new IdentifierTypeRepository($db);
         $extIds = [];
         if ($posted) {
-            for ($i = 0; $i <= 10; $i++) {
-                $extIds[] = $_POST['extid' . $i] ?? '';
+            $keys = is_array($_POST['extid_type'] ?? null) ? $_POST['extid_type'] : [];
+            $values = is_array($_POST['extid_value'] ?? null) ? $_POST['extid_value'] : [];
+            foreach ($keys as $i => $key) {
+                $key = (string)$key;
+                $id = (string)($values[$i] ?? '');
+                $extIds[] = ['key' => $key, 'id' => $id, 'display' => $key . ':' . $id];
             }
         } elseif (!$isNew) {
             foreach ($site->identifiers as $identifier) {
-                if ($identifier !== null) {
-                    $extIds[] = $identifier->uri;
+                if ($identifier !== null && $identifier->type !== null) {
+                    $extIds[] = ['key' => $identifier->type->key, 'id' => $identifier->value,
+                                 'url' => $identifier->uri, 'display' => $identifier->getQname()];
                 }
             }
         }
-        while (count($extIds) < 11) {
-            $extIds[] = '';
-        }
+        $extidTypes = array_map(fn($t) => [
+            'key' => $t->key,
+            'label' => $t->label,
+            'example' => $t->example,
+            'pattern' => $t->htmlPattern(),
+        ], $typeRepo->inputable());
 
         $this->assign('edit_tab', $tab);
         $this->assign('is_new', $isNew);
@@ -349,6 +364,7 @@ class EditPage extends PageRenderer
         $this->assign('f_start', $posted ? ($_POST['start_yr'] ?? '') : (!$isNew ? ($site->period->startQualifier ?: $site->period->startYear) : ''));
         $this->assign('f_end', $posted ? ($_POST['end_yr'] ?? '') : (!$isNew ? $this->endYearDisplay($site) : ''));
         $this->assign('ext_ids', $extIds);
+        $this->assign('extid_types', $extidTypes);
 
         $tagRepo = new TagRepository($db);
         $this->assign('site_tags', !$isNew ? $tagRepo->getForSite($site->id, $this->session->getLanguageChain()) : []);

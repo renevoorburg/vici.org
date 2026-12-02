@@ -159,8 +159,22 @@ class RDF extends APICall
         }
         echo '  vici:isVisible ', (int)$site->isVisible, " ;\n";
 
+        // identifiers: the type row (extid_types) decides the predicate and
+        // the IRI derivation; types without a URI emit a schema:identifier
+        // PropertyValue node instead (IDENTIFIERS.md §2.4)
         foreach ($site->identifiers as $identifier) {
-            echo '  skos:exactMatch <', $this->sanitizeUri($identifier->uri), '> ;', "\n";
+            $type = $identifier->type;
+            $iri = $type !== null ? $type->rdfUri($identifier->value) : null;
+            if ($iri !== null) {
+                // ext_rdf_predicate holds a prefixed name (skos:exactMatch)
+                // or a full IRI — the latter compacts via the sdo: prefix
+                $predicate = $type->rdfPredicate ?: 'skos:exactMatch';
+                $emit = str_contains($predicate, '://') ? $this->compactUri($predicate) : $predicate;
+                echo '  ', $emit, ' <', $this->sanitizeUri($iri), '> ;', "\n";
+            } elseif ($type !== null) {
+                echo '  sdo:identifier [ a sdo:PropertyValue ; sdo:propertyID ',
+                    $this->ttlLiteral($type->key), ' ; sdo:value ', $this->ttlLiteral($identifier->value), ' ] ;', "\n";
+            }
         }
 
         // tags (TAGS.md): predicate+object when the admin set them,
