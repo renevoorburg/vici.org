@@ -1461,6 +1461,14 @@ main.item #map {
     border-bottom: 2px solid #ccc;
     position: relative;
 }
+.lang-title-col h1 {
+    margin-bottom: 0.15em;
+}
+.item-summary {
+    margin: 0 0 0.4em;
+    font-size: 1em;
+    color: #555;
+}
 #langSelBox ul {
     display: flex;
     gap: 0.5em;
