@@ -14,6 +14,9 @@
  *
  * Run:          docker exec vici-novo-php php bin/migrate_extids.php
  * Dry run:      docker exec vici-novo-php php bin/migrate_extids.php --dry-run
+ *               NOTE: --dry-run skips only the pnt_extid_lnk inserts. It
+ *               still applies db/extids.sql, seeds extid_types (INSERT
+ *               IGNORE) and writes the report file — those are idempotent.
  * Report file:  var/extid_exceptions.txt
  */
 

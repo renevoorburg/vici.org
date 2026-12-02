@@ -122,7 +122,14 @@ class EditPage extends PageRenderer
         }
 
         $userId = $this->session->getUser()->getId();
-        $newId = $siteRepo->save($data, $userId, $this->session->getLanguage());
+        try {
+            $newId = $siteRepo->save($data, $userId, $this->session->getLanguage());
+        } catch (\RuntimeException $e) {
+            // e.g. an identifier type deleted while the form was open —
+            // the save rolled back, the user's input is re-shown for retry
+            $this->errors[] = $e->getMessage();
+            return;
+        }
         $this->processTags($newId, $userId);
         header('Location: /vici/' . $newId);
         exit;
@@ -321,7 +328,9 @@ class EditPage extends PageRenderer
             foreach ($keys as $i => $key) {
                 $key = (string)$key;
                 $id = (string)($values[$i] ?? '');
-                $extIds[] = ['key' => $key, 'id' => $id, 'display' => $key . ':' . $id];
+                $type = $typeRepo->byKey($key);
+                $extIds[] = ['key' => $key, 'id' => $id,
+                             'display' => $type !== null ? $type->notation($id) : $key . ':' . $id];
             }
         } elseif (!$isNew) {
             foreach ($site->identifiers as $identifier) {

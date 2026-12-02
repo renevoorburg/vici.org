@@ -46,12 +46,19 @@ class ExtIdsAdminPage extends PageRenderer
 
         $typeId = (int)($_GET['id'] ?? $_POST['ext_id'] ?? 0);
         $type = $typeId > 0 ? $repo->byId($typeId) : null;
+        // a failed save echoes the posted values back into the form
+        $postedSave = $error !== null && ($_POST['action'] ?? '') === 'save';
+        if ($postedSave) {
+            $type = $this->typeFromPost();
+            $typeId = $type->id;
+        }
         $this->assign('type_id', $type !== null ? $type->id : 0);
+        $this->assign('type', $type);
         if ($type !== null) {
             $counts = $repo->usageCounts();
-            $this->assign('type', $type);
-            $this->assign('type_patterns_json',
-                json_encode($type->patterns, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->assign('type_patterns_json', $postedSave
+                ? trim((string)($_POST['ext_patterns'] ?? ''))
+                : json_encode($type->patterns, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
             $this->assign('type_use_count', $counts[$type->id] ?? 0);
         }
         if ($type === null) {
@@ -62,8 +69,24 @@ class ExtIdsAdminPage extends PageRenderer
             }
             $this->assign('types', $list);
         }
-        $this->assign('new_type', isset($_GET['new']));
+        $this->assign('new_type', isset($_GET['new']) || ($postedSave && $typeId === 0));
         $this->assign('title', $session->translator->get('Identifier types'));
+    }
+
+    private function typeFromPost(): IdentifierType
+    {
+        $type = new IdentifierType();
+        $type->id = (int)($_POST['ext_id'] ?? 0);
+        $type->key = trim((string)($_POST['ext_key'] ?? ''));
+        $type->label = trim((string)($_POST['ext_label'] ?? ''));
+        $type->example = trim((string)($_POST['ext_example'] ?? '')) ?: null;
+        $type->notation = trim((string)($_POST['ext_notation'] ?? '')) ?: null;
+        $type->uriTemplate = trim((string)($_POST['ext_uri_template'] ?? '')) ?: null;
+        $type->rdfPredicate = trim((string)($_POST['ext_rdf_predicate'] ?? '')) ?: null;
+        $type->status = (string)($_POST['ext_status'] ?? IdentifierType::STATUS_INPUT);
+        $type->sort = (int)($_POST['ext_sort'] ?? 0);
+        $type->patterns = [];
+        return $type;
     }
 
     private function handlePost(IdentifierTypeRepository $repo): ?string
@@ -88,6 +111,10 @@ class ExtIdsAdminPage extends PageRenderer
                     $decoded = json_decode($patternsRaw, true);
                     if (!is_array($decoded)) {
                         return 'The patterns field must be valid JSON (or empty).';
+                    }
+                    $regexError = $this->validatePatterns($decoded);
+                    if ($regexError !== null) {
+                        return $regexError;
                     }
                 }
                 $status = $_POST['ext_status'] ?? '';
@@ -127,5 +154,41 @@ class ExtIdsAdminPage extends PageRenderer
                 return null;
         }
         return 'Unknown action.';
+    }
+
+    /**
+     * Every regex in the patterns JSON must compile — a malformed one would
+     * save fine and then silently disable recognition. Structure mirrors
+     * IdentifierType: valid_* are single patterns, *_to_* are [pattern,
+     * replacement] pairs or lists of pairs.
+     */
+    private function validatePatterns(array $decoded): ?string
+    {
+        $check = function ($re): ?string {
+            return is_string($re) && $re !== '' && @preg_match($re, '') === false
+                ? "Invalid regex: $re"
+                : null;
+        };
+        foreach ($decoded as $name => $value) {
+            if (is_string($value)) {
+                $err = $check($value);
+            } elseif (is_array($value)) {
+                $err = null;
+                if (count($value) === count($value, COUNT_RECURSIVE)) {
+                    $err = $check($value[0] ?? null);          // flat pair
+                } else {
+                    foreach ($value as $pair) {                 // list of pairs
+                        $err = is_array($pair) ? $check($pair[0] ?? null) : null;
+                        if ($err !== null) break;
+                    }
+                }
+            } else {
+                $err = "Pattern \"$name\" must be a string or a rule list.";
+            }
+            if ($err !== null) {
+                return $err;
+            }
+        }
+        return null;
     }
 }

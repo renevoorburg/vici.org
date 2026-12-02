@@ -501,22 +501,30 @@ class SiteRepository
             return false;
         }
 
+        // resolve every posted key to its type before deleting, so a type
+        // deleted mid-request aborts the write (rollback) instead of
+        // silently dropping identifiers
+        $resolved = [];
+        foreach ($data->extIdRows as $row) {
+            $type = $typeRepo->byKey($row['key']);
+            if ($type === null) {
+                throw new \RuntimeException('Unknown identifier type: ' . $row['key']);
+            }
+            $resolved[] = [$type->id, $row['id']];
+        }
+
         $this->db->prepare("DELETE FROM pnt_extid_lnk WHERE pxl_pnt = :id")
             ->execute(['id' => $siteId]);
         $ins = $this->db->prepare(
             "INSERT IGNORE INTO pnt_extid_lnk (pxl_pnt, pxl_type, pxl_value, pxl_norm)
              VALUES (:pnt, :type, :value, :norm)"
         );
-        foreach ($data->extIdRows as $row) {
-            $type = $typeRepo->byKey($row['key']);
-            if ($type === null) {
-                continue;   // type was validated in SiteFormData; race-safe skip
-            }
+        foreach ($resolved as [$typeId, $value]) {
             $ins->execute([
                 'pnt' => $siteId,
-                'type' => $type->id,
-                'value' => $row['id'],
-                'norm' => mb_strtolower($row['id']),
+                'type' => $typeId,
+                'value' => $value,
+                'norm' => mb_strtolower($value),
             ]);
         }
         return true;

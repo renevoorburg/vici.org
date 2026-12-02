@@ -87,7 +87,7 @@
                             {if $identifier->uri != ''}
                             <li><a href="{$identifier->uri|escape}" class="hover">{$identifier->getQname()|escape}</a></li>
                             {else}
-                            <li><span class="hover identifier-nolink">{$identifier->getQname()|escape}</span></li>
+                            <li><span class="identifier-nolink">{$identifier->getQname()|escape}</span></li>
                             {/if}
                             {/foreach}
                             {foreach $site_tags as $tag}

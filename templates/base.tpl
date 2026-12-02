@@ -45,6 +45,7 @@
                     <a href="/statistics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> {$statistics_menu_item|default:"Statistics"}</a>
                     {if $is_admin}
                     <a href="/accesscontrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> {$accesscontrol_menu_item|default:"Access control"}</a>
+                    <a href="/extids"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> {$extids_menu_item|default:"Identifier types"}</a>
                     {/if}
                     {if $is_trusted}
                     <a href="/tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> {$tags_menu_item|default:"Tags"}</a>
@@ -66,6 +67,7 @@
         <a href="/statistics">{$statistics_menu_item|default:"Statistics"}</a>
         {if $is_admin}
         <a href="/accesscontrol">{$accesscontrol_menu_item|default:"Access control"}</a>
+        <a href="/extids">{$extids_menu_item|default:"Identifier types"}</a>
         {/if}
         {if $is_trusted}
         <a href="/tags">{$tags_menu_item|default:"Tags"}</a>

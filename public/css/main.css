@@ -1214,6 +1214,16 @@ main.margin {
     font-size: 0.8rem;
     white-space: nowrap;
 }
+.extid-probe {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+}
+.extid-probe .vici-input {
+    flex: 1;
+    max-width: 20rem;
+}
 .extid-status {
     font-size: 0.85rem;
     color: #4a5568;
@@ -1999,6 +2009,12 @@ main.tagsadmin .stats-table td:nth-child(5) {
     font-size: 0.85rem;
     text-decoration: none;
     display: inline-block;
+}
+.vici-btn--danger {
+    background-color: #b91c1c;
+}
+.vici-btn--danger:hover {
+    background-color: #991b1b;
 }
 
 /* admin-only box in the image column listing hidden linked images;

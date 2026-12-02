@@ -416,4 +416,7 @@ return [
     'language' => 'Sprache',
     'Create tag' => 'Tag erstellen',
     'An empty label removes that language version.' => 'Ein leeres Label entfernt diese Sprachversion.',
+
+    // identifier types admin (IDENTIFIERS.md):
+    'Identifier types' => 'Identifiertypen',
 ];
