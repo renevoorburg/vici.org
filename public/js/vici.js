@@ -484,83 +484,77 @@ function ViciWidget(element, options) {
     }
     setOverlayVisibility();
 
-    let lineStyles = [];
-    lineStyles['aqueduct'] = new ol.style.Style({
-        stroke: new ol.style.Stroke({
-            color: '#0cd3f7',
-            width: 3
-        })
-    });
-    lineStyles['canal'] = new ol.style.Style({
-        stroke: new ol.style.Stroke({
-            color: '#1111FF',
-            width: 3
-        })
-    });
-    lineStyles['road'] = new ol.style.Style({
-        stroke: new ol.style.Stroke({
-            color: '#FF0000',
-            width: 3
-        })
-    });
-    lineStyles['wall'] = new ol.style.Style({
-        stroke: new ol.style.Stroke({
-            color: '#C4A548',
-            width: 3
-        })
-    });
-    lineStyles['other'] = new ol.style.Style({
-        stroke: new ol.style.Stroke({
-            color: '#f8f525',
-            width: 2
-        })
-    });
-    lineStyles['invisible'] = new ol.style.Style({
-        stroke: new ol.style.Stroke({
-            color: 'rgba(255,255,255,0)',
-            width: 0
-        })
-    });
-
-    let markerIcons = [];
-    for (let i = 1; i < 26; i++) {
-        markerIcons[i] = {
-            normal: new ol.style.Icon({
-                crossOrigin: 'anonymous',
-                src: baseUrl + '/images/markers_selection.png',
-                offset: [i*32 - 32, 0],
-                size: [32, 37],
-                anchor: [16, 36],
-                anchorXUnits: 'pixels',
-                anchorYUnits: 'pixels'
-            }),
-            uncertain: new ol.style.Icon({
-                crossOrigin: 'anonymous',
-                src: baseUrl + '/images/markers_selection.png',
-                offset: [i*32 - 32, 0],
-                size: [32, 37],
-                anchor: [16, 36],
-                anchorXUnits: 'pixels',
-                anchorYUnits: 'pixels',
-                opacity: 0.6
-            }),
-            selected: new ol.style.Icon({
-                crossOrigin: 'anonymous',
-                src: baseUrl + '/images/markers_selection.png',
-                offset: [i*32 - 32, 37],
-                size: [32, 37],
-                anchor: [16, 36],
-                anchorXUnits: 'pixels',
-                anchorYUnits: 'pixels',
-            }),
-            small: new ol.style.Icon({
-                crossOrigin: 'anonymous',
-                src: baseUrl + '/images/markers_minimal.png',
-                offset: [i*12 - 12, 0],
-                size: [12, 12]
+    function buildLineStyles(opacity) {
+        let styles = [];
+        [['aqueduct','#0cd3f7',3],['canal','#1111FF',3],['road','#FF0000',3],['wall','#C4A548',3],['other','#f8f525',2]].forEach(function(def) {
+            let kind = def[0], hex = def[1], width = def[2];
+            styles[kind] = new ol.style.Style({
+                stroke: new ol.style.Stroke({
+                    color: 'rgba(' + parseInt(hex.substr(1,2),16) + ',' + parseInt(hex.substr(3,2),16) + ',' + parseInt(hex.substr(5,2),16) + ',' + opacity + ')',
+                    width: width
+                })
+            });
+        });
+        styles['invisible'] = new ol.style.Style({
+            stroke: new ol.style.Stroke({
+                color: 'rgba(255,255,255,0)',
+                width: 0
             })
-        }
+        });
+        return styles;
     }
+    let lineStyles = buildLineStyles(1);
+    let lineStylesDim = buildLineStyles(0.45);
+
+    // opacity is a multiplier; uncertain icons were already faint (0.6)
+    function buildMarkerIcons(opacity) {
+        let icons = [];
+        for (let i = 1; i < 26; i++) {
+            icons[i] = {
+                normal: new ol.style.Icon({
+                    crossOrigin: 'anonymous',
+                    src: baseUrl + '/images/markers_selection.png',
+                    offset: [i*32 - 32, 0],
+                    size: [32, 37],
+                    anchor: [16, 36],
+                    anchorXUnits: 'pixels',
+                    anchorYUnits: 'pixels',
+                    opacity: opacity
+                }),
+                uncertain: new ol.style.Icon({
+                    crossOrigin: 'anonymous',
+                    src: baseUrl + '/images/markers_selection.png',
+                    offset: [i*32 - 32, 0],
+                    size: [32, 37],
+                    anchor: [16, 36],
+                    anchorXUnits: 'pixels',
+                    anchorYUnits: 'pixels',
+                    opacity: opacity * 0.6
+                }),
+                selected: new ol.style.Icon({
+                    crossOrigin: 'anonymous',
+                    src: baseUrl + '/images/markers_selection.png',
+                    offset: [i*32 - 32, 37],
+                    size: [32, 37],
+                    anchor: [16, 36],
+                    anchorXUnits: 'pixels',
+                    anchorYUnits: 'pixels',
+                }),
+                small: new ol.style.Icon({
+                    crossOrigin: 'anonymous',
+                    src: baseUrl + '/images/markers_minimal.png',
+                    offset: [i*12 - 12, 0],
+                    size: [12, 12],
+                    opacity: opacity
+                })
+            }
+        }
+        return icons;
+    }
+    let markerIcons = buildMarkerIcons(1);
+    // dimmed set for options.dimOthers (site detail page: only the
+    // focus marker stays full-strength)
+    let markerIconsDim = buildMarkerIcons(0.45);
 
     let vectorSourceLines = new ol.source.Vector();
     let vectorSourceMarkers = new ol.source.Vector();
@@ -595,10 +589,14 @@ function ViciWidget(element, options) {
         }
 
         marker.vici.display=false;
+
+        // on detail pages all markers except the focus marker are dimmed:
+        let icons = (options.dimOthers && marker.vici.id !== options.focus) ? markerIconsDim : markerIcons;
+
         // selected Icons are always shown:
         if (selected) {
             marker.vici.display=true;
-            return  markerIcons[marker.vici.kind].selected;
+            return  icons[marker.vici.kind].selected;
         }
 
         // match the filter settings:
@@ -616,12 +614,12 @@ function ViciWidget(element, options) {
                 marker.vici.display=true;
                 if (mapState.alwaysLargeIcons || zoomlevel >= marker.vici.zoomNormal) {
                     if (marker.vici.identified) {
-                        return markerIcons[marker.vici.kind].normal;
+                        return icons[marker.vici.kind].normal;
                     } else {
-                        return markerIcons[marker.vici.kind].uncertain;
+                        return icons[marker.vici.kind].uncertain;
                     }
                 } else {
-                    return markerIcons[marker.vici.kind].small
+                    return icons[marker.vici.kind].small
                 }
             }
 
@@ -633,7 +631,9 @@ function ViciWidget(element, options) {
         if(marker && marker.vici.display === false) {
             lineFeature.setStyle(lineStyles['invisible']);
         } else {
-            lineFeature.setStyle(lineStyles[lineFeature.vici.kind]);
+            // on detail pages lines of other markers are dimmed too:
+            let styles = (options.dimOthers && lineFeature.vici.markerId !== options.focus) ? lineStylesDim : lineStyles;
+            lineFeature.setStyle(styles[lineFeature.vici.kind]);
         }
     }
 

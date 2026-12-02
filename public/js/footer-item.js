@@ -69,6 +69,8 @@ document.addEventListener('DOMContentLoaded', function () {
         center: { lat: window.lat, lng: window.lng },
         followFocus: true,
         focus: parseInt(window.siteId),
+        dimOthers: true,
+        zoomlevel: 15,
         showUserGeolocation: true,
         panToUserGeolocation: false,
         showScale: "metric"
