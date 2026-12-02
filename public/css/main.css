@@ -414,6 +414,9 @@ strong {
 .highlight-image {
     display: block;
     width: 100%;
+    /* auto height + the width/height attrs on the img: the browser reserves
+       the right aspect ratio before load (no CLS) and never distorts it */
+    height: auto;
     border-top-left-radius: 0.25rem;
     border-top-right-radius: 0.25rem;
 }
