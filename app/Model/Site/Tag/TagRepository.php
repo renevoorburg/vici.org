@@ -236,12 +236,13 @@ class TagRepository
 
     /**
      * Theme pages whose tag labels match $q (substring, any language),
-     * for the top of the search results. Per tag the returned label is
-     * the most preferred one along $langChain — even when the query
-     * matched a label in another language — while slug links to the most
-     * preferred language version that actually has a theme page. Tags
-     * without any theme page are left out. Scored: exact label match
-     * beats prefix match, which beats substring match.
+     * for the top of the search results. Per tag, slug links to the most
+     * preferred language version along $langChain that actually has a
+     * theme page, and display is that page's heading (tl_title or, when
+     * unset, its own label) — so the result reads like the page it links
+     * to. display_lang is the page's language, for marking. Tags without
+     * any theme page are left out. Scored: exact label match beats
+     * prefix match, which beats substring match.
      */
     public function searchThemePages(string $q, array $langChain, int $limit = 5): array
     {
@@ -251,7 +252,7 @@ class TagRepository
         $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $q) . '%';
         $placeholders = implode(',', array_fill(0, count($langChain), '?'));
         $stmt = $this->db->prepare(
-            "SELECT tl.tl_tag, tl.tl_label, tl.tl_lang, tl.tl_slug, tl.tl_descr,
+            "SELECT tl.tl_tag, tl.tl_label, tl.tl_lang, tl.tl_slug, tl.tl_descr, tl.tl_title,
                     (tl.tl_label LIKE ?) AS matched,
                     (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND tl.tl_enabled = 1
                         AND tl.tl_slug IS NOT NULL) AS has_page
@@ -271,6 +272,7 @@ class TagRepository
             if (!isset($byTag[$tagId])) {
                 $byTag[$tagId] = [
                     'label' => $row['tl_label'], 'label_lang' => $row['tl_lang'],
+                    'title' => null, 'page_lang' => null,
                     'slug' => null, 'descr' => null, 'score' => 0,
                 ];
             }
@@ -284,11 +286,20 @@ class TagRepository
             if ($row['has_page'] && $tag['slug'] === null) {
                 $tag['slug'] = $row['tl_slug'];
                 $tag['descr'] = $row['tl_descr'];
+                // like the theme page itself: tl_title wins over the label,
+                // and the marker follows the language of what is shown
+                $tag['title'] = trim((string)$row['tl_title']) !== ''
+                    ? $row['tl_title'] : $row['tl_label'];
+                $tag['page_lang'] = $row['tl_lang'];
             }
         }
-        $pages = array_filter($byTag, fn($t) => $t['slug'] !== null);
+        $pages = array_map(function ($t) {
+            $t['display'] = $t['title'] ?? $t['label'];
+            $t['display_lang'] = $t['title'] !== null ? $t['page_lang'] : $t['label_lang'];
+            return $t;
+        }, array_filter($byTag, fn($t) => $t['slug'] !== null));
         usort($pages, fn($a, $b) =>
-            $b['score'] <=> $a['score'] ?: strcasecmp($a['label'], $b['label']));
+            $b['score'] <=> $a['score'] ?: strcasecmp($a['display'], $b['display']));
         return array_slice(array_values($pages), 0, $limit);
     }
 
