@@ -450,13 +450,16 @@ class EditPage extends PageRenderer
 
     private function endYearDisplay($site): string
     {
+        // the stored qualifier is authoritative: '' stays empty (handled
+        // like 'unknown' semantically), 'open'/'unknown' are shown as typed
+        if ($site->period->endQualifier !== null && $site->period->endQualifier !== '') {
+            return $site->period->endQualifier;
+        }
         $endYear = $site->period->endYear;
-        if ($endYear == 9999) {
-            return 'open';
-        }
-        if ($endYear == 0) {
-            return 'unknown';
-        }
-        return $site->period->endQualifier ?: (string)$endYear;
+        return match (true) {
+            $endYear === null || $endYear == 0 => '',
+            $endYear == 9999 => 'open',
+            default => (string)$endYear,
+        };
     }
 }

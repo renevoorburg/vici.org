@@ -123,7 +123,7 @@
                         <li><code>70~</code> — {$edit_date_approx|default:"approximately the year 70 CE"}</li>
                         <li><code>405?</code> — {$edit_date_unc|default:"the year 405 CE, uncertain"}</li>
                         <li><code>47?~</code> — {$edit_date_both|default:"approximately the year 47 CE, uncertain"}</li>
-                        <li><code>unknown</code> — {$edit_date_unknown|default:"unknown, for end dates only"}</li>
+                        <li><code>unknown</code> — {$edit_date_unknown|default:"unknown, for end dates only (or leave empty)"}</li>
                         <li><code>open</code> — {$edit_date_open|default:"no end date, has original function"}</li>
                     </ul>
                 </details>
@@ -131,7 +131,7 @@
                 <label class="vici-label" for="start_yr">{$edit_label_start|default:"Year of creation"} <span class="vici-hint">({$edit_required|default:"required"})</span></label>
                 <input class="vici-input" type="text" id="start_yr" name="start_yr" pattern="{literal}(post |ante )?-?[0-9]{0,5}[x]{0,3}\??~?{/literal}" value="{$f_start|escape}">
 
-                <label class="vici-label" for="end_yr">{$edit_label_end|default:"Year of destruction / abandonment"} <span class="vici-hint">({$edit_required|default:"required"})</span></label>
+                <label class="vici-label" for="end_yr">{$edit_label_end|default:"Year of destruction / abandonment"} <span class="vici-hint">({$edit_optional|default:"optional"})</span></label>
                 <input class="vici-input" type="text" id="end_yr" name="end_yr" pattern="{literal}(post |ante )?(-?[0-9]{1,5}[x]{0,3}\??~?|open|unknown){/literal}" value="{$f_end|escape}">
             </div>
 

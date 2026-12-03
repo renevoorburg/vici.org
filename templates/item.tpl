@@ -66,7 +66,7 @@
                             <div>
                                 <h3>{$period_metadata|default:"Period or year"}</h3>
                                 <ul>
-                                <li>{if $mainSite->period->startQualifier || $mainSite->period->endQualifier} {$mainSite->period->startQualifier} / {$mainSite->period->endQualifier}{else}{$not_yet_provided_label|default:"not yet provided"}{/if}</li>
+                                <li>{if $mainSite->period->startQualifier && $mainSite->period->endQualifier} {$mainSite->period->startQualifier} / {$mainSite->period->endQualifier}{elseif $mainSite->period->startQualifier || $mainSite->period->endQualifier} {$mainSite->period->startQualifier}{$mainSite->period->endQualifier}{else}{$not_yet_provided_label|default:"not yet provided"}{/if}</li>
                                 </ul>
                             </div>
                         {/if}

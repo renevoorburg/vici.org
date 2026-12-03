@@ -186,11 +186,10 @@ class SiteFormData
         if ($year === 'open') {
             $this->endYearStr = 'open';
             $this->endYear = 9999;
-        } elseif ($year === 'unknown') {
-            $this->endYearStr = 'unknown';
+        } elseif ($year === '' || $year === 'unknown') {
+            // empty is accepted and handled like 'unknown', but displayed empty
+            $this->endYearStr = $year;
             $this->endYear = 0;
-        } elseif ($year === '') {
-            $this->errors[] = 'Please supply a valid end year.';
         } else {
             $this->endYearStr = $year;
 
