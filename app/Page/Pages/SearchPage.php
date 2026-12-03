@@ -21,7 +21,7 @@ class SearchPage extends PageRenderer
         $db = $session->getDBConnector();
         $siteRepo = new \Vici\Model\Site\SiteRepository($db);
         if (mb_strlen($q) < 2) {
-            $sites = [];
+            $sites = new \Vici\Model\Site\SiteCollection();
         } else {
             $sites = $siteRepo->search($q);
         }

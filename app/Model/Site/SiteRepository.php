@@ -442,9 +442,9 @@ class SiteRepository
 
     private function saveMetadata(int $siteId, \Vici\Model\Site\Edit\SiteFormData $data, int $userId): bool
     {
-        // the pmeta_extids/pmeta_<type> columns are no longer written —
-        // identifiers live in pnt_extid_lnk (see saveExtIds); the old
-        // columns keep their last values as archive (IDENTIFIERS.md §3)
+        // the pmeta_extids/pmeta_<type> columns were dropped by
+        // bin/cleanup_extids.php — identifiers live in pnt_extid_lnk
+        // (see saveExtIds; IDENTIFIERS.md §3)
         $values = [
             'pmeta_loc_accuracy' => $data->locationAccuracy,
             'pmeta_startyr' => $data->startYear,
