@@ -1618,6 +1618,12 @@ main.item article a {
     text-decoration: underline;
     color: #1e3a8a;
 }
+main.item article p {
+    margin: 0 0 1em;
+}
+main.item article p:last-child {
+    margin-bottom: 0;
+}
 main.item article blockquote {
     font-variant: small-caps;
     font-family: 'Times New Roman', Times, serif
