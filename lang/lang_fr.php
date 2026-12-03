@@ -419,4 +419,5 @@ return [
 
     // identifier types admin (IDENTIFIERS.md):
     'Identifier types' => 'Types d’identifiants',
+    'You can create a public profile after you have added your first site.' => 'Vous pouvez créer un profil public après avoir ajouté votre premier site.',
 ];

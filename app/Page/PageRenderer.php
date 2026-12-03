@@ -55,9 +55,14 @@ class PageRenderer extends Smarty
         $this->assign('is_trusted',
             $this->session->hasUser() && $this->session->getUser()->isTrusted());
         if ($this->session->hasUser()) {
-            $this->assign('username', $this->session->getUser()->getName());
-            $this->assign('user_id', $this->session->getUser()->getId());
+            $user = $this->session->getUser();
+            $this->assign('username', $user->getName());
+            $this->assign('user_id', $user->getId());
             $this->assign('csrf_token', $this->session->getCsrfToken());
+            // profile creation requires one non-hidden point (SettingsPage)
+            $this->assign('can_create_profile',
+                (new \Vici\Model\Site\SiteRepository($this->session->getDBConnector()))
+                    ->hasVisibleCreation($user->getId()));
         }
             
     }

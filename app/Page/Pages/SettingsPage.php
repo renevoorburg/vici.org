@@ -17,6 +17,19 @@ class SettingsPage extends PageRenderer
         $error = '';
         $user = $session->getUser();
 
+        // a profile exists to showcase contributions — creating one is
+        // only possible after adding a first non-hidden point
+        $locked = !(new \Vici\Model\Site\SiteRepository($session->getDBConnector()))
+            ->hasVisibleCreation($user->getId());
+        if ($locked) {
+            parent::__construct($this->template, $session);
+            $this->assignTranslatedTemplateVars($this->template);
+            $this->assign('profile_locked', true);
+            $this->assign('locked_message', $session->translator->get(
+                'You can create a public profile after you have added your first site.'));
+            return;
+        }
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $realName = (string)($_POST['realName'] ?? '');
             $realNameTrim = trim($realName);
@@ -53,6 +66,7 @@ class SettingsPage extends PageRenderer
         $bio = (new UserBioRepository($session->getDBConnector()))->get($user->getId());
         parent::__construct($this->template, $session);
         $this->assignTranslatedTemplateVars($this->template);
+        $this->assign('profile_locked', false);
         $this->assign('settings_realname', $user->getRealName());
         $this->assign('settings_bio', $bio->bio);
         $this->assign('settings_links', array_pad($bio->links, 4, ['label' => '', 'url' => '']));

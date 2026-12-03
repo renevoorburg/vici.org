@@ -1142,6 +1142,11 @@ main.margin {
 .vici-input--compact {
     margin-bottom: 0.25rem;
 }
+.vici-select--auto {
+    width: auto;
+    font-size: 0.85rem;
+    padding: 0.2rem 0.4rem;
+}
 .vici-input:focus,
 .vici-select:focus,
 .vici-textarea:focus {
@@ -1317,6 +1322,14 @@ main.margin {
     color: #155724;
     background: #e8f5e9;
     border: 1px solid #c3e6cb;
+    border-radius: 0.25rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}
+.vici-notice {
+    color: #664d03;
+    background: #fff3cd;
+    border: 1px solid #ffecb5;
     border-radius: 0.25rem;
     padding: 0.75rem 1rem;
     margin-bottom: 1rem;

@@ -446,4 +446,5 @@ return [
     'try a value' => 'probeer een waarde',
     'Delete this type?' => 'Dit type verwijderen?',
     'Delete' => 'Verwijderen',
+    'You can create a public profile after you have added your first site.' => 'Je kunt een openbaar profiel aanmaken nadat je je eerste site hebt toegevoegd.',
 ];

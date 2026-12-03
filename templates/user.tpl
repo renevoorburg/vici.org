@@ -28,8 +28,22 @@
     {else}
         {if $viewer_is_self || $is_admin}
         <nav class="edit-menu">
-            {if $viewer_is_self}<a href="/profile">{$edit_profile|default:"Edit profile"}</a>{/if}
+            {if $viewer_is_self && $can_create_profile}<a href="/profile">{$edit_profile|default:"Edit profile"}</a>{/if}
+            {if $is_admin && !$viewer_is_self}
+            <form method="post" action="" class="edit-menu-form">
+                <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                <label class="edit-menu-status">{$status_label|default:"Status"}:
+                    <select name="set_level" class="vici-select vici-select--auto">
+                        {foreach $level_options as $opt}
+                        <option value="{$opt.value}"{if $opt.selected} selected{/if}>{$opt.label|escape}</option>
+                        {/foreach}
+                    </select>
+                </label>
+                <button type="submit" class="vici-btn vici-btn--compact">{$save|default:"Save"}</button>
+            </form>
+            {else}
             <span class="edit-menu-status">{$status_label|default:"Status"}: {$profile_level_label|escape}</span>
+            {/if}
         </nav>
         {/if}
 

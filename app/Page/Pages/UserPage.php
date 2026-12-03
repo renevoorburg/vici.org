@@ -4,6 +4,7 @@ namespace Vici\Page\Pages;
 
 use Vici\Page\PageRenderer;
 use Vici\Session\Session;
+use Vici\Model\User\User;
 use Vici\Model\User\UserRepository;
 use Vici\Model\User\UserBioRepository;
 use Vici\Model\User\UserStatistics;
@@ -36,6 +37,17 @@ class UserPage extends PageRenderer
         $isSelf = $loggedIn && $session->getUser()->getId() === $profileUser->getId();
         $isAdmin = $loggedIn && $session->getUser()->isAdmin();
 
+        // admin-only level change (POST to avoid accidental triggers via prefetch/links)
+        if ($isAdmin && !$isSelf && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['set_level'])
+            && $session->isCsrfTokenValid($_POST['csrf_token'] ?? null)) {
+            $newLevel = (int)$_POST['set_level'];
+            if ($newLevel >= User::LEVEL_DELETED && $newLevel <= User::LEVEL_ADMIN) {
+                $userRepo->setLevel($profileUser->getId(), $newLevel);
+            }
+            header('Location: /user/' . $profileUser->getId());
+            exit;
+        }
+
         // anonymous visitors see the name, plus bio and links when 'public' is on
         $showFull = $loggedIn;
         $showPublic = $loggedIn || $bio->public;
@@ -52,6 +64,17 @@ class UserPage extends PageRenderer
         $level = $profileUser->getLevel();
         $label = $session->translator->get($levelLabels[$level] ?? ('Level ' . $level));
         $this->assign('profile_level_label', "{$label} ({$level})");
+        if ($isAdmin && !$isSelf) {
+            $levelOptions = [];
+            foreach ($levelLabels as $value => $name) {
+                $levelOptions[] = [
+                    'value' => $value,
+                    'label' => $session->translator->get($name) . ' (' . $value . ')',
+                    'selected' => $value === $level,
+                ];
+            }
+            $this->assign('level_options', $levelOptions);
+        }
         $this->assign('title', $profileUser->getRealName());
 
         if (!$showFull) {

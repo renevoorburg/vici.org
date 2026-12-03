@@ -269,6 +269,17 @@ class SiteRepository
 
 
 
+    /** Has this user created at least one non-hidden point? Gates profile creation. */
+    public function hasVisibleCreation(int $userId): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT 1 FROM points p JOIN pmetadata m ON p.pnt_id = m.pmeta_pnt_id
+             WHERE pnt_hide = 0 AND m.pmeta_creator = :uid LIMIT 1"
+        );
+        $stmt->execute(['uid' => $userId]);
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function findByCreator(int $userId, int $limit = 10): SiteCollection
     {
         $stmt = $this->db->prepare(

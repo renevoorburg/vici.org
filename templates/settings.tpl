@@ -8,6 +8,10 @@
                 {if $error_message}
                 <div class="vici-error">{$error_message}</div>
                 {/if}
+                {if $profile_locked}
+                <div class="vici-notice">{$locked_message|escape}</div>
+                {/if}
+                {if !$profile_locked}
                 <form action="" method="post" class="vici-form">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <div class="vici-form-grid">
@@ -42,11 +46,13 @@
                         <input type="submit" class="vici-btn" value="{$save_label|default:"Save"}">
                     </div>
                 </form>
+                {/if}
             </div>
         </div>
     </main>
 {/block}
 {block name=footerscripts}
+{if !$profile_locked}
 <script>
     // mirrors User::parseName(): "Jane Doe" or "Doe, Jane"
     (function () {
@@ -68,4 +74,5 @@
         updateCitationPreview();
     })();
 </script>
+{/if}
 {/block}
