@@ -160,10 +160,10 @@ return [
     'Smaller objects' => 'Objekte oder Beobachtungen',
     'Current day objects or locations' => 'Museen etc.',
 
-    'Add a new site' => 'Neue Stätte hinzufügen',
-    'What kind of site do you want to add?' => 'Welche Art von Stätte möchten Sie hinzufügen?',
-    'Edit site' => 'Stätte bearbeiten',
-    'Site not found.' => 'Stätte nicht gefunden.',
+    'Add a new place' => 'Neuen Ort hinzufügen',
+    'What kind of place do you want to add?' => 'Welche Art von Ort möchten Sie hinzufügen?',
+    'Edit place' => 'Ort bearbeiten',
+    'Place not found.' => 'Ort nicht gefunden.',
     'Image not found.' => 'Bild nicht gefunden.',
     'Data' => 'Daten',
     'Add image' => 'Bild hinzufügen',
@@ -207,7 +207,7 @@ return [
     'Image source (URL)' => 'Bildquelle (URL)',
     'The image was published by the owner under the selected license, or the owner agreed to publication on Vici.org' => 'Das Bild wurde vom Eigentümer unter der gewählten Lizenz veröffentlicht, oder der Eigentümer hat der Veröffentlichung auf Vici.org zugestimmt',
     'Upload' => 'Hochladen',
-    'Upload a KML or KMZ file to add line tracings for this site. All existing lines for this site will be replaced.' => 'Laden Sie eine KML- oder KMZ-Datei hoch, um dieser Stätte Linien hinzuzufügen. Bestehende Linien dieser Stätte werden ersetzt.',
+    'Upload a KML or KMZ file to add line tracings for this place. All existing lines for this place will be replaced.' => 'Laden Sie eine KML- oder KMZ-Datei hoch, um diesem Ort Linien hinzuzufügen. Bestehende Linien dieses Ortes werden ersetzt.',
     'KML or KMZ file' => 'KML- oder KMZ-Datei',
     'Line kind' => 'Linienart',
     'Aqueduct' => 'Aquädukt',
@@ -243,7 +243,7 @@ return [
     'Error: could not read KMZ archive.' => 'Fehler: KMZ-Archiv konnte nicht gelesen werden.',
     'Invalid form token. Please reload the page and try again.' => 'Ungültiges Formular-Token. Bitte laden Sie die Seite neu und versuchen Sie es erneut.',
     'Image uploaded successfully.' => 'Bild erfolgreich hochgeladen.',
-    'Lines were processed successfully. Any previous lines for this site were replaced.' => 'Die Linien wurden verarbeitet. Bestehende Linien dieser Stätte wurden ersetzt.',
+    'Lines were processed successfully. Any previous lines for this place were replaced.' => 'Die Linien wurden verarbeitet. Bestehende Linien dieses Ortes wurden ersetzt.',
     'Duplicate image, already uploaded using this account.' => 'Doppeltes Bild, bereits mit diesem Konto hochgeladen.',
     'Error: could not parse KML file.' => 'Fehler: KML-Datei konnte nicht verarbeitet werden.',
     'Error: could not read file.' => 'Fehler: Datei konnte nicht gelesen werden.',
@@ -293,9 +293,9 @@ return [
     'Count' => 'Anzahl',
     'Rank' => 'Rang',
     'of' => 'von',
-    'Sites added' => 'Hinzugefügte Orte',
+    'Places added' => 'Hinzugefügte Orte',
     'points you created' => 'Orte, die Sie angelegt haben',
-    'Sites edited' => 'Bearbeitete Orte',
+    'Places edited' => 'Bearbeitete Orte',
     'points where you are the most recent editor' => 'Orte, bei denen Sie der letzte Bearbeiter sind',
     'Annotations edited' => 'Bearbeitete Anmerkungen',
     'texts where you are the most recent editor' => 'Texte, bei denen Sie der letzte Bearbeiter sind',
@@ -347,9 +347,9 @@ return [
     'The fields below are shown on your public profile page:' => 'Die folgenden Felder werden auf Ihrer öffentlichen Profilseite angezeigt:',
     'view your profile' => 'Profil ansehen',
     'Back to the map' => 'Zurück zur Karte',
-    'This site is hidden and only visible to administrators.' => 'Diese Stätte ist verborgen und nur für Administratoren sichtbar.',
-    'Hide site' => 'Stätte verbergen',
-    'Unhide site' => 'Stätte wieder anzeigen',
+    'This place is hidden and only visible to administrators.' => 'Dieser Ort ist verborgen und nur für Administratoren sichtbar.',
+    'Hide place' => 'Ort verbergen',
+    'Unhide place' => 'Ort wieder anzeigen',
     'Hide image' => 'Bild verbergen',
     'Unhide image' => 'Bild wieder anzeigen',
     'hidden' => 'verborgen',
@@ -380,7 +380,7 @@ return [
     'Sep' => 'Sep', 'Oct' => 'Okt', 'Nov' => 'Nov', 'Dec' => 'Dez',
 
     // homepage meta description:
-    'Interactive archaeological atlas of antiquity: explore hundreds of thousands of archaeological sites, monuments and finds on an interactive map.' => 'Interaktiver archäologischer Atlas der Antike: Entdecke Hunderttausende archäologische Stätten, Denkmäler und Funde auf einer interaktiven Karte.',
+    'Interactive archaeological atlas of antiquity: explore hundreds of thousands of archaeological places, monuments and finds on an interactive map.' => 'Interaktiver archäologischer Atlas der Antike: Entdecke Hunderttausende archäologische Orte, Denkmäler und Funde auf einer interaktiven Karte.',
 
     // access control page:
     'Access control' => 'Zugriffsverwaltung',
@@ -420,5 +420,10 @@ return [
 
     // identifier types admin (IDENTIFIERS.md):
     'Identifier types' => 'Identifiertypen',
-    'You can create a public profile after you have added your first site.' => 'Du kannst ein öffentliches Profil erstellen, nachdem du deine erste Site hinzugefügt hast.',
+    'You can create a public profile after you have added your first place.' => 'Du kannst ein öffentliches Profil erstellen, nachdem du deinen ersten Ort hinzugefügt hast.',
+    'Theme pages' => 'Themenseiten',
+    'Theme page' => 'Themenseite',
+    'Nearby places' => 'Orte in der Nähe',
+    'Places with this tag' => 'Orte mit diesem Tag',
+    'Found places' => 'Gefundene Orte',
 ];

@@ -26,7 +26,7 @@ class SettingsPage extends PageRenderer
             $this->assignTranslatedTemplateVars($this->template);
             $this->assign('profile_locked', true);
             $this->assign('locked_message', $session->translator->get(
-                'You can create a public profile after you have added your first site.'));
+                'You can create a public profile after you have added your first place.'));
             return;
         }
 

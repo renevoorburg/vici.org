@@ -32,7 +32,7 @@ class EditPage extends PageRenderer
 
         if ($siteId !== null && $site === null) {
             http_response_code(404);
-            $this->assign('edit_fatal', $this->session->translator->get('Site not found.'));
+            $this->assign('edit_fatal', $this->session->translator->get('Place not found.'));
             return;
         }
 
@@ -284,7 +284,7 @@ class EditPage extends PageRenderer
         if ($ok) {
             $siteRepo = new SiteRepository($this->session->getDBConnector());
             $siteRepo->touchEditStamp($site->id, $this->session->getUser()->getId());
-            $this->message = 'Lines were processed successfully. Any previous lines for this site were replaced.';
+            $this->message = 'Lines were processed successfully. Any previous lines for this place were replaced.';
         } else {
             $this->errors[] = $importer->getErrorMessage();
         }

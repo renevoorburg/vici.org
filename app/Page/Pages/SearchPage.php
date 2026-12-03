@@ -20,12 +20,16 @@ class SearchPage extends PageRenderer
         $q = isset($_GET['q']) ? trim($_GET['q']) : '';
         $db = $session->getDBConnector();
         $siteRepo = new \Vici\Model\Site\SiteRepository($db);
+        $tagPages = [];
         if (mb_strlen($q) < 2) {
             $sites = new \Vici\Model\Site\SiteCollection();
         } else {
             $sites = $siteRepo->search($q);
+            $tagPages = (new \Vici\Model\Site\Tag\TagRepository($db))
+                ->searchThemePages($q, $session->getLanguageChain());
         }
         $this->assign('sites', $sites);
+        $this->assign('tag_pages', $tagPages);
         $this->assign('query', $q);
 
     }

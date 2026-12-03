@@ -117,8 +117,8 @@
                 </a>
             </div>
             <div class="languageselector space-x-4">
-                {foreach $availableLanguages as $lang}
-                <a href="?lang={$lang}">{$lang}</a>
+                {foreach $language_urls as $l}
+                <a href="{$l.url|escape:'html'}">{$l.code}</a>
                 {/foreach}
             </div>
         </div>

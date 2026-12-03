@@ -44,7 +44,7 @@
             
             <div class="textualcontent">
             {if $site_is_hidden}
-                <div class="vici-error">{$hidden_notice|default:"This site is hidden and only visible to administrators."}</div>
+                <div class="vici-error">{$hidden_notice|default:"This place is hidden and only visible to administrators."}</div>
             {/if}
             
                 <div class="meta-container">
@@ -117,7 +117,7 @@
                     {if $is_admin}
                     <form method="post" action="/vici/{$mainSite->id}" class="edit-menu-form">
                         <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-                        <button type="submit" name="toggle_hidden" value="1" class="edit-menu-danger">{if $site_is_hidden}{$admin_unhide|default:"Unhide site"}{else}{$admin_hide|default:"Hide site"}{/if}</button>
+                        <button type="submit" name="toggle_hidden" value="1" class="edit-menu-danger">{if $site_is_hidden}{$admin_unhide|default:"Unhide place"}{else}{$admin_hide|default:"Hide place"}{/if}</button>
                     </form>
                     {/if}
                 </nav>
@@ -167,7 +167,7 @@
                     {/if}
                     {if $nearbySites->count() > 0}
                         <div class="sitelist">
-                            <h2>{$nearby_sites_label|default:"Nearby sites"}</h2>
+                            <h2>{$nearby_sites_label|default:"Nearby places"}</h2>
                             <ul>
                                 {foreach from=$nearbySites item=site}
                                     <li>

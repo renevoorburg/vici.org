@@ -235,6 +235,64 @@ class TagRepository
     }
 
     /**
+     * Theme pages whose tag labels match $q (substring, any language),
+     * for the top of the search results. Per tag the returned label is
+     * the most preferred one along $langChain — even when the query
+     * matched a label in another language — while slug links to the most
+     * preferred language version that actually has a theme page. Tags
+     * without any theme page are left out. Scored: exact label match
+     * beats prefix match, which beats substring match.
+     */
+    public function searchThemePages(string $q, array $langChain, int $limit = 5): array
+    {
+        if ($langChain === []) {
+            return [];
+        }
+        $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $q) . '%';
+        $placeholders = implode(',', array_fill(0, count($langChain), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT tl.tl_tag, tl.tl_label, tl.tl_lang, tl.tl_slug, tl.tl_descr,
+                    (tl.tl_label LIKE ?) AS matched,
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND tl.tl_enabled = 1
+                        AND tl.tl_slug IS NOT NULL) AS has_page
+             FROM tag_labels tl
+             WHERE tl.tl_tag IN (
+                 SELECT tl_tag FROM tag_labels WHERE tl_label LIKE ?
+             )
+             ORDER BY tl.tl_tag, FIELD(tl.tl_lang, $placeholders)"
+        );
+        $stmt->execute(array_merge([$like, $like], $langChain));
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $qLower = mb_strtolower($q);
+        $byTag = [];
+        foreach ($rows as $row) {
+            $tagId = $row['tl_tag'];
+            if (!isset($byTag[$tagId])) {
+                $byTag[$tagId] = [
+                    'label' => $row['tl_label'], 'label_lang' => $row['tl_lang'],
+                    'slug' => null, 'descr' => null, 'score' => 0,
+                ];
+            }
+            $tag = &$byTag[$tagId];
+            if ($row['matched']) {
+                $labelLower = mb_strtolower($row['tl_label']);
+                $tag['score'] = max($tag['score'],
+                    $labelLower === $qLower ? 3 :
+                    (mb_strpos($labelLower, $qLower) === 0 ? 2 : 1));
+            }
+            if ($row['has_page'] && $tag['slug'] === null) {
+                $tag['slug'] = $row['tl_slug'];
+                $tag['descr'] = $row['tl_descr'];
+            }
+        }
+        $pages = array_filter($byTag, fn($t) => $t['slug'] !== null);
+        usort($pages, fn($a, $b) =>
+            $b['score'] <=> $a['score'] ?: strcasecmp($a['label'], $b['label']));
+        return array_slice(array_values($pages), 0, $limit);
+    }
+
+    /**
      * A representative image for the theme page (og:image, JSON-LD): the
      * default image of the first published site carrying the tag.
      */

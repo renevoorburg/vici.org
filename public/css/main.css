@@ -861,6 +861,22 @@ footer {
     background-position: 0 0;
 }
 
+.marker-icon--tag {
+    background-image: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #1e3a8a;
+}
+.marker-icon--tag svg {
+    width: 20px;
+    height: 20px;
+}
+.tag-lang {
+    color: #64748b;
+    font-size: 0.85em;
+}
+
 .marker-icon[data-icon-type="1"] {
     background-position-x: -0px;
 }

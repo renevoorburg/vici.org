@@ -44,6 +44,14 @@ class PageRenderer extends Smarty
         $this->setTemplate($template);
         $this->assignTranslatedTemplateVars($this->baseTemplate);
         $this->assign('availableLanguages', $this->session->getAvailableLanguages());
+        // language links keep the current query string (e.g. ?q= on /search)
+        $langQuery = $_GET;
+        $languageUrls = [];
+        foreach ($this->session->getAvailableLanguages() as $code) {
+            $langQuery['lang'] = $code;
+            $languageUrls[] = ['code' => $code, 'url' => '?' . http_build_query($langQuery)];
+        }
+        $this->assign('language_urls', $languageUrls);
         $this->assign('viciToken', $_ENV['VICITOKEN']);
         $this->assign('sessionLanguage', $this->session->getLanguage());
         $this->assign('lang', $this->session->getLanguage());

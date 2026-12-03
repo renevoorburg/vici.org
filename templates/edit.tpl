@@ -13,9 +13,9 @@
         <a href="/vici/{$pntid}" class="vici-close" title="{$close|default:"Close"}" aria-label="{$close|default:"Close"}">×</a>
     {/if}
     {if $is_new}
-        <h1>{$edit_new_title|default:"Add a new site"}</h1>
+        <h1>{$edit_new_title|default:"Add a new place"}</h1>
     {else}
-        <h1>{$edit_title|default:"Edit site"}: {$site_name|escape}</h1>
+        <h1>{$edit_title|default:"Edit place"}: {$site_name|escape}</h1>
     {/if}
 
     {if !$is_new}
@@ -36,7 +36,7 @@
     {/if}
 
     {if isset($show_kind_chooser) && $show_kind_chooser}
-        <p class="vici-hint">{$edit_choose_kind|default:"What kind of site do you want to add?"}</p>
+        <p class="vici-hint">{$edit_choose_kind|default:"What kind of place do you want to add?"}</p>
         {foreach from=$kind_groups item=group}
             <h2>{$group.title|escape}</h2>
             <div class="kind-group">
@@ -223,7 +223,7 @@
     {elseif $edit_tab == 'lines'}
     <form class="vici-form" method="post" action="/edit/{$pntid}/lines" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-        <p class="vici-hint">{$edit_lines_intro|default:"Upload a KML or KMZ file to add line tracings for this site. All existing lines for this site will be replaced."}</p>
+        <p class="vici-hint">{$edit_lines_intro|default:"Upload a KML or KMZ file to add line tracings for this place. All existing lines for this place will be replaced."}</p>
 
         <div class="vici-form-grid">
             <label class="vici-label" for="file">{$edit_lines_file|default:"KML or KMZ file"}</label>

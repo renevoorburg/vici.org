@@ -21,8 +21,8 @@ class StatisticsPage extends PageRenderer
 
         $raw = $stats->forUser($user->getId());
         $rows = [
-            ['label' => $t('Sites added'),        'note' => $t('points you created'),            'stats' => $raw['sites_added']],
-            ['label' => $t('Sites edited'),       'note' => $t('points where you are the most recent editor'), 'stats' => $raw['sites_edited']],
+            ['label' => $t('Places added'),        'note' => $t('points you created'),            'stats' => $raw['sites_added']],
+            ['label' => $t('Places edited'),       'note' => $t('points where you are the most recent editor'), 'stats' => $raw['sites_edited']],
             ['label' => $t('Annotations edited'), 'note' => $t('texts where you are the most recent editor'), 'stats' => $raw['texts']],
             ['label' => $t('Images added'),       'note' => $t('images you uploaded'),           'stats' => $raw['images']],
             ['label' => $t('Lines added'),        'note' => $t('lines you uploaded'),            'stats' => $raw['lines']],
