@@ -50,7 +50,7 @@ Vici.org stelt gedeelde kennis op haar beurt ter beschikking voor hergebruik via
 <h2>Hoe Vici.org te citeren</h2>
 <blockquote><p>Voorburg, R.J.J. (2012) Vici.org: <em>archeologische atlas van de oudheid</em>. <a class="vici-link" href="https://vici.org">https://vici.org</a></p></blockquote>';
 
-    private const CONTENT_DE = '<p style="margin-top:0">Vici.org ist der archäologische Atlas der klassischen Antike. Es handelt sich um eine gemeinschaftlich erstellte archäologische Karte, inspiriert von und modelliert nach Wikipedia.</p>
+    private const CONTENT_DE = '<p style="margin-top:0">Vici.org ist der archäologische Atlas des klassischen Altertums. Es handelt sich um eine gemeinschaftlich erstellte archäologische Karte, inspiriert von und modelliert nach Wikipedia.</p>
 
 <p>
 Die erste Version von Vici.org ging im Mai 2012 online.
@@ -62,12 +62,12 @@ Zuvor gab es eine Schwester-Website, <a href="http://omnesviae.org">Omnesviae.or
 Ähnlich wie bei Wikipedia sind alle schriftlichen Inhalte zur Wiederverwendung unter der <a href="http://creativecommons.org/licenses/by-sa/3.0/deed.de">Creative Commons Attribution-ShareAlike</a>-Lizenz verfügbar.
 Metadaten stehen unter der <a href="http://creativecommons.org/about/cc0">CC0 / Public Domain</a>-Widmung zur Verfügung.
 Bilder oder Linienzeichnungen können unter anderen Lizenzen verfügbar sein.
-Vici.org lädt alle ein, ihr Wissen über die klassische Antike zu teilen.
+Vici.org lädt alle ein, ihr Wissen über das klassische Altertum zu teilen.
 Vici.org bietet verschiedene Dienste zur Wiederverwendung dieses geteilten Wissens an; bitte kontaktieren Sie mich für weitere Informationen.
 </p>
 
 <h2>Wie man Vici.org zitiert</h2>
-<blockquote><p>Voorburg, R.J.J. (2012) Vici.org: <em>archäologischer Atlas der Antike</em>. <a class="vici-link" href="https://vici.org">https://vici.org</a></p></blockquote>';
+<blockquote><p>Voorburg, R.J.J. (2012) Vici.org: <em>archäologischer Atlas des Altertums</em>. <a class="vici-link" href="https://vici.org">https://vici.org</a></p></blockquote>';
 
     private const CONTENT_FR = '<p style="margin-top:0">Vici.org est l’atlas archéologique de l’Antiquité classique. Il s’agit d’une carte archéologique collaborative, inspirée et modélisée d’après Wikipédia.</p>
 

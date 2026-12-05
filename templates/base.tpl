@@ -23,7 +23,7 @@
 
 <body>
 <header>
-    <div><a href="/"><span class="vici-mark">vici</span><span class="vici-tld">.org</span></a>{block name=sitesubtitle}<span class="subtitle">:: {$sitesubtitle|default:"archaeological atlas"}</span>{/block}</div>
+    <div><a href="/"><span class="vici-mark">vici</span><span class="vici-tld">.org</span></a>{block name=sitesubtitle}<span class="subtitle">:: <span class="subtitle-compact">{$sitesubtitle|default:"archaeological atlas"}</span><span class="subtitle-full">{$sitesubtitle_full|default:"archaeological atlas of antiquity"}</span></span>{/block}</div>
     <button id="menu-button">&#9776;</button>
     <nav id="main-menu">
         <form action="/search" method="get" class="search-form">
@@ -136,7 +136,32 @@
             menu.style.display = 'none';
         }
     }
-    document.getElementById('menu-button').addEventListener('click', toggleMobileMenu);
+    const menuButton = document.getElementById('menu-button');
+    menuButton.addEventListener('click', toggleMobileMenu);
+
+    const siteSubtitle = document.querySelector('header .subtitle');
+    const mainMenu = document.getElementById('main-menu');
+    let subtitleFrame = null;
+
+    function updateSubtitleFit() {
+        if (!siteSubtitle) return;
+        const controls = mainMenu && getComputedStyle(mainMenu).display !== 'none' ? mainMenu : menuButton;
+        if (!controls) return;
+
+        siteSubtitle.classList.remove('subtitle--full');
+        const controlsLeft = controls.getBoundingClientRect().left;
+        siteSubtitle.classList.add('subtitle--full');
+        const subtitleRight = siteSubtitle.getBoundingClientRect().right;
+        siteSubtitle.classList.toggle('subtitle--full', subtitleRight <= controlsLeft - 8);
+    }
+
+    function queueSubtitleFit() {
+        if (subtitleFrame !== null) cancelAnimationFrame(subtitleFrame);
+        subtitleFrame = requestAnimationFrame(updateSubtitleFit);
+    }
+
+    updateSubtitleFit();
+    window.addEventListener('resize', queueSubtitleFit);
 
     const userMenuButton = document.getElementById('user-menu-button');
     if (userMenuButton) {

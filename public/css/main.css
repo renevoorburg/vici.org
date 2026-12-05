@@ -84,12 +84,18 @@ header .subtitle {
     line-height: 2rem;
     font-weight: 400;
     color: #718096;
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
     display: inline-block;
     padding-left: 0.5rem;
+}
+header .subtitle .subtitle-full {
+    display: none;
+}
+header .subtitle.subtitle--full .subtitle-compact {
+    display: none;
+}
+header .subtitle.subtitle--full .subtitle-full {
+    display: inline;
 }
 
 #menu-button {
