@@ -69,7 +69,7 @@ Vici.org bietet verschiedene Dienste zur Wiederverwendung dieses geteilten Wisse
 <h2>Wie man Vici.org zitiert</h2>
 <blockquote><p>Voorburg, R.J.J. (2012) Vici.org: <em>archäologischer Atlas des Altertums</em>. <a class="vici-link" href="https://vici.org">https://vici.org</a></p></blockquote>';
 
-    private const CONTENT_FR = '<p style="margin-top:0">Vici.org est l’atlas archéologique de l’Antiquité classique. Il s’agit d’une carte archéologique collaborative, inspirée et modélisée d’après Wikipédia.</p>
+    private const CONTENT_FR = '<p style="margin-top:0">Vici.org est l’atlas archéologique de l’antiquité classique. Il s’agit d’une carte archéologique collaborative, inspirée et modélisée d’après Wikipédia.</p>
 
 <p>
 La première version de Vici.org a été mise en ligne en mai 2012.
@@ -81,12 +81,12 @@ Elle a été précédée par un site sœur, <a href="http://omnesviae.org">Omnes
 Comme sur Wikipédia, tout le contenu écrit est disponible pour réutilisation sous la licence <a href="http://creativecommons.org/licenses/by-sa/3.0/deed.fr">Creative Commons Attribution-ShareAlike</a>.
 Les métadonnées sont disponibles sous la dédicace <a href="http://creativecommons.org/about/cc0">CC0 / Domaine public</a>.
 Les images ou tracés peuvent être disponibles sous d’autres licences.
-Vici.org invite chacun à participer et à partager ses connaissances sur l’Antiquité classique.
+Vici.org invite chacun à participer et à partager ses connaissances sur l’antiquité classique.
 Vici.org propose divers services pour réutiliser ces connaissances partagées ; veuillez me contacter pour plus d’informations.
 </p>
 
 <h2>Comment citer Vici.org</h2>
-<blockquote><p>Voorburg, R.J.J. (2012) Vici.org : <em>atlas archéologique de l’Antiquité</em>. <a class="vici-link" href="https://vici.org">https://vici.org</a></p></blockquote>';
+<blockquote><p>Voorburg, R.J.J. (2012) Vici.org : <em>atlas archéologique de l’antiquité</em>. <a class="vici-link" href="https://vici.org">https://vici.org</a></p></blockquote>';
 
     public function __construct(Session $session)
     {

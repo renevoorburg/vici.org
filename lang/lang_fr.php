@@ -3,7 +3,7 @@
 return [
     // defaults from base.tpl:
     'archaeological atlas' => 'atlas archéologique',
-    'archaeological atlas of antiquity' => 'atlas archéologique de l’Antiquité',
+    'archaeological atlas of antiquity' => 'atlas archéologique de l’antiquité',
     'search' => 'Recherche',
     'Add' => 'Ajouter',
     'Login / Register' => 'Connexion / Inscription',
@@ -380,7 +380,7 @@ return [
     'Sep' => 'sept.', 'Oct' => 'oct.', 'Nov' => 'nov.', 'Dec' => 'déc.',
 
     // homepage meta description:
-    'Interactive archaeological atlas of antiquity: explore hundreds of thousands of archaeological places, monuments and finds on an interactive map.' => 'Atlas archéologique interactif de l’Antiquité : explorez des centaines de milliers de lieux archéologiques, monuments et découvertes sur une carte interactive.',
+    'Interactive archaeological atlas of antiquity: explore hundreds of thousands of archaeological places, monuments and finds on an interactive map.' => 'Atlas archéologique interactif de l’antiquité : explorez des centaines de milliers de lieux archéologiques, monuments et découvertes sur une carte interactive.',
 
     // access control page:
     'Access control' => 'Gestion des accès',
