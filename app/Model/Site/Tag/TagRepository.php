@@ -228,7 +228,7 @@ class TagRepository
         $stmt = $this->db->prepare(
             "SELECT l.ptl_tag, tl.tl_label AS label, tl.tl_slug AS slug,
                     tl.tl_lang AS label_lang,
-                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL) AS has_text
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL) AS has_text
              FROM pnt_tag_lnk l
              JOIN tag_labels tl ON tl.tl_tag = l.ptl_tag
              WHERE l.ptl_pnt = ?
@@ -284,7 +284,7 @@ class TagRepository
         $stmt = $this->db->prepare(
             "SELECT tl.tl_tag, tl.tl_label, tl.tl_lang, tl.tl_slug, tl.tl_descr, tl.tl_title,
                     (tl.tl_label LIKE ?) AS matched,
-                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND tl.tl_enabled = 1
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1
                         AND tl.tl_slug IS NOT NULL) AS has_page
              FROM tag_labels tl
              WHERE tl.tl_tag IN (
@@ -381,7 +381,7 @@ class TagRepository
     {
         $stmt = $this->db->prepare(
             "SELECT tl_tag, tl_lang, tl_label, tl_slug, tl_title, tl_descr, tl_text, tl_enabled, tl_modified
-             FROM tag_labels WHERE tl_slug = :slug ORDER BY tl_lang LIMIT 1"
+             FROM tag_labels WHERE tl_slug = :slug AND tl_slug <> '' ORDER BY tl_lang LIMIT 1"
         );
         $stmt->execute(['slug' => $slug]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -396,7 +396,7 @@ class TagRepository
     {
         $stmt = $this->db->prepare(
             "SELECT tl_lang, tl_slug FROM tag_labels
-             WHERE tl_tag = :tag AND tl_text IS NOT NULL AND tl_text <> '' AND tl_enabled = 1
+             WHERE tl_tag = :tag AND tl_text IS NOT NULL AND tl_text <> '' AND TRIM(tl_text) <> '' AND tl_enabled = 1
                AND tl_slug IS NOT NULL"
         );
         $stmt->execute(['tag' => $tagId]);
@@ -457,7 +457,7 @@ class TagRepository
     {
         $stmt = $this->db->query(
             "SELECT tl_slug, DATE(tl_modified) AS lastmod
-             FROM tag_labels WHERE tl_text IS NOT NULL AND tl_text <> '' AND tl_enabled = 1
+             FROM tag_labels WHERE tl_text IS NOT NULL AND tl_text <> '' AND TRIM(tl_text) <> '' AND tl_enabled = 1
                AND tl_slug IS NOT NULL
              ORDER BY tl_slug"
         );
