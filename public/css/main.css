@@ -1643,7 +1643,7 @@ main.item article blockquote {
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    margin: 0;
+    margin: 1.25rem 0 0;
     gap: 0;
 }
 .sitelist-container {
