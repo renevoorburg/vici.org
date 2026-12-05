@@ -2,11 +2,14 @@
 
 {block name=metadata}
     <meta name="description" content="{$meta_description|escape}">
+    {if $meta_robots|default:''}
+    <meta name="robots" content="{$meta_robots|escape}">
+    {/if}
     <link rel="canonical" href="{$canonical_url|escape}">
     {foreach $hreflang_alternates|default:[] as $alt}
     <link rel="alternate" hreflang="{$alt.lang|escape}" href="{$alt.url|escape}">
     {/foreach}
-    <meta property="og:type" content="article">
+    <meta property="og:type" content="{$og_type|default:"article"}">
     <meta property="og:site_name" content="Vici.org">
     <meta property="og:title" content="{$title|escape}">
     <meta property="og:description" content="{$meta_description|escape}">
@@ -42,9 +45,26 @@
                 {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
             </div>
             <div id="map"></div>
+            {if $tag_is_auto}
+            <div class="tagpage-results">
+                {if $tag_sites->count() > 0}
+                <div class="sitelist">
+                    <h2>{$tag_sites_heading|default:"Places with this tag"} ({$tag_sites->count()})</h2>
+                    <ul>
+                        {foreach $tag_sites as $site}
+                        <li>{include file="include/site_list_item.tpl"}</li>
+                        {/foreach}
+                    </ul>
+                </div>
+                {else}
+                <p class="vici-hint">{$tag_no_sites|default:"No published places carry this tag."}</p>
+                {/if}
+            </div>
+            {else}
             <div class="tagpage-text">
                 {$tag_text}
             </div>
+            {/if}
         </div>
         <div class="highlights-column">
             <div class="highlights-scroll">
@@ -57,7 +77,7 @@
                         <!-- dynamic highlights -->
                     </div>
                 </div>
-                {if $tag_sites}
+                {if !$tag_is_auto && $tag_sites}
                 <div class="sitelist tagpage-sites">
                     <h2>{$tag_sites_heading|default:"Places with this tag"} ({$tag_sites|@count})</h2>
                     <ul>

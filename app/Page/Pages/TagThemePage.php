@@ -5,17 +5,18 @@ namespace Vici\Page\Pages;
 use Vici\I18n\Translator;
 use Vici\Page\PageRenderer;
 use Vici\Session\Session;
+use Vici\Model\Site\SiteRepository;
 use Vici\Model\Site\Tag\TagRepository;
 
 /**
- * Theme page for a tag (see TAGS.md): /tag/{slug}. The slug's label row
- * determines the content language. The page exists only while the admin
- * has written text for that language and has not disabled it — otherwise
- * a 404.
+ * Tag landing page (see TAGS.md): curated theme texts live on /tag/{slug};
+ * tags without enabled text get an automatic collection page on /tag/{id}.
  */
 class TagThemePage extends PageRenderer
 {
     private string $template = 'tag.tpl';
+    private TagRepository $tagRepo;
+    private SiteRepository $siteRepo;
 
     public function __construct(Session $session)
     {
@@ -23,24 +24,53 @@ class TagThemePage extends PageRenderer
         $this->assignTranslatedTemplateVars($this->template);
         $this->assign('js_translations', $session->translator->getTranslationsJson(['more', 'show on map', 'Close', 'more info'], 'markerdef.'));
 
-        $slug = rawurldecode(trim((string)$session->getRequestedItemRaw()));
-        $repo = new TagRepository($session->getDBConnector());
-        $row = $repo->resolveSlug($slug);
+        $this->tagRepo = new TagRepository($session->getDBConnector());
+        $this->siteRepo = new SiteRepository($session->getDBConnector());
+        $requestedItem = rawurldecode(trim((string)$session->getRequestedItemRaw()));
 
-        if ($row === null || empty($row['tl_text']) || empty($row['tl_enabled'])) {
-            http_response_code(404);
-            $this->setTemplate('notfound.tpl');
-            $this->assign('title', $session->translator->get('Page not found'));
-            $this->assign('notfound_message', $session->translator->get('Page not found'));
+        // Numeric path segments are reserved for the automatic tag pages.
+        if (ctype_digit($requestedItem)) {
+            $this->renderAutomaticPage($session, (int)$requestedItem);
             return;
         }
 
+        $row = $this->tagRepo->resolveSlug($requestedItem);
+        if ($row === null) {
+            $this->renderNotFound($session);
+            return;
+        }
+
+        $tagId = (int)$row['tl_tag'];
+        if (trim((string)($row['tl_text'] ?? '')) === '' || empty($row['tl_enabled'])) {
+            $version = $this->tagRepo->getPreferredTextVersion($tagId, $session->getLanguageChain());
+            $this->redirect('/tag/' . ($version !== null ? rawurlencode($version['tl_slug']) : $tagId));
+        }
+
+        $this->renderThemePage($session, $row);
+    }
+
+    private function renderNotFound(Session $session): void
+    {
+        http_response_code(404);
+        $this->setTemplate('notfound.tpl');
+        $this->assign('title', $session->translator->get('Page not found'));
+        $this->assign('notfound_message', $session->translator->get('Page not found'));
+    }
+
+    private function redirect(string $url): void
+    {
+        header('Location: ' . $url, true, 302);
+        exit;
+    }
+
+    private function renderThemePage(Session $session, array $row): void
+    {
         $tagId = (int)$row['tl_tag'];
         $base = rtrim($session->getViciBase(), '/');
         $canonicalUrl = $base . '/tag/' . rawurlencode($row['tl_slug']);
 
         $urlsByLang = [];
-        foreach ($repo->getTextVersions($tagId) as $v) {
+        foreach ($this->tagRepo->getTextVersions($tagId) as $v) {
             $urlsByLang[$v['tl_lang']] = $base . '/tag/' . rawurlencode($v['tl_slug']);
         }
         $hreflangAlternates = [];
@@ -62,18 +92,13 @@ class TagThemePage extends PageRenderer
             $metaDescription = (trim((string)($row['tl_title'] ?? '')) !== '' ? $row['tl_title'] : $row['tl_label']) . ' — Vici.org';
         }
 
-        $this->assign('show_footer_arrow', true);
-
         // the content language is the label's language, not the UI language
         // an admin-set tl_title replaces the tag label as the page heading
         $pageTitle = trim((string)($row['tl_title'] ?? '')) !== '' ? $row['tl_title'] : $row['tl_label'];
-        $sites = $repo->getSitesForTag($tagId, $row['tl_lang']);
-        $tag = $repo->getTag($tagId);
-        $imagePath = $repo->getRepresentativeImage($tagId);
-        $ogImage = $imagePath !== null ? 'https://images.vici.org/auto' . $imagePath : null;
+        $sites = $this->tagRepo->getSitesForTag($tagId, $row['tl_lang']);
+        $tag = $this->tagRepo->getTag($tagId);
+        $ogImage = $this->representativeImage($tagId);
         $modified = !empty($row['tl_modified']) ? date('Y-m-d\TH:i:sP', strtotime($row['tl_modified'])) : null;
-        $ogLocales = ['en' => 'en_US', 'nl' => 'nl_NL', 'de' => 'de_DE', 'fr' => 'fr_FR'];
-        $ogLocale = $ogLocales[$row['tl_lang']] ?? ($row['tl_lang'] . '_' . strtoupper($row['tl_lang']));
 
         $jsonLd = [
             '@context' => 'https://schema.org',
@@ -92,19 +117,7 @@ class TagThemePage extends PageRenderer
         if ($ogImage !== null) {
             $jsonLd['image'] = $ogImage;
         }
-        // the tag's linked-data object identifies the entity this page is
-        // about (e.g. a Wikidata item); additionalType is a classification
-        // rather than a subject, so it maps to its own property
-        if (!empty($tag['tag_object'])) {
-            if (in_array($tag['tag_predicate'] ?? '', [
-                'https://schema.org/additionalType',
-                'http://schema.org/additionalType',
-            ], true)) {
-                $jsonLd['additionalType'] = $tag['tag_object'];
-            } else {
-                $jsonLd['about'] = ['@type' => 'Thing', '@id' => $tag['tag_object']];
-            }
-        }
+        $this->addTagEntity($jsonLd, $tag);
         if ($sites !== []) {
             $itemList = [];
             foreach ($sites as $pos => $site) {
@@ -121,12 +134,9 @@ class TagThemePage extends PageRenderer
                 'itemListElement' => $itemList,
             ];
         }
-        $jsonLdJson = json_encode($jsonLd,
-            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
-        if ($jsonLdJson === false) {
-            $jsonLdJson = '{}';
-        }
 
+        $this->assign('show_footer_arrow', true);
+        $this->assign('tag_is_auto', false);
         $this->assign('lang', $row['tl_lang']);
         $this->assign('title', $pageTitle);
         $this->assign('tag_title', $pageTitle);
@@ -138,10 +148,128 @@ class TagThemePage extends PageRenderer
         $this->assign('meta_description', $metaDescription);
         $this->assign('canonical_url', $canonicalUrl);
         $this->assign('hreflang_alternates', $hreflangAlternates);
+        $this->assign('og_type', 'article');
         $this->assign('og_image', $ogImage);
-        $this->assign('og_locale', $ogLocale);
+        $this->assign('og_locale', $this->ogLocale($row['tl_lang']));
         $this->assign('article_modified', $modified);
-        $this->assign('jsonld', $jsonLdJson);
+        $this->assign('jsonld', $this->encodeJsonLd($jsonLd));
     }
 
+    private function renderAutomaticPage(Session $session, int $tagId): void
+    {
+        $tag = $this->tagRepo->getTag($tagId);
+        if ($tag === null) {
+            $this->renderNotFound($session);
+            return;
+        }
+
+        $version = $this->tagRepo->getPreferredTextVersion($tagId, $session->getLanguageChain());
+        if ($version !== null) {
+            $this->redirect('/tag/' . rawurlencode($version['tl_slug']));
+        }
+
+        $lang = $session->getLanguage();
+        $label = $this->tagRepo->getPreferredLabel($tagId, $session->getLanguageChain());
+        $pageTitle = trim((string)($label['tl_label'] ?? '')) !== ''
+            ? $label['tl_label']
+            : 'Tag ' . $tagId;
+        $intro = $session->translator->get('The map below shows the places carrying this tag.');
+        $sites = $this->siteRepo->findByTag($tagId);
+        $base = rtrim($session->getViciBase(), '/');
+        $canonicalUrl = $base . '/tag/' . $tagId;
+        $metaDescription = mb_strimwidth($pageTitle . ' — ' . $intro, 0, 160, '');
+        $ogImage = $this->representativeImage($tagId);
+
+        $jsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'CollectionPage',
+            'name' => $pageTitle,
+            'url' => $canonicalUrl,
+            'inLanguage' => $lang,
+            'isPartOf' => ['@type' => 'WebSite', 'name' => 'Vici.org', 'url' => $base],
+            'description' => $metaDescription,
+        ];
+        if ($ogImage !== null) {
+            $jsonLd['image'] = $ogImage;
+        }
+        $this->addTagEntity($jsonLd, $tag);
+        if (count($sites) > 0) {
+            $itemList = [];
+            foreach ($sites as $pos => $site) {
+                $locale = $site->locales->getByLanguage($lang);
+                $siteTitle = $locale !== null && trim($locale->title) !== ''
+                    ? $locale->title
+                    : $site->defaultTitle;
+                $itemList[] = [
+                    '@type' => 'ListItem',
+                    'position' => $pos + 1,
+                    'url' => $base . '/vici/' . $site->id,
+                    'name' => $siteTitle,
+                ];
+            }
+            $jsonLd['mainEntity'] = [
+                '@type' => 'ItemList',
+                'numberOfItems' => count($sites),
+                'itemListElement' => $itemList,
+            ];
+        }
+
+        $this->assign('show_footer_arrow', true);
+        $this->assign('tag_is_auto', true);
+        $this->assign('title', $pageTitle);
+        $this->assign('tag_title', $pageTitle);
+        $this->assign('tag_descr', $intro);
+        $this->assign('tag_id', $tagId);
+        $this->assign('tag_sites', $sites);
+        $this->assign('tag_sites_heading', $session->translator->get('Places with this tag'));
+        $this->assign('tag_no_sites', $session->translator->get('No published places carry this tag.'));
+        $this->assign('meta_description', $metaDescription);
+        $this->assign('meta_robots', 'noindex,follow');
+        $this->assign('canonical_url', $canonicalUrl);
+        $this->assign('hreflang_alternates', []);
+        $this->assign('og_type', 'website');
+        $this->assign('og_image', $ogImage);
+        $this->assign('og_locale', $this->ogLocale($lang));
+        $this->assign('article_modified', null);
+        $this->assign('jsonld', $this->encodeJsonLd($jsonLd));
+    }
+
+    private function representativeImage(int $tagId): ?string
+    {
+        $imagePath = $this->tagRepo->getRepresentativeImage($tagId);
+        return $imagePath !== null ? 'https://images.vici.org/auto' . $imagePath : null;
+    }
+
+    private function ogLocale(string $lang): string
+    {
+        $ogLocales = ['en' => 'en_US', 'nl' => 'nl_NL', 'de' => 'de_DE', 'fr' => 'fr_FR'];
+        return $ogLocales[$lang] ?? ($lang . '_' . strtoupper($lang));
+    }
+
+    /**
+     * The tag's linked-data object identifies the entity this page is about;
+     * additionalType is a classification rather than a subject, so it maps
+     * to its own property.
+     */
+    private function addTagEntity(array &$jsonLd, ?array $tag): void
+    {
+        if (empty($tag['tag_object'])) {
+            return;
+        }
+        if (in_array($tag['tag_predicate'] ?? '', [
+            'https://schema.org/additionalType',
+            'http://schema.org/additionalType',
+        ], true)) {
+            $jsonLd['additionalType'] = $tag['tag_object'];
+        } else {
+            $jsonLd['about'] = ['@type' => 'Thing', '@id' => $tag['tag_object']];
+        }
+    }
+
+    private function encodeJsonLd(array $jsonLd): string
+    {
+        $json = json_encode($jsonLd,
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
+        return $json === false ? '{}' : $json;
+    }
 }

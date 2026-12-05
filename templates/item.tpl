@@ -91,7 +91,7 @@
                             {/if}
                             {/foreach}
                             {foreach $site_tags as $tag}
-                            <li class="pill-tag" data-tag-id="{$tag.ptl_tag|escape}"><a class="tag-pill" href="{if $tag.has_text}/tag/{$tag.slug|escape:'url'}{else}/search?q={$tag.label|escape:'url'}{/if}">{$tag.label|escape}</a></li>
+                            <li class="pill-tag" data-tag-id="{$tag.ptl_tag|escape}"><a class="tag-pill" href="{$tag.page_url|escape}">{$tag.label|escape}</a></li>
                             {/foreach}
                             {if $can_add_tags}
                             <li class="pill-tag-add">

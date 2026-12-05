@@ -1766,7 +1766,8 @@ main.tagpage-home #map {
        corners — matching the panel above it */
     border-radius: 0 0.25rem 0.25rem 0;
 }
-.tagpage-text {
+.tagpage-text,
+.tagpage-results {
     /* same whitespace as .textualcontent on the item page */
     padding: 1.5rem 1.5rem 1rem;
     overflow-wrap: anywhere;

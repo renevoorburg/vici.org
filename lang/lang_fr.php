@@ -425,6 +425,8 @@ return [
     'Theme page' => 'Page thématique',
     'Nearby places' => 'Lieux à proximité',
     'Places with this tag' => 'Lieux avec ce tag',
+    'The map below shows the places carrying this tag.' => 'La carte ci-dessous montre les lieux associés à ce tag.',
+    'No published places carry this tag.' => 'Aucun lieu publié n’est associé à ce tag.',
     'Found places' => 'Lieux trouvés',
     'Edit this text' => 'Modifier ce texte',
     'There is no text in this language yet.' => 'Il n’y a pas encore de texte dans cette langue.',

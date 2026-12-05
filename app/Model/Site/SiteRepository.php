@@ -159,6 +159,24 @@ class SiteRepository
         return new SiteCollection($sites);
     }
 
+    /** Published sites carrying a tag, for the automatic /tag/{id} list. */
+    public function findByTag(int $tagId): SiteCollection
+    {
+        $stmt = $this->db->prepare(
+            self::getBaseSelect() . "
+            JOIN pnt_tag_lnk l ON l.ptl_pnt = p.pnt_id
+            WHERE l.ptl_tag = :tag AND p.pnt_hide = 0
+            ORDER BY p.pnt_name"
+        );
+        $stmt->execute(['tag' => $tagId]);
+        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $sites = [];
+        foreach ($result as $row) {
+            $sites[] = $this->mapRowToSite($row, $row['pnt_id']);
+        }
+        return new SiteCollection($sites);
+    }
+
     public function search(string $query): SiteCollection
     {
         // UNION of fulltext searches plus a place-name (toponym) match:

@@ -55,8 +55,10 @@ Beheerders (admins) kunnen daarnaast:
 
 De slug-default is het label. De slug is globaal uniek (de URL
 `/tag/{slug}` bevat geen taal); bij een conflict krijgt een automatisch
-gegenereerde slug een numerieke suffix. Hernoemen breekt bestaande URL's —
-er wordt geen redirect-geschiedenis bijgehouden.
+gegenereerde slug een numerieke suffix. Een slug mag niet alleen uit
+ASCII-cijfers bestaan, omdat `/tag/{id}` is gereserveerd voor
+automatische tag-pagina's. Hernoemen breekt bestaande URL's — er wordt
+geen redirect-geschiedenis bijgehouden.
 
 Samenvoegen/hernoemen is tevens de eerste verdediging tegen proliferatie
 en spam-tags.
@@ -67,29 +69,39 @@ Tags worden getoond bij de identifiers, samen onder "Identifiers & tags";
 tags hebben een pill met een andere kleur dan identifiers. Tags zijn
 klikbaar:
 
-- heeft de tag een themapagina in de actieve taal (beheerder heeft er
-  tekst voor geschreven), dan linkt de pill daarheen;
-- anders linkt de pill naar de zoekresultaat-pagina voor deze tag.
+- heeft de tag een themapagina in een beschikbare taal (beheerder heeft
+  er tekst voor geschreven), dan linkt de pill naar de meest passende
+  taalversie `/tag/{slug}`;
+- anders linkt de pill naar de automatische tag-pagina `/tag/{id}`.
 
 ## Themapagina's
 
-- URL: `/tag/{slug}` — geen taalparameter; de taal volgt uit het label/
-  slug in de URL zelf (`/tag/tempel` is Nederlands, `/tag/temple` is
-  Engels).
-- Een themapagina bestaat in een taal alleen als de beheerder er tekst
-  voor heeft geschreven — zo ontstaat nooit dunne content. Zonder tekst
-  geeft de URL een 404.
-- De pagina toont de tekst plus een kaart met alleen de punten met die
-  tag — "plat", dus alle punten ongeacht zoomniveau (`geojson.php`
-  ondersteunt al `?flat`; er komt een filter op tag bij).
-- Taalversies worden onderling verbonden met hreflang, zodra er teksten
-  voor die talen bestaan.
+- Een curated themapagina gebruikt `/tag/{slug}` — geen taalparameter;
+  de taal volgt uit het label/slug in de URL zelf (`/tag/tempel` is
+  Nederlands, `/tag/temple` is Engels).
+- Een curated themapagina bestaat in een taal alleen als de beheerder er
+  tekst voor heeft geschreven en de pagina aan staat — zo ontstaat nooit
+  dunne content.
+- Een tag zonder actieve thematekst krijgt een automatische pagina op
+  `/tag/{id}`: de tag als titel, een korte uitleg, dezelfde kaart,
+  highlights en Look-around, plus een zichtbare lijst met getagde
+  plaatsen in de standaard resultaatlayout. Deze gebruikerspagina is
+  `noindex,follow` en komt niet in de themapagina-sitemap.
+- Slug-URL's zonder actieve tekst redirecten tijdelijk (302) naar
+  `/tag/{id}` of naar een andere actieve taalversie; `/tag/{id}`
+  redirect op zijn beurt naar de meest passende slug zodra curated tekst
+  bestaat.
+- De pagina toont een kaart met alleen de punten met die tag — "plat",
+  dus alle punten ongeacht zoomniveau (`geojson.php` ondersteunt al
+  `?flat`; er komt een filter op tag bij).
+- Curated taalversies worden onderling verbonden met hreflang, zodra er
+  teksten voor die talen bestaan.
 
 ## Zoekfunctie
 
 De zoekfunctie gebruikt voortaan ook het tag-label (in de actuele taal),
-met een lager gewicht dan de sitenaam. Dit maakt tevens dat de
-zoekresultaat-pagina als fallback-target voor pills werkt.
+met een lager gewicht dan de sitenaam. De detailpillen gebruiken de
+automatische `/tag/{id}`-pagina als fallback, niet de zoekresultaten.
 
 ## RDF-export
 

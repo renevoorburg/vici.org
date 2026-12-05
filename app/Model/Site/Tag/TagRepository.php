@@ -33,6 +33,20 @@ class TagRepository
     }
 
     /**
+     * Automatic tag pages live on /tag/{id}, so a generated slug must not
+     * consist only of ASCII digits. Numeric labels get a readable prefix;
+     * the usual uniqueSlug() pass still applies afterwards.
+     */
+    private static function slugBaseForLabel(string $label): string
+    {
+        $base = self::normalizeSlug($label);
+        if ($base === '') {
+            throw new \RuntimeException('The label does not produce a usable slug.');
+        }
+        return ctype_digit($base) ? mb_substr('tag-' . $base, 0, 63) : $base;
+    }
+
+    /**
      * Autocomplete: labels starting with $prefix in any language,
      * most-used first. One row per tag — when a tag matches in several
      * languages the label in $lang wins, otherwise the alphabetically
@@ -89,10 +103,7 @@ class TagRepository
 
     private function insertLabel(int $tagId, string $lang, string $label, ?string $descr = null): void
     {
-        $base = self::normalizeSlug($label);
-        if ($base === '') {
-            throw new \RuntimeException('The label does not produce a usable slug.');
-        }
+        $base = self::slugBaseForLabel($label);
         $this->db->prepare(
             "INSERT INTO tag_labels (tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_modified)
              VALUES (:tag, :lang, :label, :slug, :descr, NOW())"
@@ -167,6 +178,23 @@ class TagRepository
         }
     }
 
+    /**
+     * Pick the row whose language is earliest in Session::getLanguageChain;
+     * unknown languages fall back to alphabetical order after the chain.
+     */
+    private function preferredRow(array $rows, array $langChain): ?array
+    {
+        if ($rows === []) {
+            return null;
+        }
+        $rank = array_flip($langChain);
+        usort($rows, function ($a, $b) use ($rank) {
+            return ($rank[$a['tl_lang']] ?? PHP_INT_MAX) <=> ($rank[$b['tl_lang']] ?? PHP_INT_MAX)
+                ?: strcmp($a['tl_lang'], $b['tl_lang']);
+        });
+        return $rows[0];
+    }
+
     public function link(int $tagId, int $pntId, int $userId): void
     {
         $this->db->prepare(
@@ -184,9 +212,9 @@ class TagRepository
     /**
      * Tags linked to a site, for the pills on the detail page. The label is
      * resolved along $langChain (active language, then browser preferences,
-     * then any language — see Session::getLanguageChain). has_text signals
-     * whether the tag has a theme page in any language; slug then points to
-     * the most preferred language version that has one.
+     * then any language — see Session::getLanguageChain). page_url points to
+     * the most preferred curated language version when one exists, otherwise
+     * to the automatic /tag/{id} page.
      */
     public function getForSite(int $pntId, array $langChain): array
     {
@@ -211,7 +239,7 @@ class TagRepository
         // per tag, the first row along the preference chain gives the
         // label; the link target is the most preferred language version
         // that actually has a theme page — regardless of the label's
-        // language. Without any theme page the pill links to search.
+        // language. Without any theme page the pill links to /tag/{id}.
         $byTag = [];
         foreach ($rows as $row) {
             $tagId = $row['ptl_tag'];
@@ -222,11 +250,13 @@ class TagRepository
                     'label_lang' => $row['label_lang'],
                     'slug' => null,
                     'has_text' => 0,
+                    'page_url' => '/tag/' . $tagId,
                 ];
             }
             if ($row['has_text'] && !$byTag[$tagId]['has_text']) {
                 $byTag[$tagId]['has_text'] = 1;
                 $byTag[$tagId]['slug'] = $row['slug'];
+                $byTag[$tagId]['page_url'] = '/tag/' . rawurlencode($row['slug']);
             }
         }
         $result = array_values($byTag);
@@ -373,6 +403,12 @@ class TagRepository
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** Preferred curated language version for redirects from /tag/{id}. */
+    public function getPreferredTextVersion(int $tagId, array $langChain): ?array
+    {
+        return $this->preferredRow($this->getTextVersions($tagId), $langChain);
+    }
+
     /**
      * Tags for RDF export: predicate/object when set, otherwise the labels
      * (exported as schema:keywords).
@@ -471,6 +507,16 @@ class TagRepository
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** Preferred display label for the automatic /tag/{id} page. */
+    public function getPreferredLabel(int $tagId, array $langChain): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tl_lang, tl_label FROM tag_labels WHERE tl_tag = :tag"
+        );
+        $stmt->execute(['tag' => $tagId]);
+        return $this->preferredRow($stmt->fetchAll(PDO::FETCH_ASSOC), $langChain);
+    }
+
     public function getUseCount(int $tagId): int
     {
         $stmt = $this->db->prepare("SELECT COUNT(*) FROM pnt_tag_lnk WHERE ptl_tag = :tag");
@@ -495,16 +541,15 @@ class TagRepository
             } else {
                 // a new row always gets a slug, derived from the label,
                 // with a numeric suffix when that slug is already taken
-                $base = self::normalizeSlug($label);
-                if ($base === '') {
-                    throw new \RuntimeException('The label does not produce a usable slug.');
-                }
-                $slug = $this->uniqueSlug($base);
+                $slug = $this->uniqueSlug(self::slugBaseForLabel($label));
             }
         } else {
             $slug = self::normalizeSlug($slug);
             if ($slug === '') {
                 throw new \RuntimeException('The slug must contain at least one letter or number.');
+            }
+            if (ctype_digit($slug)) {
+                throw new \RuntimeException('The slug may not consist only of digits.');
             }
         }
         $this->assertNoConflict($tagId, $lang, $label, $slug);
@@ -550,10 +595,7 @@ class TagRepository
                  WHERE tl_tag = :tag AND tl_lang = :lang"
             )->execute(['tag' => $tagId, 'lang' => $lang, 'label' => $label, 'descr' => $descr]);
         } else {
-            $base = self::normalizeSlug($label);
-            if ($base === '') {
-                throw new \RuntimeException('The label does not produce a usable slug.');
-            }
+            $base = self::slugBaseForLabel($label);
             $this->db->prepare(
                 "INSERT INTO tag_labels (tl_tag, tl_lang, tl_label, tl_slug, tl_descr, tl_modified)
                  VALUES (:tag, :lang, :label, :slug, :descr, NOW())"

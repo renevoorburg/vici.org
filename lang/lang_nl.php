@@ -452,6 +452,8 @@ return [
     'Theme page' => 'Themapagina',
     'Nearby places' => 'Plaatsen in de buurt',
     'Places with this tag' => 'Plaatsen met deze tag',
+    'The map below shows the places carrying this tag.' => 'Op de kaart hieronder staan de plaatsen met deze tag.',
+    'No published places carry this tag.' => 'Er zijn geen gepubliceerde plaatsen met deze tag.',
     'Found places' => 'Gevonden plaatsen',
     'Edit this text' => 'Deze tekst bewerken',
     'There is no text in this language yet.' => 'Er is nog geen tekst in deze taal.',

@@ -425,6 +425,8 @@ return [
     'Theme page' => 'Themenseite',
     'Nearby places' => 'Orte in der Nähe',
     'Places with this tag' => 'Orte mit diesem Tag',
+    'The map below shows the places carrying this tag.' => 'Die Karte unten zeigt die Orte mit diesem Tag.',
+    'No published places carry this tag.' => 'Es gibt keine veröffentlichten Orte mit diesem Tag.',
     'Found places' => 'Gefundene Orte',
     'Edit this text' => 'Diesen Text bearbeiten',
     'There is no text in this language yet.' => 'Es gibt noch keinen Text in dieser Sprache.',
