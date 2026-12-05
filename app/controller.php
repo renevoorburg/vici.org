@@ -213,6 +213,10 @@ switch ($session->getRequestedAction()) {
         $accessControl->setRequiresAuthenticatedUser(true);
         $action = fn() => (new Pages\EditPage($session, $session->getRequestedItem()))->display();
         break;
+    case 'edittext':
+        $accessControl->setRequiresAuthenticatedUser(true);
+        $action = fn() => (new Pages\TextEditPage($session))->display();
+        break;
     case 'editimage':
         $accessControl->setRequiresAuthenticatedUser(true);
         $action = fn() => (new Pages\ImageEditPage($session))->display();

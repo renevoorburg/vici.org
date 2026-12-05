@@ -453,4 +453,11 @@ return [
     'Nearby places' => 'Plaatsen in de buurt',
     'Places with this tag' => 'Plaatsen met deze tag',
     'Found places' => 'Gevonden plaatsen',
+    'Edit this text' => 'Deze tekst bewerken',
+    'There is no text in this language yet.' => 'Er is nog geen tekst in deze taal.',
+    'Add the first text in this language' => 'Voeg de eerste tekst in deze taal toe',
+    'Edit text' => 'Tekst bewerken',
+    'You are editing the text of this language version only.' => 'Je bewerkt alleen de tekst van deze taalversie.',
+    'Full text' => 'Volledige tekst',
+    'The full text may not be empty.' => 'De volledige tekst mag niet leeg zijn.',
 ];

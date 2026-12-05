@@ -426,4 +426,11 @@ return [
     'Nearby places' => 'Lieux à proximité',
     'Places with this tag' => 'Lieux avec ce tag',
     'Found places' => 'Lieux trouvés',
+    'Edit this text' => 'Modifier ce texte',
+    'There is no text in this language yet.' => 'Il n’y a pas encore de texte dans cette langue.',
+    'Add the first text in this language' => 'Ajouter le premier texte dans cette langue',
+    'Edit text' => 'Modifier le texte',
+    'You are editing the text of this language version only.' => 'Vous modifiez uniquement le texte de cette version linguistique.',
+    'Full text' => 'Texte intégral',
+    'The full text may not be empty.' => 'Le texte intégral ne peut pas être vide.',
 ];

@@ -167,4 +167,133 @@ class PageRenderer extends Smarty
         file_put_contents($cacheFile, '<?php return ' . var_export($baseVars, true) . ';');
         return $baseVars;
     }
+
+    /**
+     * Whitelist sanitizer for editor-authored HTML: keeps basic rich text
+     * (headings, emphasis, lists, quotes, links, images, tables) and strips
+     * scripts, embedded content, event handlers and inline styles.
+     */
+    protected static function sanitizeRichHtml(string $html): string
+    {
+        if (trim($html) === '') {
+            return '';
+        }
+        libxml_use_internal_errors(true);
+        $doc = new \DOMDocument();
+        $doc->loadHTML('<meta charset="UTF-8"><div id="rich-root">' . $html . '</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        $root = $doc->getElementById('rich-root');
+        if ($root === null) {
+            return '';
+        }
+        self::sanitizeRichChildren($root);
+        $out = '';
+        foreach ($root->childNodes as $child) {
+            $out .= $doc->saveHTML($child);
+        }
+        return $out;
+    }
+
+    private static function sanitizeRichChildren(\DOMNode $parent): void
+    {
+        $allowed = [
+            'p' => true, 'h1' => true, 'h2' => true, 'h3' => true, 'h4' => true,
+            'h5' => true, 'h6' => true, 'strong' => true, 'em' => true, 'b' => true,
+            'i' => true, 'u' => true, 's' => true, 'small' => true, 'ul' => true,
+            'ol' => true, 'li' => true, 'br' => true, 'hr' => true, 'blockquote' => true,
+            'q' => true, 'cite' => true, 'code' => true, 'pre' => true, 'sup' => true,
+            'sub' => true, 'span' => true, 'div' => true, 'a' => true, 'img' => true,
+            'figure' => true, 'figcaption' => true, 'table' => true, 'thead' => true,
+            'tbody' => true, 'tr' => true, 'td' => true, 'th' => true, 'dl' => true,
+            'dt' => true, 'dd' => true,
+        ];
+        $drop = [
+            'script' => true, 'style' => true, 'iframe' => true, 'object' => true,
+            'embed' => true, 'link' => true, 'meta' => true, 'base' => true,
+            'form' => true, 'input' => true, 'button' => true, 'textarea' => true,
+            'select' => true, 'option' => true, 'video' => true, 'audio' => true,
+            'source' => true, 'track' => true,
+        ];
+
+        $nodes = $parent->childNodes;
+        for ($i = $nodes->length - 1; $i >= 0; $i--) {
+            $child = $nodes->item($i);
+            if ($child instanceof \DOMElement) {
+                // sanitize descendants before unwrapping disallowed elements,
+                // so their children are cleaned before being moved out
+                self::sanitizeRichChildren($child);
+
+                $tag = strtolower($child->tagName);
+                if (isset($drop[$tag])) {
+                    $parent->removeChild($child);
+                    continue;
+                }
+                if (!isset($allowed[$tag])) {
+                    while ($child->firstChild !== null) {
+                        $parent->insertBefore($child->firstChild, $child);
+                    }
+                    $parent->removeChild($child);
+                    continue;
+                }
+
+                $allowedAttrs = ['class' => true, 'id' => true, 'title' => true];
+                if ($tag === 'a') {
+                    $allowedAttrs += ['href' => true, 'target' => true, 'rel' => true];
+                } elseif ($tag === 'cite') {
+                    $allowedAttrs += ['href' => true];
+                } elseif ($tag === 'img') {
+                    $allowedAttrs += ['src' => true, 'alt' => true, 'width' => true, 'height' => true];
+                } elseif ($tag === 'td' || $tag === 'th') {
+                    $allowedAttrs += ['colspan' => true, 'rowspan' => true];
+                }
+                for ($a = $child->attributes->length - 1; $a >= 0; $a--) {
+                    $attr = $child->attributes->item($a);
+                    $name = strtolower($attr->name);
+                    if (!isset($allowedAttrs[$name]) || strpos($name, 'on') === 0 || $name === 'style') {
+                        $child->removeAttribute($attr->name);
+                        continue;
+                    }
+                    if (($tag === 'a' && $name === 'href') || ($tag === 'cite' && $name === 'href') || ($tag === 'img' && $name === 'src')) {
+                        if (!self::isSafeUrl($attr->value)) {
+                            $child->removeAttribute($attr->name);
+                        }
+                    } elseif ($tag === 'a' && $name === 'target') {
+                        if (!in_array(strtolower($attr->value), ['_blank', '_self', '_parent', '_top'], true)) {
+                            $child->removeAttribute($attr->name);
+                        }
+                    } elseif (($tag === 'td' || $tag === 'th') && ($name === 'colspan' || $name === 'rowspan')) {
+                        if (!ctype_digit($attr->value)) {
+                            $child->removeAttribute($attr->name);
+                        }
+                    } elseif ($tag === 'img' && ($name === 'width' || $name === 'height')) {
+                        if (!ctype_digit($attr->value)) {
+                            $child->removeAttribute($attr->name);
+                        }
+                    }
+                }
+                if ($tag === 'a' && strtolower($child->getAttribute('target')) === '_blank') {
+                    $rel = $child->getAttribute('rel');
+                    if (stripos($rel, 'noopener') === false) {
+                        $child->setAttribute('rel', trim(($rel !== '' ? $rel . ' ' : '') . 'noopener'));
+                    }
+                }
+            } elseif ($child instanceof \DOMText || $child instanceof \DOMEntityReference) {
+                // text is escaped by saveHTML() on output
+            } else {
+                $parent->removeChild($child);
+            }
+        }
+    }
+
+    private static function isSafeUrl(string $url): bool
+    {
+        $url = trim($url);
+        if ($url === '' || preg_match('/[\x00-\x20<>"\']/', $url) === 1) {
+            return false;
+        }
+        if ($url[0] === '/' || $url[0] === '#' || $url[0] === '?') {
+            return true;
+        }
+        return preg_match('#^(https?|mailto|tel):#i', $url) === 1;
+    }
 }

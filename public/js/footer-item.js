@@ -32,7 +32,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     tabList.forEach(tab => {
-        tab.addEventListener('click', function () {
+        tab.addEventListener('click', function (event) {
+            if (event.target.closest('a')) return;
             selectTab(this.id.replace('xt_', ''));
         });
     });

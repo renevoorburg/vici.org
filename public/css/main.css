@@ -1608,6 +1608,17 @@ main.item #map {
     color: #bbb;
     background: #f8f8f8;
 }
+#langSelBox li .tab-edit {
+    margin-left: 0.4em;
+    font-size: 0.85em;
+    text-decoration: none;
+    color: #666;
+    opacity: 0.8;
+}
+#langSelBox li .tab-edit:hover {
+    opacity: 1;
+    color: #1e3a8a;
+}
 main.item article.selected {
     display: block;
 }

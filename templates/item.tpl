@@ -134,9 +134,12 @@
                         <ul>
                             {foreach from=$mainSite->locales key=langKey item=langVal}
                                 {if $langVal->description}
-                                    <li class="{if $langKey == $preferredLocaleLanguage}selected{else}disabled{/if}" id="xt_{$langKey}">{$langKey|upper}</li>
+                                    <li class="{if $langKey == $preferredLocaleLanguage}selected{else}disabled{/if}" id="xt_{$langKey}">{$langKey|upper}{if isset($username)}<a class="tab-edit" href="/edittext/{$mainSite->id}/{$langKey}" title="{$item_edit_lang_text|default:"Edit this text"}" aria-label="{$item_edit_lang_text|default:"Edit this text"}">✎</a>{/if}</li>
                                 {/if}
                             {/foreach}
+                            {if !isset($mainSite->locales[$sessionLanguage]) || !$mainSite->locales[$sessionLanguage]->description}
+                                <li class="disabled" id="xt_{$sessionLanguage}">{$sessionLanguage|upper}{if isset($username)}<a class="tab-edit" href="/edittext/{$mainSite->id}/{$sessionLanguage}" title="{$item_edit_lang_text|default:"Edit this text"}" aria-label="{$item_edit_lang_text|default:"Edit this text"}">✎</a>{/if}</li>
+                            {/if}
                         </ul>
                     </nav>
                 </div>
@@ -150,6 +153,14 @@
                         </article>
                     {/if}
                 {/foreach}
+                {if !isset($mainSite->locales[$sessionLanguage]) || !$mainSite->locales[$sessionLanguage]->description}
+                    <article id="txt_{$sessionLanguage}" class="disabled">
+                        <p class="vici-hint">
+                            {$item_no_lang_text|default:"There is no text in this language yet."}
+                            {if isset($username)}<a href="/edittext/{$mainSite->id}/{$sessionLanguage}">{$item_add_lang_text|default:"Add the first text in this language"}</a>{/if}
+                        </p>
+                    </article>
+                {/if}
 
 
                 <div class="sitelist-container-flex">

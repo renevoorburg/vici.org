@@ -88,8 +88,10 @@ class EditPage extends PageRenderer
     private function handleDataPost($site, SiteRepository $siteRepo): void
     {
         $siteId = $site !== null ? $site->id : null;
+        $post = $_POST;
+        $post['edit_full'] = self::sanitizeRichHtml(trim((string)($post['edit_full'] ?? '')));
         $data = SiteFormData::fromPost(
-            $_POST,
+            $post,
             $siteId,
             new IdentifierTypeRepository($this->session->getDBConnector())
         );

@@ -424,6 +424,86 @@ class SiteRepository
             ->execute(['editor' => $userId, 'id' => $siteId]);
     }
 
+    /**
+     * Save only the text of one language version (title, summary and full
+     * text), leaving point and metadata untouched. Used by the lightweight
+     * per-language editor. Rows are only updated on a real change; the
+     * site's edit stamp is bumped accordingly.
+     *
+     * @return bool whether anything changed
+     */
+    public function saveLocaleText(int $siteId, string $lang, string $title, string $summary, string $description, int $userId): bool
+    {
+        $this->db->beginTransaction();
+        try {
+            $summaryChanged = $this->saveLocaleSummary($siteId, $lang, $title, $summary);
+            $textChanged = $this->saveLocaleFullText($siteId, $lang, $description, $userId);
+            $changed = $summaryChanged || $textChanged;
+            if ($changed) {
+                $this->touchEditStamp($siteId, $userId);
+            }
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        return $changed;
+    }
+
+    private function saveLocaleSummary(int $siteId, string $lang, string $title, string $summary): bool
+    {
+        $values = [
+            'psum_pnt_name' => $title,
+            'psum_short' => $summary,
+        ];
+        $where = 'psum_pnt_id = :pnt_id AND psum_lang = :lang';
+        $params = ['pnt_id' => $siteId, 'lang' => $lang];
+
+        if ($this->rowExists('psummaries', $where, $params)) {
+            if ($title === '' && $summary === '') {
+                $this->db->prepare("DELETE FROM psummaries WHERE $where")->execute($params);
+                return true;
+            }
+            return $this->updateIfChanged('psummaries', $values, $where, $params);
+        }
+        if ($title === '' && $summary === '') {
+            return false;
+        }
+        $this->db->prepare(
+            "INSERT INTO psummaries (psum_pnt_id, psum_lang, psum_pnt_name, psum_short)
+             VALUES (:pnt_id, :lang, :psum_pnt_name, :psum_short)"
+        )->execute($params + $values);
+        return true;
+    }
+
+    private function saveLocaleFullText(int $siteId, string $lang, string $description, int $userId): bool
+    {
+        $values = ['ptxt_full' => $description];
+        $where = 'ptxt_pnt_id = :pnt_id AND ptxt_lang = :lang';
+        $params = ['pnt_id' => $siteId, 'lang' => $lang];
+
+        if ($this->rowExists('ptexts', $where, $params)) {
+            if ($description === '') {
+                $this->db->prepare("DELETE FROM ptexts WHERE $where")->execute($params);
+                return true;
+            }
+            $changed = $this->updateIfChanged('ptexts', $values, $where, $params);
+            if ($changed) {
+                $this->db->prepare("UPDATE ptexts SET ptxt_editor = :editor, ptxt_edit_date = NOW() WHERE $where")
+                    ->execute(['editor' => $userId] + $params);
+            }
+            return $changed;
+        }
+        if ($description === '') {
+            return false;
+        }
+        $this->db->prepare(
+            "INSERT INTO ptexts (ptxt_pnt_id, ptxt_lang, ptxt_full, ptxt_editor, ptxt_edit_date)
+             VALUES (:pnt_id, :lang, :ptxt_full, :editor, NOW())"
+        )->execute($params + $values + ['editor' => $userId]);
+        return true;
+    }
+
     private function savePoint(\Vici\Model\Site\Edit\SiteFormData $data): bool
     {
         $geocoder = new \Vici\Service\ReverseGeocoder((float)$data->lat, (float)$data->lng);
