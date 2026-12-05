@@ -125,20 +125,20 @@
 
                 <div class="lang-header-row">
                     <div class="lang-title-col">
-                        <h1>{$mainSite->locales[$preferredLocaleLanguage]->title|escape}</h1>
-                        {if $mainSite->locales[$preferredLocaleLanguage]->summary ne ''}
-                            <p class="item-summary">{$mainSite->locales[$preferredLocaleLanguage]->summary|escape}</p>
-                        {/if}
+                        <h1 id="item-title">{$mainSite->locales[$preferredLocaleLanguage]->title|escape}</h1>
+                        <p id="item-summary" class="item-summary"{if $mainSite->locales[$preferredLocaleLanguage]->summary eq ''} hidden{/if}>{$mainSite->locales[$preferredLocaleLanguage]->summary|escape}</p>
                     </div>
                     <nav id="langSelBox">
                         <ul>
                             {foreach from=$mainSite->locales key=langKey item=langVal}
                                 {if $langVal->description}
-                                    <li class="{if $langKey == $preferredLocaleLanguage}selected{else}disabled{/if}" id="xt_{$langKey}">{$langKey|upper}{if isset($username)}<a class="tab-edit" href="/edittext/{$mainSite->id}/{$langKey}" title="{$item_edit_lang_text|default:"Edit this text"}" aria-label="{$item_edit_lang_text|default:"Edit this text"}">✎</a>{/if}</li>
+                                    <li class="{if $langKey == $preferredLocaleLanguage}selected{else}disabled{/if}" id="xt_{$langKey}" data-title="{$langVal->title|escape:'html'}" data-summary="{$langVal->summary|escape:'html'}">{$langKey|upper}{if isset($username)}<a class="tab-edit" href="/edittext/{$mainSite->id}/{$langKey}" title="{$item_edit_lang_text|default:"Edit this text"}" aria-label="{$item_edit_lang_text|default:"Edit this text"}">✎</a>{/if}</li>
                                 {/if}
                             {/foreach}
                             {if !isset($mainSite->locales[$sessionLanguage]) || !$mainSite->locales[$sessionLanguage]->description}
-                                <li class="disabled" id="xt_{$sessionLanguage}">{$sessionLanguage|upper}{if isset($username)}<a class="tab-edit" href="/edittext/{$mainSite->id}/{$sessionLanguage}" title="{$item_edit_lang_text|default:"Edit this text"}" aria-label="{$item_edit_lang_text|default:"Edit this text"}">✎</a>{/if}</li>
+                                {assign var=sessionTabTitle value=(isset($mainSite->locales[$sessionLanguage]->title) && $mainSite->locales[$sessionLanguage]->title ne '') ? $mainSite->locales[$sessionLanguage]->title : $mainSite->defaultTitle}
+                                {assign var=sessionTabSummary value=(isset($mainSite->locales[$sessionLanguage]->summary) && $mainSite->locales[$sessionLanguage]->summary ne '') ? $mainSite->locales[$sessionLanguage]->summary : $mainSite->defaultSummary}
+                                <li class="disabled" id="xt_{$sessionLanguage}" data-title="{$sessionTabTitle|escape:'html'}" data-summary="{$sessionTabSummary|escape:'html'}">{$sessionLanguage|upper}{if isset($username)}<a class="tab-edit" href="/edittext/{$mainSite->id}/{$sessionLanguage}" title="{$item_edit_lang_text|default:"Edit this text"}" aria-label="{$item_edit_lang_text|default:"Edit this text"}">✎</a>{/if}</li>
                             {/if}
                         </ul>
                     </nav>

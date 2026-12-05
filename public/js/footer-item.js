@@ -3,6 +3,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // Language tabs
     const tabList = document.querySelectorAll('#langSelBox li');
     const articles = document.querySelectorAll('article[id^="txt_"]');
+    const titleEl = document.getElementById('item-title');
+    const summaryEl = document.getElementById('item-summary');
 
     function select(el) {
         el.classList.add('selected');
@@ -29,6 +31,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 disable(article);
             }
         });
+
+        const selectedTab = document.getElementById('xt_' + lang);
+        if (selectedTab && selectedTab.hasAttribute('data-title')) {
+            if (titleEl) {
+                titleEl.textContent = selectedTab.dataset.title;
+            }
+            if (summaryEl) {
+                const summary = (selectedTab.dataset.summary || '').trim();
+                summaryEl.textContent = summary;
+                summaryEl.hidden = summary === '';
+            }
+        }
     }
 
     tabList.forEach(tab => {
