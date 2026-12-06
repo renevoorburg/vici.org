@@ -169,11 +169,15 @@ class TagThemePage extends PageRenderer
         }
 
         $lang = $session->getLanguage();
-        $label = $this->tagRepo->getPreferredLabel($tagId, $session->getLanguageChain());
+        $langChain = $session->getLanguageChain();
+        $label = $this->tagRepo->getPreferredLabel($tagId, $langChain);
         $pageTitle = trim((string)($label['tl_label'] ?? '')) !== ''
-            ? $label['tl_label']
+            ? $session->translator->get('Tag') . ': ' . $label['tl_label']
             : 'Tag ' . $tagId;
-        $intro = $session->translator->get('The map below shows the places carrying this tag.');
+        // show the tag's own description when any language version has one,
+        // even when it is not in the session language
+        $intro = $this->tagRepo->getPreferredDescr($tagId, $langChain)
+            ?? $session->translator->get('The map below shows the places carrying this tag.');
         $sites = $this->siteRepo->findByTag($tagId);
         $base = rtrim($session->getViciBase(), '/');
         $canonicalUrl = $base . '/tag/' . $tagId;

@@ -511,10 +511,26 @@ class TagRepository
     public function getPreferredLabel(int $tagId, array $langChain): ?array
     {
         $stmt = $this->db->prepare(
-            "SELECT tl_lang, tl_label FROM tag_labels WHERE tl_tag = :tag"
+            "SELECT tl_lang, tl_label, tl_descr FROM tag_labels WHERE tl_tag = :tag"
         );
         $stmt->execute(['tag' => $tagId]);
         return $this->preferredRow($stmt->fetchAll(PDO::FETCH_ASSOC), $langChain);
+    }
+
+    /**
+     * Preferred short description for the automatic /tag/{id} page: the
+     * description of the earliest language in the chain that has one, so a
+     * description in another language still gets shown.
+     */
+    public function getPreferredDescr(int $tagId, array $langChain): ?string
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tl_lang, tl_descr FROM tag_labels
+             WHERE tl_tag = :tag AND tl_descr IS NOT NULL AND tl_descr <> ''"
+        );
+        $stmt->execute(['tag' => $tagId]);
+        $row = $this->preferredRow($stmt->fetchAll(PDO::FETCH_ASSOC), $langChain);
+        return $row !== null ? (string)$row['tl_descr'] : null;
     }
 
     public function getUseCount(int $tagId): int
