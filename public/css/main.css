@@ -1759,6 +1759,17 @@ main.tagpage-home {
 .tagpage-intro h1 {
     margin: 0.25rem 0;
 }
+/* the tag itself as the page heading: a lighter variant of the tag-pill
+   tint with a dotted border, sized with the heading */
+.tag-heading-pill {
+    display: inline-block;
+    background: #f6fafd;
+    border: 2px dotted #9cb3d9;
+    border-radius: 0.5em;
+    padding: 0.1em 0.5em;
+    font-weight: normal;
+    color: #333;
+}
 main.tagpage-home #map {
     height: 55vh;
     min-height: 320px;

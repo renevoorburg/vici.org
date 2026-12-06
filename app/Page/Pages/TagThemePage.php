@@ -171,9 +171,12 @@ class TagThemePage extends PageRenderer
         $lang = $session->getLanguage();
         $langChain = $session->getLanguageChain();
         $label = $this->tagRepo->getPreferredLabel($tagId, $langChain);
-        $pageTitle = trim((string)($label['tl_label'] ?? '')) !== ''
-            ? $session->translator->get('Tag') . ': ' . $label['tl_label']
-            : 'Tag ' . $tagId;
+        $labelText = trim((string)($label['tl_label'] ?? ''));
+        $tagTitle = $labelText !== '' ? $labelText : 'Tag ' . $tagId;
+        // lowercase prefix — except German, where nouns are capitalized
+        $tagWord = $session->translator->get('Tag');
+        $tagPrefix = ($lang === 'de' ? $tagWord : mb_strtolower($tagWord)) . ':';
+        $pageTitle = $labelText !== '' ? $tagPrefix . ' ' . $labelText : $tagTitle;
         // show the tag's own description when any language version has one,
         // even when it is not in the session language
         $intro = $this->tagRepo->getPreferredDescr($tagId, $langChain)
@@ -221,7 +224,10 @@ class TagThemePage extends PageRenderer
         $this->assign('show_footer_arrow', true);
         $this->assign('tag_is_auto', true);
         $this->assign('title', $pageTitle);
-        $this->assign('tag_title', $pageTitle);
+        $this->assign('tag_title', $tagTitle);
+        if ($labelText !== '') {
+            $this->assign('tag_prefix', $tagPrefix);
+        }
         $this->assign('tag_descr', $intro);
         $this->assign('tag_id', $tagId);
         $this->assign('tag_sites', $sites);
