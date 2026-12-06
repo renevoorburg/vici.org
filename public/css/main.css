@@ -84,12 +84,18 @@ header .subtitle {
     line-height: 2rem;
     font-weight: 400;
     color: #718096;
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
     display: inline-block;
     padding-left: 0.5rem;
+}
+header .subtitle .subtitle-full {
+    display: none;
+}
+header .subtitle.subtitle--full .subtitle-compact {
+    display: none;
+}
+header .subtitle.subtitle--full .subtitle-full {
+    display: inline;
 }
 
 #menu-button {
@@ -861,6 +867,22 @@ footer {
     background-position: 0 0;
 }
 
+.marker-icon--tag {
+    background-image: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #1e3a8a;
+}
+.marker-icon--tag svg {
+    width: 20px;
+    height: 20px;
+}
+.tag-lang {
+    color: #64748b;
+    font-size: 0.85em;
+}
+
 .marker-icon[data-icon-type="1"] {
     background-position-x: -0px;
 }
@@ -1142,6 +1164,11 @@ main.margin {
 .vici-input--compact {
     margin-bottom: 0.25rem;
 }
+.vici-select--auto {
+    width: auto;
+    font-size: 0.85rem;
+    padding: 0.2rem 0.4rem;
+}
 .vici-input:focus,
 .vici-select:focus,
 .vici-textarea:focus {
@@ -1214,17 +1241,93 @@ main.margin {
     font-size: 0.8rem;
     white-space: nowrap;
 }
+.extid-probe {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+}
+.extid-probe .vici-input {
+    flex: 1;
+    max-width: 20rem;
+}
 .extid-status {
-    flex: 0 0 auto;
-    width: 1.2rem;
-    text-align: center;
-    font-weight: bold;
+    font-size: 0.85rem;
+    color: #4a5568;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .extid-status--ok {
     color: #276749;
 }
 .extid-status--error {
     color: #db3e17;
+}
+.extid-status--pending {
+    color: #718096;
+}
+.extid-rows {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0 0 0.5rem;
+    padding: 0;
+}
+.extid-row {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #f2f2f2;
+    border-radius: 0.5em;
+    padding: 0.1em 0.5em;
+    margin: 0;
+}
+/* a row added this session looks pending until the form is saved —
+   same convention as tag-pill--new */
+.extid-row--new {
+    background: #c6f6d5;
+}
+.extid-qname {
+    font-family: monospace;
+    font-size: 0.8rem;
+    color: #333;
+}
+.extid-link {
+    color: #718096;
+    text-decoration: none;
+    font-size: 0.8rem;
+}
+.extid-link:hover {
+    color: #1e3a8a;
+}
+.extid-remove {
+    border: none;
+    background: none;
+    color: #a0aec0;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.15rem;
+}
+.extid-remove:hover {
+    color: #db3e17;
+}
+.extid-add {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.extid-add .vici-select {
+    width: auto;
+    flex: 0 0 auto;
+}
+.extid-add .vici-input {
+    flex: 1;
+    min-width: 10rem;
+    margin-bottom: 0;
 }
 .vici-field-error {
     color: #db3e17;
@@ -1241,6 +1344,14 @@ main.margin {
     color: #155724;
     background: #e8f5e9;
     border: 1px solid #c3e6cb;
+    border-radius: 0.25rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}
+.vici-notice {
+    color: #664d03;
+    background: #fff3cd;
+    border: 1px solid #ffecb5;
     border-radius: 0.25rem;
     padding: 0.75rem 1rem;
     margin-bottom: 1rem;
@@ -1503,6 +1614,17 @@ main.item #map {
     color: #bbb;
     background: #f8f8f8;
 }
+#langSelBox li .tab-edit {
+    margin-left: 0.4em;
+    font-size: 0.85em;
+    text-decoration: none;
+    color: #666;
+    opacity: 0.8;
+}
+#langSelBox li .tab-edit:hover {
+    opacity: 1;
+    color: #1e3a8a;
+}
 main.item article.selected {
     display: block;
 }
@@ -1513,6 +1635,12 @@ main.item article a {
     text-decoration: underline;
     color: #1e3a8a;
 }
+main.item article p {
+    margin: 0 0 1em;
+}
+main.item article p:last-child {
+    margin-bottom: 0;
+}
 main.item article blockquote {
     font-variant: small-caps;
     font-family: 'Times New Roman', Times, serif
@@ -1521,7 +1649,7 @@ main.item article blockquote {
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    margin: 0;
+    margin: 1.25rem 0 0;
     gap: 0;
 }
 .sitelist-container {
@@ -1592,11 +1720,15 @@ a.hover:hover {
        must not wrap mid-token at hyphens */
     white-space: nowrap;
 }
-.identifier-list li a {
+.identifier-list li a,
+.identifier-list li span.identifier-nolink {
     color: #333;
     text-decoration: none;
     font-family: monospace;
     font-size: 0.8em;
+}
+.identifier-list li span.identifier-nolink {
+    color: #555;
 }
 .identifier-list li a:hover {
     text-decoration: underline;
@@ -1627,6 +1759,17 @@ main.tagpage-home {
 .tagpage-intro h1 {
     margin: 0.25rem 0;
 }
+/* the tag itself as the page heading: a lighter variant of the tag-pill
+   tint with a dotted border, sized with the heading */
+.tag-heading-pill {
+    display: inline-block;
+    background: #f6fafd;
+    border: 2px dotted #9cb3d9;
+    border-radius: 0.5em;
+    padding: 0.1em 0.5em;
+    font-weight: normal;
+    color: #333;
+}
 main.tagpage-home #map {
     height: 55vh;
     min-height: 320px;
@@ -1634,7 +1777,8 @@ main.tagpage-home #map {
        corners — matching the panel above it */
     border-radius: 0 0.25rem 0.25rem 0;
 }
-.tagpage-text {
+.tagpage-text,
+.tagpage-results {
     /* same whitespace as .textualcontent on the item page */
     padding: 1.5rem 1.5rem 1rem;
     overflow-wrap: anywhere;
@@ -1929,6 +2073,12 @@ main.tagsadmin .stats-table td:nth-child(5) {
     font-size: 0.85rem;
     text-decoration: none;
     display: inline-block;
+}
+.vici-btn--danger {
+    background-color: #b91c1c;
+}
+.vici-btn--danger:hover {
+    background-color: #991b1b;
 }
 
 /* admin-only box in the image column listing hidden linked images;

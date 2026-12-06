@@ -19,7 +19,7 @@ class HomePage extends PageRenderer
         $this->assign('js_translations', $this->session->translator->getTranslationsJson(['more', 'show on map', 'Close', 'more info'], 'markerdef.'));
         $this->assign('show_footer_arrow', true);
         $this->assign('title', $this->session->translator->get('archaeological atlas of antiquity'));
-        $metaDescription = $this->session->translator->get('Interactive archaeological atlas of antiquity: explore hundreds of thousands of archaeological sites, monuments and finds on an interactive map.');
+        $metaDescription = $this->session->translator->get('Interactive archaeological atlas of antiquity: explore hundreds of thousands of archaeological places, monuments and finds on an interactive map.');
         $this->assign('meta_description', $metaDescription);
 
         $jsonLd = [

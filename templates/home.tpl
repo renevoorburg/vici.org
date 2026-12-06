@@ -1,5 +1,5 @@
 {extends file="base.tpl"}
-{block name=sitesubtitle}<h1 class="subtitle">:: {$sitesubtitle|default:"archaeological atlas"}</h1>{/block}
+{block name=sitesubtitle}<h1 class="subtitle">:: <span class="subtitle-compact">{$sitesubtitle|default:"archaeological atlas"}</span><span class="subtitle-full">{$sitesubtitle_full|default:"archaeological atlas of antiquity"}</span></h1>{/block}
 {block name=metadata}
     <meta name="description" content="{$meta_description|escape}">
     <link rel="canonical" href="https://vici.org/">

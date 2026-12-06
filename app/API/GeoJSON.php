@@ -6,7 +6,7 @@ use PDO;
 use Vici\Session\Session;
 use Vici\DB\DBConnector;
 use Vici\Geometries\Line;
-use Vici\Identifiers\NormalizersIndex;
+use Vici\Identifiers\IdentifierTypeRepository;
 
 class GeoJSON extends APICall
 {
@@ -25,30 +25,28 @@ class GeoJSON extends APICall
         $lng = $this->session->getLanguage();
 
         //  A 'perspective' shows only markers that have a specified external identifier.
-        //  Links to the related external site are added to the output. 
+        //  Links to the related external site are added to the output.
         //  Perspectives are only applied when a boundary / zoom based subset is requested.
-        // set specific (SQL) modifiers for when using a perspective:
-        $perspectiveArr = array (
-            ''         => array ( "",                         ""),
-            'pleiades' => array ( " AND pmeta_pleiades > 0 ",   ", pmeta_pleiades AS extid "),
-            'livius'   => array ( " AND pmeta_livius > '' ",    ", pmeta_livius AS extid "),
-            'mithraeum'=> array ( " AND pmeta_mithraeum > '' ", ", pmeta_mithraeum AS extid "),
-            'romaq'    => array ( " AND pmeta_romaq > 0 ",      ", pmeta_romaq AS extid "),
-            'dare'     => array ( " AND pmeta_dare > 0 ",       ", pmeta_dare AS extid ")
-        );
-        $perspective = (isset($_GET['perspective']) && isset($perspectiveArr[$_GET['perspective']]))
-                ? $_GET['perspective'] : '';
-
-        if ($perspective) {
-            $normalizer = NormalizersIndex::getIndexedNormalizer($perspective);
-        }
+        //  Every displayable identifier type is a valid perspective key
+        //  (IDENTIFIERS.md): the filter is uniform, keyed on ext_key.
+        $typeRepo = new IdentifierTypeRepository($this->db);
+        $perspectiveKey = $_GET['perspective'] ?? '';
+        $perspectiveType = $perspectiveKey !== '' ? $typeRepo->byKey($perspectiveKey) : null;
+        $perspective = ($perspectiveType !== null && $perspectiveType->isDisplayable())
+                ? $perspectiveKey : '';
 
         // Set general SQL modifiers for when we are using a perspective on the data:
-        $perspectiveLineJoinSQL = ($perspective ? " LEFT JOIN pmetadata ON line_pnt_id=pmeta_pnt_id " : "");
+        // the EXISTS form needs no join; keys are confined to [a-z0-9_-] before
+        // interpolation. extid selects the first stored value for the point.
+        $perspectiveLineJoinSQL = "";
         $perspectivePointJoinSQL = " LEFT JOIN pmetadata ON pnt_id=pmeta_pnt_id ";
-
-        $perspectiveRestrictSQL = $perspectiveArr[$perspective][0];
-        $perspectiveSelectSQL   = $perspectiveArr[$perspective][1];
+        $perspectiveRestrictSQL = "";
+        $perspectiveSelectSQL = "";
+        if ($perspective) {
+            $safeKey = preg_replace('/[^a-z0-9_-]/i', '', $perspective);
+            $perspectiveRestrictSQL = " AND EXISTS (SELECT 1 FROM pnt_extid_lnk e JOIN extid_types t ON t.ext_id = e.pxl_type AND t.ext_key = '$safeKey' WHERE e.pxl_pnt = pnt_id) ";
+            $perspectiveSelectSQL   = " , (SELECT l.pxl_value FROM pnt_extid_lnk l JOIN extid_types t ON t.ext_id = l.pxl_type AND t.ext_key = '$safeKey' WHERE l.pxl_pnt = pnt_id LIMIT 1) AS extid ";
+        }
 
         // 'include' points are added non-the-less
         $requiredPointsArr = array();
@@ -195,9 +193,10 @@ class GeoJSON extends APICall
             $short = (empty($row['psum_short']) ? $row['pnt_dflt_short'] : $row['psum_short']);
             $kind = $row['pnt_kind'];
 
+            $viciUrl = $this->session->getViciBase() . '/vici/' . $row['pnt_id'] . '/';
             $fullUrl = $perspective && !empty($row['extid'])
-                ? $normalizer->idToUrl($row['extid'])
-                : $this->session->getViciBase() . '/vici/' . $row['pnt_id'] . '/' ;
+                ? ($perspectiveType->idToUrl($row['extid']) ?: $viciUrl)
+                : $viciUrl;
             
             // write output:
             echo $sepx . "{\"type\":\"Feature\",";

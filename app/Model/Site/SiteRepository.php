@@ -159,6 +159,24 @@ class SiteRepository
         return new SiteCollection($sites);
     }
 
+    /** Published sites carrying a tag, for the automatic /tag/{id} list. */
+    public function findByTag(int $tagId): SiteCollection
+    {
+        $stmt = $this->db->prepare(
+            self::getBaseSelect() . "
+            JOIN pnt_tag_lnk l ON l.ptl_pnt = p.pnt_id
+            WHERE l.ptl_tag = :tag AND p.pnt_hide = 0
+            ORDER BY p.pnt_name"
+        );
+        $stmt->execute(['tag' => $tagId]);
+        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $sites = [];
+        foreach ($result as $row) {
+            $sites[] = $this->mapRowToSite($row, $row['pnt_id']);
+        }
+        return new SiteCollection($sites);
+    }
+
     public function search(string $query): SiteCollection
     {
         // UNION of fulltext searches plus a place-name (toponym) match:
@@ -268,6 +286,60 @@ class SiteRepository
     }
 
 
+
+    /**
+     * Highlights for a tag page, server-side rendered into the sidebar so
+     * the column is not empty for crawlers and no-JS visitors. Mirrors the
+     * tag-filtered selection of API\Highlights: non-hidden points carrying
+     * the tag that are promoted or have a default image.
+     */
+    public function getTagHighlights(int $tagId, string $lang, int $limit = 6): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT pnt_id, pnt_name, pnt_kind, pnt_dflt_short, psum_pnt_name, psum_short,
+                    (SELECT i.img_path FROM pnt_img_lnk pl
+                      JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0
+                      WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1
+                      ORDER BY pl.pil_img LIMIT 1) AS img_path
+             FROM points
+             LEFT JOIN psummaries ON pnt_id = psum_pnt_id AND psum_lang = :lang
+             WHERE pnt_hide = 0
+               AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = :tag)
+               AND ((pnt_promote = 1) OR EXISTS (
+                     SELECT 1 FROM pnt_img_lnk pchk
+                     WHERE pchk.pil_pnt = pnt_id AND pchk.pil_dflt = 1))
+             ORDER BY pnt_promote DESC, pnt_id
+             LIMIT :limit"
+        );
+        $stmt->bindValue('lang', $lang);
+        $stmt->bindValue('tag', $tagId, PDO::PARAM_INT);
+        $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        $highlights = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $highlights[] = [
+                'id' => (int)$row['pnt_id'],
+                'title' => $row['psum_pnt_name'] !== null && $row['psum_pnt_name'] !== ''
+                    ? $row['psum_pnt_name'] : $row['pnt_name'],
+                'summary' => $row['psum_short'] !== null && $row['psum_short'] !== ''
+                    ? $row['psum_short'] : $row['pnt_dflt_short'],
+                'kind' => (int)$row['pnt_kind'],
+                'img' => $row['img_path'],
+            ];
+        }
+        return $highlights;
+    }
+
+    /** Has this user created at least one non-hidden point? Gates profile creation. */
+    public function hasVisibleCreation(int $userId): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT 1 FROM points p JOIN pmetadata m ON p.pnt_id = m.pmeta_pnt_id
+             WHERE pnt_hide = 0 AND m.pmeta_creator = :uid LIMIT 1"
+        );
+        $stmt->execute(['uid' => $userId]);
+        return $stmt->fetchColumn() !== false;
+    }
 
     public function findByCreator(int $userId, int $limit = 10): SiteCollection
     {
@@ -383,6 +455,7 @@ class SiteRepository
             $this->savePoint($data);
             $id = (int)$data->id;
             $changed = $this->saveMetadata($id, $data, $userId);
+            $changed = $this->saveExtIds($id, $data) || $changed;
             $changed = $this->saveSummary($id, $data, $lang) || $changed;
             $changed = $this->saveText($id, $data, $userId, $lang) || $changed;
             if ($changed && $data->id !== null) {
@@ -410,6 +483,86 @@ class SiteRepository
     {
         $this->db->prepare("UPDATE pmetadata SET pmeta_editor = :editor, pmeta_edit_date = NOW() WHERE pmeta_pnt_id = :id")
             ->execute(['editor' => $userId, 'id' => $siteId]);
+    }
+
+    /**
+     * Save only the text of one language version (title, summary and full
+     * text), leaving point and metadata untouched. Used by the lightweight
+     * per-language editor. Rows are only updated on a real change; the
+     * site's edit stamp is bumped accordingly.
+     *
+     * @return bool whether anything changed
+     */
+    public function saveLocaleText(int $siteId, string $lang, string $title, string $summary, string $description, int $userId): bool
+    {
+        $this->db->beginTransaction();
+        try {
+            $summaryChanged = $this->saveLocaleSummary($siteId, $lang, $title, $summary);
+            $textChanged = $this->saveLocaleFullText($siteId, $lang, $description, $userId);
+            $changed = $summaryChanged || $textChanged;
+            if ($changed) {
+                $this->touchEditStamp($siteId, $userId);
+            }
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        return $changed;
+    }
+
+    private function saveLocaleSummary(int $siteId, string $lang, string $title, string $summary): bool
+    {
+        $values = [
+            'psum_pnt_name' => $title,
+            'psum_short' => $summary,
+        ];
+        $where = 'psum_pnt_id = :pnt_id AND psum_lang = :lang';
+        $params = ['pnt_id' => $siteId, 'lang' => $lang];
+
+        if ($this->rowExists('psummaries', $where, $params)) {
+            if ($title === '' && $summary === '') {
+                $this->db->prepare("DELETE FROM psummaries WHERE $where")->execute($params);
+                return true;
+            }
+            return $this->updateIfChanged('psummaries', $values, $where, $params);
+        }
+        if ($title === '' && $summary === '') {
+            return false;
+        }
+        $this->db->prepare(
+            "INSERT INTO psummaries (psum_pnt_id, psum_lang, psum_pnt_name, psum_short)
+             VALUES (:pnt_id, :lang, :psum_pnt_name, :psum_short)"
+        )->execute($params + $values);
+        return true;
+    }
+
+    private function saveLocaleFullText(int $siteId, string $lang, string $description, int $userId): bool
+    {
+        $values = ['ptxt_full' => $description];
+        $where = 'ptxt_pnt_id = :pnt_id AND ptxt_lang = :lang';
+        $params = ['pnt_id' => $siteId, 'lang' => $lang];
+
+        if ($this->rowExists('ptexts', $where, $params)) {
+            if ($description === '') {
+                $this->db->prepare("DELETE FROM ptexts WHERE $where")->execute($params);
+                return true;
+            }
+            $changed = $this->updateIfChanged('ptexts', $values, $where, $params);
+            if ($changed) {
+                $this->db->prepare("UPDATE ptexts SET ptxt_editor = :editor, ptxt_edit_date = NOW() WHERE $where")
+                    ->execute(['editor' => $userId] + $params);
+            }
+            return $changed;
+        }
+        if ($description === '') {
+            return false;
+        }
+        $this->db->prepare(
+            "INSERT INTO ptexts (ptxt_pnt_id, ptxt_lang, ptxt_full, ptxt_editor, ptxt_edit_date)
+             VALUES (:pnt_id, :lang, :ptxt_full, :editor, NOW())"
+        )->execute($params + $values + ['editor' => $userId]);
+        return true;
     }
 
     private function savePoint(\Vici\Model\Site\Edit\SiteFormData $data): bool
@@ -441,14 +594,11 @@ class SiteRepository
 
     private function saveMetadata(int $siteId, \Vici\Model\Site\Edit\SiteFormData $data, int $userId): bool
     {
+        // the pmeta_extids/pmeta_<type> columns were dropped by
+        // bin/cleanup_extids.php — identifiers live in pnt_extid_lnk
+        // (see saveExtIds; IDENTIFIERS.md §3)
         $values = [
             'pmeta_loc_accuracy' => $data->locationAccuracy,
-            'pmeta_extids' => $data->extIds->getAllUrlsSpanned(),
-            'pmeta_pleiades' => (int)$data->extIds->getId('pleiades') ?: null,
-            'pmeta_livius' => $data->extIds->getId('livius') ?: null,
-            'pmeta_romaq' => (int)$data->extIds->getId('romaq') ?: null,
-            'pmeta_dare' => (int)$data->extIds->getId('dare') ?: null,
-            'pmeta_mithraeum' => $data->extIds->getId('mithraeum') ?: null,
             'pmeta_startyr' => $data->startYear,
             'pmeta_endyr' => $data->endYear,
             'pmeta_startyr_str' => $data->startYearStr,
@@ -472,6 +622,64 @@ class SiteRepository
         }
 
         return $this->updateIfChanged('pmetadata', $values, 'pmeta_id = :id', ['id' => $row['pmeta_id']]);
+    }
+
+    /**
+     * Replace the site's identifier set in pnt_extid_lnk (delete-all +
+     * insert, see IDENTIFIERS.md §2.3). Compares current vs posted first so
+     * an unchanged set leaves the row — and the edit stamp — untouched.
+     */
+    private function saveExtIds(int $siteId, \Vici\Model\Site\Edit\SiteFormData $data): bool
+    {
+        $typeRepo = new \Vici\Identifiers\IdentifierTypeRepository($this->db);
+
+        $stmt = $this->db->prepare(
+            "SELECT t.ext_key, l.pxl_value FROM pnt_extid_lnk l
+             JOIN extid_types t ON t.ext_id = l.pxl_type
+             WHERE l.pxl_pnt = :id ORDER BY t.ext_key, l.pxl_value"
+        );
+        $stmt->execute(['id' => $siteId]);
+        $current = array_map(
+            fn($r) => $r['ext_key'] . ' ' . mb_strtolower($r['pxl_value']),
+            $stmt->fetchAll(PDO::FETCH_ASSOC)
+        );
+        $wanted = array_map(
+            fn($r) => $r['key'] . ' ' . mb_strtolower($r['id']),
+            $data->extIdRows
+        );
+        sort($current);
+        sort($wanted);
+        if ($current === $wanted) {
+            return false;
+        }
+
+        // resolve every posted key to its type before deleting, so a type
+        // deleted mid-request aborts the write (rollback) instead of
+        // silently dropping identifiers
+        $resolved = [];
+        foreach ($data->extIdRows as $row) {
+            $type = $typeRepo->byKey($row['key']);
+            if ($type === null) {
+                throw new \RuntimeException('Unknown identifier type: ' . $row['key']);
+            }
+            $resolved[] = [$type->id, $row['id']];
+        }
+
+        $this->db->prepare("DELETE FROM pnt_extid_lnk WHERE pxl_pnt = :id")
+            ->execute(['id' => $siteId]);
+        $ins = $this->db->prepare(
+            "INSERT IGNORE INTO pnt_extid_lnk (pxl_pnt, pxl_type, pxl_value, pxl_norm)
+             VALUES (:pnt, :type, :value, :norm)"
+        );
+        foreach ($resolved as [$typeId, $value]) {
+            $ins->execute([
+                'pnt' => $siteId,
+                'type' => $typeId,
+                'value' => $value,
+                'norm' => mb_strtolower($value),
+            ]);
+        }
+        return true;
     }
 
     private function saveSummary(int $siteId, \Vici\Model\Site\Edit\SiteFormData $data, string $lang): bool

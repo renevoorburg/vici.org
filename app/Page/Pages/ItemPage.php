@@ -43,8 +43,8 @@ class ItemPage extends PageRenderer
         if ($site === null || (!$site->isPublished && !$isAdmin)) {
             http_response_code(404);
             $this->setTemplate('notfound.tpl');
-            $this->assign('title', $this->session->translator->get('Site not found.'));
-            $this->assign('notfound_message', $this->session->translator->get('Site not found.'));
+            $this->assign('title', $this->session->translator->get('Place not found.'));
+            $this->assign('notfound_message', $this->session->translator->get('Place not found.'));
             return;
         }
         $this->assign('site_is_hidden', !$site->isPublished);

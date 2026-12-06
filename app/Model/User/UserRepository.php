@@ -159,6 +159,12 @@ class UserRepository
             ->execute(['name' => $realName, 'id' => $accountId]);
     }
 
+    public function setLevel(int $accountId, int $level): void
+    {
+        $this->db->prepare("UPDATE accounts SET acc_level = :level WHERE acc_id = :id")
+            ->execute(['level' => $level, 'id' => $accountId]);
+    }
+
     /**
      * Store a fresh password-reset code for an account and return it.
      * A second request replaces the previous code.

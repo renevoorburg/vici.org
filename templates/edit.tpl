@@ -13,9 +13,9 @@
         <a href="/vici/{$pntid}" class="vici-close" title="{$close|default:"Close"}" aria-label="{$close|default:"Close"}">×</a>
     {/if}
     {if $is_new}
-        <h1>{$edit_new_title|default:"Add a new site"}</h1>
+        <h1>{$edit_new_title|default:"Add a new place"}</h1>
     {else}
-        <h1>{$edit_title|default:"Edit site"}: {$site_name|escape}</h1>
+        <h1>{$edit_title|default:"Edit place"}: {$site_name|escape}</h1>
     {/if}
 
     {if !$is_new}
@@ -36,7 +36,7 @@
     {/if}
 
     {if isset($show_kind_chooser) && $show_kind_chooser}
-        <p class="vici-hint">{$edit_choose_kind|default:"What kind of site do you want to add?"}</p>
+        <p class="vici-hint">{$edit_choose_kind|default:"What kind of place do you want to add?"}</p>
         {foreach from=$kind_groups item=group}
             <h2>{$group.title|escape}</h2>
             <div class="kind-group">
@@ -123,7 +123,7 @@
                         <li><code>70~</code> — {$edit_date_approx|default:"approximately the year 70 CE"}</li>
                         <li><code>405?</code> — {$edit_date_unc|default:"the year 405 CE, uncertain"}</li>
                         <li><code>47?~</code> — {$edit_date_both|default:"approximately the year 47 CE, uncertain"}</li>
-                        <li><code>unknown</code> — {$edit_date_unknown|default:"unknown, for end dates only"}</li>
+                        <li><code>unknown</code> — {$edit_date_unknown|default:"unknown, for end dates only (or leave empty)"}</li>
                         <li><code>open</code> — {$edit_date_open|default:"no end date, has original function"}</li>
                     </ul>
                 </details>
@@ -131,33 +131,38 @@
                 <label class="vici-label" for="start_yr">{$edit_label_start|default:"Year of creation"} <span class="vici-hint">({$edit_required|default:"required"})</span></label>
                 <input class="vici-input" type="text" id="start_yr" name="start_yr" pattern="{literal}(post |ante )?-?[0-9]{0,5}[x]{0,3}\??~?{/literal}" value="{$f_start|escape}">
 
-                <label class="vici-label" for="end_yr">{$edit_label_end|default:"Year of destruction / abandonment"} <span class="vici-hint">({$edit_required|default:"required"})</span></label>
+                <label class="vici-label" for="end_yr">{$edit_label_end|default:"Year of destruction / abandonment"} <span class="vici-hint">({$edit_optional|default:"optional"})</span></label>
                 <input class="vici-input" type="text" id="end_yr" name="end_yr" pattern="{literal}(post |ante )?(-?[0-9]{1,5}[x]{0,3}\??~?|open|unknown){/literal}" value="{$f_end|escape}">
             </div>
 
-            <label class="vici-label vici-label--section vici-full-row">{$edit_label_extids|default:"External identifiers (URIs)"}</label>
-            <details class="vici-extids-help vici-full-row">
-                <summary>{$edit_extids_help|default:"Supported identifiers"}</summary>
-                <ul>
-                    <li>pleiades.stoa.org — <code>pleiades:12345</code></li>
-                    <li>livius.org — <code>livius:articles/place/…</code></li>
-                    <li>romaq.org — <code>romaq:12</code></li>
-                    <li>imperium.ahlfeldt.se — <code>dare:123</code></li>
-                    <li>wikidata.org — <code>wikidata:Q123</code></li>
-                    <li>omnesviae.org — <code>omnesviae:TPPlace123</code></li>
-                    <li>mithraeum.eu — <code>mithraeum:monument/4</code></li>
-                </ul>
-                <p class="vici-hint">{$edit_extids_note|default:"Use the website URL (or URI), or the short tag notation shown above. Other values, including Wikipedia links, are rejected."}</p>
-            </details>
-            <div class="vici-full-row" id="extids"
+            <label class="vici-label vici-label--top">{$edit_label_extids|default:"External identifiers"}</label>
+            <div class="vici-grid-field" id="extids"
                  data-extid-ok="{$edit_extid_ok|default:"Recognized identifier"|escape:'html'}"
                  data-extid-error="{$edit_extid_error|default:"Unrecognized identifier"|escape:'html'}">
-                {foreach from=$ext_ids key=i item=url}
-                    <span class="vici-extid-field">
-                        <input class="vici-input vici-input--compact" type="text" name="extid{$i}" value="{$url|escape}" placeholder="external URI">
-                        <span class="extid-status" aria-live="polite"></span>
-                    </span>
-                {/foreach}
+                <ul class="extid-rows" id="extid-rows">
+                    {foreach from=$ext_ids item=row}
+                    <li class="extid-row">
+                        <input type="hidden" name="extid_type[]" value="{$row.key|escape}">
+                        <input type="hidden" name="extid_value[]" value="{$row.id|escape}">
+                        <span class="extid-qname">{$row.display|escape}</span>
+                        {if !empty($row.url)}<a class="hover extid-link" href="{$row.url|escape}" target="_blank" rel="noopener" title="{$row.url|escape}">↗</a>{/if}
+                        <button type="button" class="extid-remove" title="{$edit_extid_remove|default:"Remove identifier"|escape:'html'}" aria-label="{$edit_extid_remove|default:"Remove identifier"|escape:'html'}">×</button>
+                    </li>
+                    {/foreach}
+                </ul>
+                <div class="extid-add">
+                    <select class="vici-select" id="extid-add-type" aria-label="{$edit_extid_type|default:"Identifier type"|escape:'html'}">
+                        <option value="">{$edit_extid_pick|default:"— choose type —"}</option>
+                        {foreach from=$extid_types item=t}
+                        <option value="{$t.key|escape}" data-example="{$t.example|escape}" data-pattern="{$t.pattern|escape}">{$t.label|escape}</option>
+                        {/foreach}
+                    </select>
+                    <input class="vici-input" type="text" id="extid-add-value" autocomplete="off"
+                           placeholder="{$edit_extid_value|default:"id, tag or URL"|escape:'html'}">
+                    <button type="button" class="vici-btn vici-btn--compact" id="extid-add-btn" title="{$edit_extid_add|default:"Add identifier"|escape:'html'}" aria-label="{$edit_extid_add|default:"Add identifier"|escape:'html'}">+</button>
+                </div>
+                <span class="extid-status" id="extid-add-status" aria-live="polite"></span>
+                <p class="vici-hint">{$edit_extids_note|default:"Pick a type and enter the id — a pasted tag or URL is recognized automatically."}</p>
             </div>
 
         </div>
@@ -218,7 +223,7 @@
     {elseif $edit_tab == 'lines'}
     <form class="vici-form" method="post" action="/edit/{$pntid}/lines" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-        <p class="vici-hint">{$edit_lines_intro|default:"Upload a KML or KMZ file to add line tracings for this site. All existing lines for this site will be replaced."}</p>
+        <p class="vici-hint">{$edit_lines_intro|default:"Upload a KML or KMZ file to add line tracings for this place. All existing lines for this place will be replaced."}</p>
 
         <div class="vici-form-grid">
             <label class="vici-label" for="file">{$edit_lines_file|default:"KML or KMZ file"}</label>
@@ -271,7 +276,7 @@ document.getElementById('frm_ownership')?.addEventListener('change', function ()
 <script src="/js/edit.js?v={assetv file='/js/edit.js'}"></script>
 <script>
 editPage();
-initExtIdChecker();
+initExtIdEditor();
 initTagSuggest();
 initTagPills();
 (function () {

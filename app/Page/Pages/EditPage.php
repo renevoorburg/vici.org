@@ -11,7 +11,7 @@ use Vici\Model\Site\Image\ImageUploader;
 use Vici\Model\Site\Tag\TagRepository;
 use Vici\Model\Site\Line\KmlImporter;
 use Vici\Model\License\LicenseRepository;
-use Vici\Identifiers\ExternalIdentifiers;
+use Vici\Identifiers\IdentifierTypeRepository;
 
 class EditPage extends PageRenderer
 {
@@ -32,7 +32,7 @@ class EditPage extends PageRenderer
 
         if ($siteId !== null && $site === null) {
             http_response_code(404);
-            $this->assign('edit_fatal', $this->session->translator->get('Site not found.'));
+            $this->assign('edit_fatal', $this->session->translator->get('Place not found.'));
             return;
         }
 
@@ -88,7 +88,13 @@ class EditPage extends PageRenderer
     private function handleDataPost($site, SiteRepository $siteRepo): void
     {
         $siteId = $site !== null ? $site->id : null;
-        $data = SiteFormData::fromPost($_POST, $siteId);
+        $post = $_POST;
+        $post['edit_full'] = self::sanitizeRichHtml(trim((string)($post['edit_full'] ?? '')));
+        $data = SiteFormData::fromPost(
+            $post,
+            $siteId,
+            new IdentifierTypeRepository($this->session->getDBConnector())
+        );
 
         if ($data->hasErrors()) {
             $this->errors = $data->getErrors();
@@ -118,7 +124,14 @@ class EditPage extends PageRenderer
         }
 
         $userId = $this->session->getUser()->getId();
-        $newId = $siteRepo->save($data, $userId, $this->session->getLanguage());
+        try {
+            $newId = $siteRepo->save($data, $userId, $this->session->getLanguage());
+        } catch (\RuntimeException $e) {
+            // e.g. an identifier type deleted while the form was open —
+            // the save rolled back, the user's input is re-shown for retry
+            $this->errors[] = $e->getMessage();
+            return;
+        }
         $this->processTags($newId, $userId);
         header('Location: /vici/' . $newId);
         exit;
@@ -273,7 +286,7 @@ class EditPage extends PageRenderer
         if ($ok) {
             $siteRepo = new SiteRepository($this->session->getDBConnector());
             $siteRepo->touchEditStamp($site->id, $this->session->getUser()->getId());
-            $this->message = 'Lines were processed successfully. Any previous lines for this site were replaced.';
+            $this->message = 'Lines were processed successfully. Any previous lines for this place were replaced.';
         } else {
             $this->errors[] = $importer->getErrorMessage();
         }
@@ -307,21 +320,34 @@ class EditPage extends PageRenderer
 
         $posted = $_SERVER['REQUEST_METHOD'] === 'POST';
 
+        // identifier rows for the /edit list: type key + canonical value,
+        // plus the inputable types for the add-row dropdown (IDENTIFIERS.md)
+        $typeRepo = new IdentifierTypeRepository($db);
         $extIds = [];
         if ($posted) {
-            for ($i = 0; $i <= 10; $i++) {
-                $extIds[] = $_POST['extid' . $i] ?? '';
+            $keys = is_array($_POST['extid_type'] ?? null) ? $_POST['extid_type'] : [];
+            $values = is_array($_POST['extid_value'] ?? null) ? $_POST['extid_value'] : [];
+            foreach ($keys as $i => $key) {
+                $key = (string)$key;
+                $id = (string)($values[$i] ?? '');
+                $type = $typeRepo->byKey($key);
+                $extIds[] = ['key' => $key, 'id' => $id,
+                             'display' => $type !== null ? $type->notation($id) : $key . ':' . $id];
             }
         } elseif (!$isNew) {
             foreach ($site->identifiers as $identifier) {
-                if ($identifier !== null) {
-                    $extIds[] = $identifier->uri;
+                if ($identifier !== null && $identifier->type !== null) {
+                    $extIds[] = ['key' => $identifier->type->key, 'id' => $identifier->value,
+                                 'url' => $identifier->uri, 'display' => $identifier->getQname()];
                 }
             }
         }
-        while (count($extIds) < 11) {
-            $extIds[] = '';
-        }
+        $extidTypes = array_map(fn($t) => [
+            'key' => $t->key,
+            'label' => $t->label,
+            'example' => $t->example,
+            'pattern' => $t->htmlPattern(),
+        ], $typeRepo->inputable());
 
         $this->assign('edit_tab', $tab);
         $this->assign('is_new', $isNew);
@@ -349,6 +375,7 @@ class EditPage extends PageRenderer
         $this->assign('f_start', $posted ? ($_POST['start_yr'] ?? '') : (!$isNew ? ($site->period->startQualifier ?: $site->period->startYear) : ''));
         $this->assign('f_end', $posted ? ($_POST['end_yr'] ?? '') : (!$isNew ? $this->endYearDisplay($site) : ''));
         $this->assign('ext_ids', $extIds);
+        $this->assign('extid_types', $extidTypes);
 
         $tagRepo = new TagRepository($db);
         $this->assign('site_tags', !$isNew ? $tagRepo->getForSite($site->id, $this->session->getLanguageChain()) : []);
@@ -425,13 +452,16 @@ class EditPage extends PageRenderer
 
     private function endYearDisplay($site): string
     {
+        // the stored qualifier is authoritative: '' stays empty (handled
+        // like 'unknown' semantically), 'open'/'unknown' are shown as typed
+        if ($site->period->endQualifier !== null && $site->period->endQualifier !== '') {
+            return $site->period->endQualifier;
+        }
         $endYear = $site->period->endYear;
-        if ($endYear == 9999) {
-            return 'open';
-        }
-        if ($endYear == 0) {
-            return 'unknown';
-        }
-        return $site->period->endQualifier ?: (string)$endYear;
+        return match (true) {
+            $endYear === null || $endYear == 0 => '',
+            $endYear == 9999 => 'open',
+            default => (string)$endYear,
+        };
     }
 }

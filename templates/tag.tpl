@@ -2,11 +2,14 @@
 
 {block name=metadata}
     <meta name="description" content="{$meta_description|escape}">
+    {if $meta_robots|default:''}
+    <meta name="robots" content="{$meta_robots|escape}">
+    {/if}
     <link rel="canonical" href="{$canonical_url|escape}">
     {foreach $hreflang_alternates|default:[] as $alt}
     <link rel="alternate" hreflang="{$alt.lang|escape}" href="{$alt.url|escape}">
     {/foreach}
-    <meta property="og:type" content="article">
+    <meta property="og:type" content="{$og_type|default:"article"}">
     <meta property="og:site_name" content="Vici.org">
     <meta property="og:title" content="{$title|escape}">
     <meta property="og:description" content="{$meta_description|escape}">
@@ -38,13 +41,30 @@
     <main class="tagpage-home">
         <div class="tagpage-leftcol">
             <div class="tagpage-intro">
-                <h1>{$tag_title|escape}</h1>
+                <h1>{if $tag_is_auto}{if $tag_prefix|default:''}{$tag_prefix|escape} {/if}<span class="tag-heading-pill">{$tag_title|escape}</span>{else}{$tag_title|escape}{/if}</h1>
                 {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
             </div>
             <div id="map"></div>
+            {if $tag_is_auto}
+            <div class="tagpage-results">
+                {if $tag_sites->count() > 0}
+                <div class="sitelist">
+                    <h2>{$tag_sites_heading|default:"Places with this tag"} ({$tag_sites->count()})</h2>
+                    <ul>
+                        {foreach $tag_sites as $site}
+                        <li>{include file="include/site_list_item.tpl"}</li>
+                        {/foreach}
+                    </ul>
+                </div>
+                {else}
+                <p class="vici-hint">{$tag_no_sites|default:"No published places carry this tag."}</p>
+                {/if}
+            </div>
+            {else}
             <div class="tagpage-text">
                 {$tag_text}
             </div>
+            {/if}
         </div>
         <div class="highlights-column">
             <div class="highlights-scroll">
@@ -54,12 +74,27 @@
                 <div class="highlights-content">
                     <h2>{$highlights_title|default:"Highlights"}:</h2>
                     <div id="highlights-items" class="space-y-3">
-                        <!-- dynamic highlights -->
+                        {* server-rendered for crawlers / no-JS; updateHighlightsBox
+                           replaces this with the interactive version once loaded *}
+                        {foreach $tag_highlights|default:[] as $hl}
+                        <div class="highlight-box">
+                            {if $hl.img}<a href="/vici/{$hl.id}"><img src="https://images.vici.org/crop/w440xh248{$hl.img}" width="440" height="248" loading="lazy" class="highlight-image" alt="{$hl.title|escape}" /></a>{/if}
+                            <div class="highlight-info">
+                                <div class="highlight-content">
+                                    <div class="font-semibold"><a href="/vici/{$hl.id}">{$hl.title|escape}</a></div>
+                                    <div>{$hl.summary|escape}</div>
+                                </div>
+                                <div class="centered-flex">
+                                    <div class="marker-icon" data-icon-type="{$hl.kind}"></div>
+                                </div>
+                            </div>
+                        </div>
+                        {/foreach}
                     </div>
                 </div>
-                {if $tag_sites}
+                {if !$tag_is_auto && $tag_sites}
                 <div class="sitelist tagpage-sites">
-                    <h2>{$tag_sites_heading|default:"Sites with this tag"} ({$tag_sites|@count})</h2>
+                    <h2>{$tag_sites_heading|default:"Places with this tag"} ({$tag_sites|@count})</h2>
                     <ul>
                         {foreach $tag_sites as $site}
                         <li><a href="/vici/{$site.pnt_id}">{$site.title|escape}</a></li>

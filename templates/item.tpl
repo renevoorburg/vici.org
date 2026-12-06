@@ -44,7 +44,7 @@
             
             <div class="textualcontent">
             {if $site_is_hidden}
-                <div class="vici-error">{$hidden_notice|default:"This site is hidden and only visible to administrators."}</div>
+                <div class="vici-error">{$hidden_notice|default:"This place is hidden and only visible to administrators."}</div>
             {/if}
             
                 <div class="meta-container">
@@ -66,7 +66,7 @@
                             <div>
                                 <h3>{$period_metadata|default:"Period or year"}</h3>
                                 <ul>
-                                <li>{if $mainSite->period->startQualifier || $mainSite->period->endQualifier} {$mainSite->period->startQualifier} / {$mainSite->period->endQualifier}{else}{$not_yet_provided_label|default:"not yet provided"}{/if}</li>
+                                <li>{if $mainSite->period->startQualifier && $mainSite->period->endQualifier} {$mainSite->period->startQualifier} / {$mainSite->period->endQualifier}{elseif $mainSite->period->startQualifier || $mainSite->period->endQualifier} {$mainSite->period->startQualifier}{$mainSite->period->endQualifier}{else}{$not_yet_provided_label|default:"not yet provided"}{/if}</li>
                                 </ul>
                             </div>
                         {/if}
@@ -84,10 +84,14 @@
                             <ul class="identifier-list">
                             <li><a href="https://vici.org/vici/{$mainSite->id|escape}" class="hover">vici:{$mainSite->id|escape}</a></li>
                             {foreach $mainSite->identifiers as $identifier}
+                            {if $identifier->uri != ''}
                             <li><a href="{$identifier->uri|escape}" class="hover">{$identifier->getQname()|escape}</a></li>
+                            {else}
+                            <li><span class="identifier-nolink">{$identifier->getQname()|escape}</span></li>
+                            {/if}
                             {/foreach}
                             {foreach $site_tags as $tag}
-                            <li class="pill-tag" data-tag-id="{$tag.ptl_tag|escape}"><a class="tag-pill" href="{if $tag.has_text}/tag/{$tag.slug|escape:'url'}{else}/search?q={$tag.label|escape:'url'}{/if}">{$tag.label|escape}</a></li>
+                            <li class="pill-tag" data-tag-id="{$tag.ptl_tag|escape}"><a class="tag-pill" href="{$tag.page_url|escape}">{$tag.label|escape}</a></li>
                             {/foreach}
                             {if $can_add_tags}
                             <li class="pill-tag-add">
@@ -113,7 +117,7 @@
                     {if $is_admin}
                     <form method="post" action="/vici/{$mainSite->id}" class="edit-menu-form">
                         <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-                        <button type="submit" name="toggle_hidden" value="1" class="edit-menu-danger">{if $site_is_hidden}{$admin_unhide|default:"Unhide site"}{else}{$admin_hide|default:"Hide site"}{/if}</button>
+                        <button type="submit" name="toggle_hidden" value="1" class="edit-menu-danger">{if $site_is_hidden}{$admin_unhide|default:"Unhide place"}{else}{$admin_hide|default:"Hide place"}{/if}</button>
                     </form>
                     {/if}
                 </nav>
@@ -121,18 +125,21 @@
 
                 <div class="lang-header-row">
                     <div class="lang-title-col">
-                        <h1>{$mainSite->locales[$preferredLocaleLanguage]->title|escape}</h1>
-                        {if $mainSite->locales[$preferredLocaleLanguage]->summary ne ''}
-                            <p class="item-summary">{$mainSite->locales[$preferredLocaleLanguage]->summary|escape}</p>
-                        {/if}
+                        <h1 id="item-title">{$mainSite->locales[$preferredLocaleLanguage]->title|escape}</h1>
+                        <p id="item-summary" class="item-summary"{if $mainSite->locales[$preferredLocaleLanguage]->summary eq ''} hidden{/if}>{$mainSite->locales[$preferredLocaleLanguage]->summary|escape}</p>
                     </div>
                     <nav id="langSelBox">
                         <ul>
                             {foreach from=$mainSite->locales key=langKey item=langVal}
                                 {if $langVal->description}
-                                    <li class="{if $langKey == $preferredLocaleLanguage}selected{else}disabled{/if}" id="xt_{$langKey}">{$langKey|upper}</li>
+                                    <li class="{if $langKey == $preferredLocaleLanguage}selected{else}disabled{/if}" id="xt_{$langKey}" data-title="{$langVal->title|escape:'html'}" data-summary="{$langVal->summary|escape:'html'}">{$langKey|upper}{if isset($username)}<a class="tab-edit" href="/edittext/{$mainSite->id}/{$langKey}" title="{$item_edit_lang_text|default:"Edit this text"}" aria-label="{$item_edit_lang_text|default:"Edit this text"}">✎</a>{/if}</li>
                                 {/if}
                             {/foreach}
+                            {if !isset($mainSite->locales[$sessionLanguage]) || !$mainSite->locales[$sessionLanguage]->description}
+                                {assign var=sessionTabTitle value=(isset($mainSite->locales[$sessionLanguage]->title) && $mainSite->locales[$sessionLanguage]->title ne '') ? $mainSite->locales[$sessionLanguage]->title : $mainSite->defaultTitle}
+                                {assign var=sessionTabSummary value=(isset($mainSite->locales[$sessionLanguage]->summary) && $mainSite->locales[$sessionLanguage]->summary ne '') ? $mainSite->locales[$sessionLanguage]->summary : $mainSite->defaultSummary}
+                                <li class="disabled" id="xt_{$sessionLanguage}" data-title="{$sessionTabTitle|escape:'html'}" data-summary="{$sessionTabSummary|escape:'html'}">{$sessionLanguage|upper}{if isset($username)}<a class="tab-edit" href="/edittext/{$mainSite->id}/{$sessionLanguage}" title="{$item_edit_lang_text|default:"Edit this text"}" aria-label="{$item_edit_lang_text|default:"Edit this text"}">✎</a>{/if}</li>
+                            {/if}
                         </ul>
                     </nav>
                 </div>
@@ -146,6 +153,14 @@
                         </article>
                     {/if}
                 {/foreach}
+                {if !isset($mainSite->locales[$sessionLanguage]) || !$mainSite->locales[$sessionLanguage]->description}
+                    <article id="txt_{$sessionLanguage}" class="disabled">
+                        <p class="vici-hint">
+                            {$item_no_lang_text|default:"There is no text in this language yet."}
+                            {if isset($username)}<a href="/edittext/{$mainSite->id}/{$sessionLanguage}">{$item_add_lang_text|default:"Add the first text in this language"}</a>{/if}
+                        </p>
+                    </article>
+                {/if}
 
 
                 <div class="sitelist-container-flex">
@@ -163,7 +178,7 @@
                     {/if}
                     {if $nearbySites->count() > 0}
                         <div class="sitelist">
-                            <h2>{$nearby_sites_label|default:"Nearby sites"}</h2>
+                            <h2>{$nearby_sites_label|default:"Nearby places"}</h2>
                             <ul>
                                 {foreach from=$nearbySites item=site}
                                     <li>
