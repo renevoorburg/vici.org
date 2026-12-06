@@ -5,6 +5,6 @@
         <br>
         {if isset($site->locales[$sessionLanguage]->summary) && $site->locales[$sessionLanguage]->summary ne ''}{$site->locales[$sessionLanguage]->summary}{else}{$site->defaultSummary}{/if}
         <br>
-        <span class="toponym">{$site->toponym->countryName[$sessionLanguage]}{if $site->toponym->placeName[$sessionLanguage]}, {$site->toponym->placeName[$sessionLanguage]}{/if}</span>{if $site->distance !== null} <span class="distance">({$site->distance} km)</span>{/if}
+        <span class="toponym">{$site->toponym->countryName[$sessionLanguage]}{if $site->toponym->placeName[$sessionLanguage]}, {$site->toponym->placeName[$sessionLanguage]}{/if}{if $site->distance !== null} ({$site->distance} km){/if}</span>
     </span>
 </div>
