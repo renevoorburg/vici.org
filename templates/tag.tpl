@@ -74,7 +74,22 @@
                 <div class="highlights-content">
                     <h2>{$highlights_title|default:"Highlights"}:</h2>
                     <div id="highlights-items" class="space-y-3">
-                        <!-- dynamic highlights -->
+                        {* server-rendered for crawlers / no-JS; updateHighlightsBox
+                           replaces this with the interactive version once loaded *}
+                        {foreach $tag_highlights|default:[] as $hl}
+                        <div class="highlight-box">
+                            {if $hl.img}<a href="/vici/{$hl.id}"><img src="https://images.vici.org/crop/w440xh248{$hl.img}" width="440" height="248" loading="lazy" class="highlight-image" alt="{$hl.title|escape}" /></a>{/if}
+                            <div class="highlight-info">
+                                <div class="highlight-content">
+                                    <div class="font-semibold"><a href="/vici/{$hl.id}">{$hl.title|escape}</a></div>
+                                    <div>{$hl.summary|escape}</div>
+                                </div>
+                                <div class="centered-flex">
+                                    <div class="marker-icon" data-icon-type="{$hl.kind}"></div>
+                                </div>
+                            </div>
+                        </div>
+                        {/foreach}
                     </div>
                 </div>
                 {if !$tag_is_auto && $tag_sites}

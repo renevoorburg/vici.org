@@ -145,6 +145,7 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_id', $tagId);
         $this->assign('tag_sites', $sites);
         $this->assign('tag_sites_heading', (new Translator($row['tl_lang']))->get('Places with this tag'));
+        $this->assign('tag_highlights', $this->siteRepo->getTagHighlights($tagId, $row['tl_lang']));
         $this->assign('meta_description', $metaDescription);
         $this->assign('canonical_url', $canonicalUrl);
         $this->assign('hreflang_alternates', $hreflangAlternates);
@@ -233,6 +234,7 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_sites', $sites);
         $this->assign('tag_sites_heading', $session->translator->get('Places with this tag'));
         $this->assign('tag_no_sites', $session->translator->get('No published places carry this tag.'));
+        $this->assign('tag_highlights', $this->siteRepo->getTagHighlights($tagId, $lang));
         $this->assign('meta_description', $metaDescription);
         $this->assign('meta_robots', 'noindex,follow');
         $this->assign('canonical_url', $canonicalUrl);
