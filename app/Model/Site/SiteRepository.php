@@ -91,12 +91,15 @@ class SiteRepository
         $latDelta = 25 / 111.0;
         $lngDelta = min(25 / (111.0 * max(cos(deg2rad($lat)), 0.1)), 180.0);
         $excludeSql = $excludeId !== null ? 'AND pnt_id != ?' : '';
+        // the GREATEST/LEAST clamp keeps acos() from returning NULL for
+        // near-identical points, where fp error can push the argument just
+        // over 1 — an unclamped acos silently drops the closest sites entirely
         $query = self::getBaseSelect() . "
             WHERE pnt_hide = 0
             $excludeSql
             AND pnt_lat BETWEEN ? AND ? AND pnt_lng BETWEEN ? AND ?
-            AND 6371*acos(cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat))) < ?
-            ORDER BY acos(cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat)))
+            AND 6371*acos(GREATEST(-1,LEAST(1,cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat))))) < ?
+            ORDER BY acos(GREATEST(-1,LEAST(1,cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat)))))
             LIMIT $number";
         $stmt = $this->db->prepare($query);
         $params = $excludeId !== null ? [$excludeId] : [];
@@ -107,9 +110,20 @@ class SiteRepository
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $sites = [];
         foreach ($result as $row) {
-            $sites[] = $this->mapRowToSite($row, $row['pnt_id']);
+            $site = $this->mapRowToSite($row, $row['pnt_id']);
+            $site->distance = round(self::distanceKm($lat, $lng,
+                (float)$row['pnt_lat'], (float)$row['pnt_lng']) * 2) / 2;
+            $sites[] = $site;
         }
         return new SiteCollection($sites);
+    }
+
+    private static function distanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $r1 = deg2rad($lat1);
+        $r2 = deg2rad($lat2);
+        return 6371 * acos(max(-1.0, min(1.0,
+            cos($r1) * cos($r2) * cos(deg2rad($lng2 - $lng1)) + sin($r1) * sin($r2))));
     }
 
     public function findRelevantMuseums(float $lat, float $lng): SiteCollection
@@ -128,9 +142,9 @@ class SiteRepository
                     pnt_hide=0 AND 
                     pnt_kind != 8 AND 
                     pnt_lat BETWEEN ? AND ? AND pnt_lng BETWEEN ? AND ? AND
-                    6371*acos(cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat))) < ?
+                    6371*acos(GREATEST(-1,LEAST(1,cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat))))) < ?
             ) 
-            ORDER BY acos(cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat)))"
+            ORDER BY acos(GREATEST(-1,LEAST(1,cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat)))))"
         );
         $stmt->execute([
             $lat - $latDelta, $lat + $latDelta, $lng - $lngDelta, $lng + $lngDelta,
