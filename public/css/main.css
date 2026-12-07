@@ -1113,6 +1113,11 @@ main.margin {
     flex-direction: column;
     gap: 1rem;
 }
+altcha-widget {
+    display: block;
+    width: 100%;
+    --altcha-max-width: none;
+}
 .vici-form-grid {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
