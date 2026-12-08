@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS extid_types (
     ext_patterns      TEXT         NULL,                -- JSON: valid_url/valid_tag/valid_id + url_to_tag/tag_to_url/url_to_id/id_to_url
     ext_example       VARCHAR(127) NULL,                -- sample value for input placeholder and admin test field
     ext_notation      VARCHAR(63)  NULL,                -- short display template with {id}; NULL → 'key:id' ('RIB {id}' → 'RIB 159')
-    ext_uri_template  VARCHAR(255) NULL,                -- canonical IRI template with {id} placeholder; NULL → derived display URL is used
+    ext_uri_template  VARCHAR(255) NULL,                -- canonical URI template with {id} placeholder; NULL → id_to_url rules derive it
     ext_rdf_predicate VARCHAR(255) NULL,                -- e.g. skos:exactMatch; NULL + no URI → sdo:identifier PropertyValue route
     ext_status        ENUM('input','display','inactive') NOT NULL DEFAULT 'input',
     ext_sort          SMALLINT     NOT NULL DEFAULT 0,
@@ -25,8 +25,8 @@ CREATE TABLE IF NOT EXISTS pnt_extid_lnk (
     pxl_pnt   INT UNSIGNED NOT NULL,                    -- points.pnt_id
     pxl_type  INT UNSIGNED NOT NULL,                    -- extid_types.ext_id
     pxl_value VARCHAR(255) NOT NULL,                    -- canonical id form ('12345', 'Q1636859', 'place=rome/rome-photos')
-    pxl_norm  VARCHAR(255) NOT NULL,                    -- normalized value for dedupe/compare
     pxl_added DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_pxl (pxl_pnt, pxl_type, pxl_norm),
+    -- the _ci collation makes this dedupe case-insensitive ('Q42' = 'q42')
+    UNIQUE KEY uq_pxl_value (pxl_pnt, pxl_type, pxl_value),
     KEY idx_pxl_type (pxl_type, pxl_pnt)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

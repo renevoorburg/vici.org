@@ -682,15 +682,14 @@ class SiteRepository
         $this->db->prepare("DELETE FROM pnt_extid_lnk WHERE pxl_pnt = :id")
             ->execute(['id' => $siteId]);
         $ins = $this->db->prepare(
-            "INSERT IGNORE INTO pnt_extid_lnk (pxl_pnt, pxl_type, pxl_value, pxl_norm)
-             VALUES (:pnt, :type, :value, :norm)"
+            "INSERT IGNORE INTO pnt_extid_lnk (pxl_pnt, pxl_type, pxl_value)
+             VALUES (:pnt, :type, :value)"
         );
         foreach ($resolved as [$typeId, $value]) {
             $ins->execute([
                 'pnt' => $siteId,
                 'type' => $typeId,
                 'value' => $value,
-                'norm' => mb_strtolower($value),
             ]);
         }
         return true;
