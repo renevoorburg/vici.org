@@ -195,7 +195,7 @@ class GeoJSON extends APICall
 
             $viciUrl = $this->session->getViciBase() . '/vici/' . $row['pnt_id'] . '/';
             $fullUrl = $perspective && !empty($row['extid'])
-                ? ($perspectiveType->idToUrl($row['extid']) ?: $viciUrl)
+                ? ($perspectiveType->uri($row['extid']) ?: $viciUrl)
                 : $viciUrl;
             
             // write output:

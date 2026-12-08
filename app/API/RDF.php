@@ -179,7 +179,7 @@ class RDF extends APICall
         // PropertyValue node instead (IDENTIFIERS.md §2.4)
         foreach ($site->identifiers as $identifier) {
             $type = $identifier->type;
-            $iri = $type !== null ? $type->rdfUri($identifier->value) : null;
+            $iri = $type !== null ? $type->uri($identifier->value) : null;
             if ($iri !== null) {
                 // ext_rdf_predicate holds a prefixed name (skos:exactMatch)
                 // or a full IRI — the latter compacts via the sdo: prefix

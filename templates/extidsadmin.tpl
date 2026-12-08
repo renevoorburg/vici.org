@@ -28,9 +28,9 @@
                 <label class="vici-label" for="ext_notation">{$extidsadmin_notation|default:"short notation template"} <span class="vici-hint">({$extidsadmin_notation_opt|default:"optional; needs"} <code>{ldelim}id{rdelim}</code>)</span></label>
                 <input class="vici-input vici-input--compact" type="text" id="ext_notation" name="ext_notation" value="{if $type}{$type->notation|escape}{/if}" maxlength="63" placeholder="RIB {ldelim}id{rdelim}">
 
-                <label class="vici-label" for="ext_uri_template">{$extidsadmin_uri_tpl|default:"canonical IRI template"} <span class="vici-hint">({$extidsadmin_uri_opt|default:"optional, needs"} <code>{ldelim}id{rdelim}</code>)</span></label>
+                <label class="vici-label" for="ext_uri_template">{$extidsadmin_uri_tpl|default:"URI template"} <span class="vici-hint">({$extidsadmin_uri_opt|default:"optional, needs"} <code>{ldelim}id{rdelim}</code>)</span></label>
                 <input class="vici-input vici-input--compact" type="text" id="ext_uri_template" name="ext_uri_template" value="{if $type}{$type->uriTemplate|escape}{/if}" maxlength="255" placeholder="https://example.org/entity/{ldelim}id{rdelim}">
-                <p class="vici-hint">{$extidsadmin_uri_hint|default:"When empty, the derived display URL is used for linked data; a type without any URI emits a schema:identifier PropertyValue."}</p>
+                <p class="vici-hint">{$extidsadmin_uri_hint|default:"The one canonical URI, used for links, JSON-LD and RDF alike. When empty, the id_to_url rules derive it; a type without any URI shows a text pill and emits a schema:identifier PropertyValue. Other URL forms are only recognized on input (valid_url)."}</p>
 
                 <label class="vici-label" for="ext_rdf_predicate">{$extidsadmin_rdf|default:"linked data predicate"}</label>
                 <input class="vici-input vici-input--compact" type="text" id="ext_rdf_predicate" name="ext_rdf_predicate" value="{if $type}{$type->rdfPredicate|escape}{/if}" maxlength="255" placeholder="skos:exactMatch">
