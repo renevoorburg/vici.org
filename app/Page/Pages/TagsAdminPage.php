@@ -12,7 +12,7 @@ use Vici\Model\Site\Tag\TagRepository;
  * Management page for tags (TAGS.md). Trusted users manage labels and
  * descriptions in all languages and create new tags. Admins additionally
  * manage slugs, theme texts, the visibility toggle, predicate/object,
- * merge and delete.
+ * bulk image tagging, merge and delete.
  */
 class TagsAdminPage extends PageRenderer
 {
@@ -36,7 +36,7 @@ class TagsAdminPage extends PageRenderer
             if (!$session->isCsrfTokenValid($_POST['csrf_token'] ?? null)) {
                 $error = 'Invalid form token. Please reload the page and try again.';
             } else {
-                $error = $this->handlePost($repo, $session->getDBConnector(), $session->getAvailableLanguages());
+                $error = $this->handlePost($repo, $session->getDBConnector(), $session->getAvailableLanguages(), $session->getUser()->getId());
                 if ($error === null) {
                     // PRG: reload detail (or list after merge/delete)
                     $target = (int)($_POST['tag_id'] ?? 0);
@@ -74,6 +74,7 @@ class TagsAdminPage extends PageRenderer
             $this->assign('tag_langs', $langs);
             $this->assign('predicates', $repo->getPredicates());
             $this->assign('use_count', $repo->getUseCount($tagId));
+            $this->assign('taggable_images', $repo->countSiteImagesWithoutTag($tagId));
         } else {
             $this->assign('tag_id', 0);
             $this->assign('tags', $repo->listAll());
@@ -82,7 +83,7 @@ class TagsAdminPage extends PageRenderer
         $this->assign('title', $session->translator->get('Tags'));
     }
 
-    private function handlePost(TagRepository $repo, DBConnector $db, array $languages): ?string
+    private function handlePost(TagRepository $repo, DBConnector $db, array $languages, int $userId): ?string
     {
         $isAdmin = $this->getTemplateVars('is_admin');
 
@@ -139,6 +140,13 @@ class TagsAdminPage extends PageRenderer
 
                 case 'save_images':
                     $repo->setImgStrict($tagId, isset($_POST['img_strict']));
+                    return null;
+
+                case 'tag_all_images':
+                    if (!$isAdmin) {
+                        return 'Only admins can tag all images.';
+                    }
+                    $repo->linkAllSiteImages($tagId, $userId);
                     return null;
 
                 case 'merge':

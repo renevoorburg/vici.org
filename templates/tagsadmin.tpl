@@ -60,51 +60,64 @@
             </form>
 
             {if $is_trusted}
-            <form method="post" action="/tags">
-                <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-                <input type="hidden" name="tag_id" value="{$tag_id|escape}">
-                <input type="hidden" name="action" value="save_images">
+            <section class="tagsadmin-section">
                 <h3>{$tagsadmin_images|default:"Images"}</h3>
-                <label><input type="checkbox" id="img_strict" name="img_strict" {if $tag.tag_img_strict}checked{/if}> {$tagsadmin_img_strict|default:"only show images carrying this tag"}</label>
-                <p class="vici-hint">{$tagsadmin_img_strict_hint|default:"When on, the tag page only shows images that carry the tag themselves — in the highlights, the look-around slideshow and the marker image. When off, images of any tagged place may appear."}</p>
-                <input type="submit" class="vici-btn" value="{$tagsadmin_save_images|default:"Save images"}">
-            </form>
+                <form method="post" action="/tags">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                    <input type="hidden" name="action" value="save_images">
+                    <label><input type="checkbox" id="img_strict" name="img_strict" {if $tag.tag_img_strict}checked{/if}> {$tagsadmin_img_strict|default:"only show images carrying this tag"}</label>
+                    <p class="vici-hint">{$tagsadmin_img_strict_hint|default:"When on, the tag page only shows images that carry the tag themselves — in the highlights, the look-around slideshow and the marker image. When off, images of any tagged place may appear."}</p>
+                    <input type="submit" class="vici-btn" value="{$tagsadmin_save_images|default:"Save images"}">
+                </form>
+                {if $is_admin}
+                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_tag_all_images_confirm|default:"Give this tag to all images of tagged places?"|escape:'html'}');">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                    <input type="hidden" name="action" value="tag_all_images">
+                    <p class="vici-hint">{$tagsadmin_tag_all_images_hint|default:"Adds this tag to every image attached to a tagged place — as if you tagged each image on its own page. There is no bulk undo."}</p>
+                    <input type="submit" class="vici-btn vici-btn--danger" value="{$tagsadmin_tag_all_images|default:"Give all images this tag"} ({$taggable_images|default:0})"{if !$taggable_images} disabled{/if}>
+                </form>
+                {/if}
+            </section>
             {/if}
 
             {if $is_admin}
-            <form method="post" action="/tags">
-                <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-                <input type="hidden" name="tag_id" value="{$tag_id|escape}">
-                <input type="hidden" name="action" value="save_predicate">
+            <section class="tagsadmin-section">
                 <h3>{$tagsadmin_ld|default:"Linked data"}</h3>
-                <label class="vici-label" for="predicate">{$tagsadmin_predicate|default:"Predicate (managed vocabulary)"}</label>
-                <select class="vici-select" id="predicate" name="predicate">
-                    <option value="">—</option>
-                    {foreach $predicates as $p}
-                    <option value="{$p.tp_predicate|escape}" {if $tag.tag_predicate == $p.tp_predicate}selected{/if}>{$p.tp_predicate|escape}{if $p.tp_note} ({$p.tp_note|escape}){/if}</option>
-                    {/foreach}
-                </select>
-                <label class="vici-label" for="object">{$tagsadmin_object|default:"Object (http(s) URI)"}</label>
-                <input class="vici-input" type="text" id="object" name="object" value="{$tag.tag_object|default:''|escape}">
-                <input type="submit" class="vici-btn" value="{$tagsadmin_save_ld|default:"Save linked data"}">
-            </form>
+                <form method="post" action="/tags">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                    <input type="hidden" name="action" value="save_predicate">
+                    <label class="vici-label" for="predicate">{$tagsadmin_predicate|default:"Predicate (managed vocabulary)"}</label>
+                    <select class="vici-select" id="predicate" name="predicate">
+                        <option value="">—</option>
+                        {foreach $predicates as $p}
+                        <option value="{$p.tp_predicate|escape}" {if $tag.tag_predicate == $p.tp_predicate}selected{/if}>{$p.tp_predicate|escape}{if $p.tp_note} ({$p.tp_note|escape}){/if}</option>
+                        {/foreach}
+                    </select>
+                    <label class="vici-label" for="object">{$tagsadmin_object|default:"Object (http(s) URI)"}</label>
+                    <input class="vici-input" type="text" id="object" name="object" value="{$tag.tag_object|default:''|escape}">
+                    <input type="submit" class="vici-btn" value="{$tagsadmin_save_ld|default:"Save linked data"}">
+                </form>
+            </section>
 
-
-            <form method="post" action="/tags">
-                <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-                <input type="hidden" name="tag_id" value="{$tag_id|escape}">
-                <input type="hidden" name="action" value="merge">
+            <section class="tagsadmin-section">
                 <h3>{$tagsadmin_merge|default:"Merge into another tag"}</h3>
-                <input class="vici-input vici-input--compact" type="number" name="merge_into" min="1" placeholder="tag id">
-                <input type="submit" class="vici-btn" value="{$tagsadmin_merge_btn|default:"Merge"}">
-            </form>
-
-            <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_delete_confirm|default:"Delete this tag and all its links?"|escape:'html'}');">
-                <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-                <input type="hidden" name="tag_id" value="{$tag_id|escape}">
-                <input type="hidden" name="action" value="delete">
-                <input type="submit" class="vici-btn" value="{$tagsadmin_delete|default:"Delete tag"}">
-            </form>
+                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_merge_confirm|default:"Merge this tag into the target and delete it?"|escape:'html'}');">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                    <input type="hidden" name="action" value="merge">
+                    <input class="vici-input vici-input--compact" type="number" name="merge_into" min="1" placeholder="tag id">
+                    <input type="submit" class="vici-btn" value="{$tagsadmin_merge_btn|default:"Merge"}">
+                </form>
+                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_delete_confirm|default:"Delete this tag and all its links?"|escape:'html'}');">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="submit" class="vici-btn vici-btn--danger" value="{$tagsadmin_delete|default:"Delete tag"}">
+                </form>
+            </section>
             {/if}
         {else}
             <form method="post" action="/tags" class="vici-form-grid tagsadmin-create">

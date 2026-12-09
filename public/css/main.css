@@ -1871,6 +1871,20 @@ main.tagsadmin .tagsadmin-create {
     max-width: 26rem;
     margin-bottom: 1.5rem;
 }
+/* functional groups below the labels form are separated by a rule —
+   keeps the stacked forms scannable */
+main.tagsadmin .tagsadmin-section {
+    border-top: 1px solid #e2e8f0;
+    margin-top: 1.5rem;
+    padding-top: 0.5rem;
+}
+main.tagsadmin .tagsadmin-section form + form {
+    margin-top: 0.75rem;
+}
+.vici-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
 /* the tags overview has six columns incl. long predicate/object URIs —
    wider than the default stats-table cap, narrow columns never wrap,
    URIs wrap anywhere (a table never shrinks below its min-content) */

@@ -52,7 +52,10 @@ Beheerders (admins) kunnen daarnaast:
   geldt in plaats van de tag zelf;
 - per taal de slug instellen en de themapagina aan/uit zetten;
 - tags samenvoegen of verwijderen;
-- tags van predicaat/object voorzien.
+- tags van predicaat/object voorzien;
+- in één keer alle afbeeldingen van getagde plaatsen de tag geven
+  (bulk-actie onder "Afbeeldingen", rode knop met het aantal
+  kandidaten; er is geen bulk-ongedaan-maken).
 
 De slug-default is het label. De slug is globaal uniek (de URL
 `/tag/{slug}` bevat geen taal); bij een conflict krijgt een automatisch

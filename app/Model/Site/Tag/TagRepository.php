@@ -226,6 +226,40 @@ class TagRepository
     }
 
     /**
+     * Images attached to sites carrying the tag but not carrying it
+     * themselves — the candidates for linkAllSiteImages().
+     */
+    public function countSiteImagesWithoutTag(int $tagId): int
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) FROM pnt_img_lnk l
+             JOIN pnt_tag_lnk p ON p.ptl_pnt = l.pil_pnt AND p.ptl_tag = :tag
+             LEFT JOIN img_tag_lnk it ON it.itl_img = l.pil_img AND it.itl_tag = :tag2
+             WHERE it.itl_img IS NULL"
+        );
+        $stmt->execute(['tag' => $tagId, 'tag2' => $tagId]);
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * Admin bulk action: gives the tag to every image attached to a
+     * tagged site, as if each image were tagged on its own page.
+     * INSERT IGNORE skips images already carrying the tag. Returns the
+     * number of links added.
+     */
+    public function linkAllSiteImages(int $tagId, int $userId): int
+    {
+        $stmt = $this->db->prepare(
+            "INSERT IGNORE INTO img_tag_lnk (itl_tag, itl_img, itl_user)
+             SELECT :tag, l.pil_img, :user
+             FROM pnt_img_lnk l
+             JOIN pnt_tag_lnk p ON p.ptl_pnt = l.pil_pnt AND p.ptl_tag = :tag2"
+        );
+        $stmt->execute(['tag' => $tagId, 'user' => $userId, 'tag2' => $tagId]);
+        return $stmt->rowCount();
+    }
+
+    /**
      * Tags linked to a site, for the pills on the detail page.
      */
     public function getForSite(int $pntId, array $langChain): array
