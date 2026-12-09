@@ -70,3 +70,13 @@ CREATE TABLE IF NOT EXISTS pnt_tag_lnk (
     PRIMARY KEY (ptl_pnt, ptl_tag),
     KEY idx_ptl_tag (ptl_tag)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- same shape as pnt_tag_lnk, for tags on images
+CREATE TABLE IF NOT EXISTS img_tag_lnk (
+    itl_tag INT UNSIGNED NOT NULL,
+    itl_img INT UNSIGNED NOT NULL,
+    itl_user INT UNSIGNED NOT NULL,
+    itl_added DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (itl_img, itl_tag),
+    KEY idx_itl_tag (itl_tag)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

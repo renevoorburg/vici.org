@@ -57,13 +57,15 @@ class TagRepository
     {
         $stmt = $this->db->prepare(
             "SELECT tl_label, tl_lang, use_count FROM (
-                 SELECT tl.tl_label, tl.tl_lang, COUNT(l.ptl_pnt) AS use_count,
+                 SELECT tl.tl_label, tl.tl_lang,
+                        COUNT(DISTINCT l.ptl_pnt) + COUNT(DISTINCT i.itl_img) AS use_count,
                         ROW_NUMBER() OVER (
                             PARTITION BY tl.tl_tag
                             ORDER BY (tl.tl_lang = :lang) DESC, tl.tl_label
                         ) AS pref
                  FROM tag_labels tl
                  LEFT JOIN pnt_tag_lnk l ON l.ptl_tag = tl.tl_tag
+                 LEFT JOIN img_tag_lnk i ON i.itl_tag = tl.tl_tag
                  WHERE tl.tl_label LIKE :prefix
                  GROUP BY tl.tl_tag, tl.tl_label, tl.tl_lang
              ) ranked
@@ -209,14 +211,45 @@ class TagRepository
         )->execute(['tag' => $tagId, 'pnt' => $pntId]);
     }
 
+    public function linkToImage(int $tagId, int $imgId, int $userId): void
+    {
+        $this->db->prepare(
+            "INSERT IGNORE INTO img_tag_lnk (itl_tag, itl_img, itl_user) VALUES (:tag, :img, :user)"
+        )->execute(['tag' => $tagId, 'img' => $imgId, 'user' => $userId]);
+    }
+
+    public function unlinkFromImage(int $tagId, int $imgId): void
+    {
+        $this->db->prepare(
+            "DELETE FROM img_tag_lnk WHERE itl_tag = :tag AND itl_img = :img"
+        )->execute(['tag' => $tagId, 'img' => $imgId]);
+    }
+
     /**
-     * Tags linked to a site, for the pills on the detail page. The label is
-     * resolved along $langChain (active language, then browser preferences,
-     * then any language — see Session::getLanguageChain). page_url points to
-     * the most preferred curated language version when one exists, otherwise
-     * to the automatic /tag/{id} page.
+     * Tags linked to a site, for the pills on the detail page.
      */
     public function getForSite(int $pntId, array $langChain): array
+    {
+        return $this->getForLinkTable('pnt_tag_lnk', 'ptl_tag', 'ptl_pnt', $pntId, $langChain);
+    }
+
+    /**
+     * Tags linked to an image, for the pills on the image page.
+     */
+    public function getForImage(int $imgId, array $langChain): array
+    {
+        return $this->getForLinkTable('img_tag_lnk', 'itl_tag', 'itl_img', $imgId, $langChain);
+    }
+
+    /**
+     * Shared body for getForSite/getForImage. The label is resolved along
+     * $langChain (active language, then browser preferences, then any
+     * language — see Session::getLanguageChain). page_url points to the most
+     * preferred curated language version when one exists, otherwise to the
+     * automatic /tag/{id} page. The link table and its columns are passed
+     * as literals — never user input.
+     */
+    private function getForLinkTable(string $linkTable, string $tagCol, string $entityCol, int $entityId, array $langChain): array
     {
         if ($langChain === []) {
             return [];
@@ -226,15 +259,15 @@ class TagRepository
         // codes are bound parameters, never interpolated into the SQL.
         $placeholders = implode(',', array_fill(0, count($langChain), '?'));
         $stmt = $this->db->prepare(
-            "SELECT l.ptl_tag, tl.tl_label AS label, tl.tl_slug AS slug,
+            "SELECT l.$tagCol AS tag_id, tl.tl_label AS label, tl.tl_slug AS slug,
                     tl.tl_lang AS label_lang,
                     (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL) AS has_text
-             FROM pnt_tag_lnk l
-             JOIN tag_labels tl ON tl.tl_tag = l.ptl_tag
-             WHERE l.ptl_pnt = ?
-             ORDER BY l.ptl_tag, FIELD(tl.tl_lang, $placeholders)"
+             FROM $linkTable l
+             JOIN tag_labels tl ON tl.tl_tag = l.$tagCol
+             WHERE l.$entityCol = ?
+             ORDER BY l.$tagCol, FIELD(tl.tl_lang, $placeholders)"
         );
-        $stmt->execute(array_merge([$pntId], $langChain));
+        $stmt->execute(array_merge([$entityId], $langChain));
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         // per tag, the first row along the preference chain gives the
         // label; the link target is the most preferred language version
@@ -242,7 +275,7 @@ class TagRepository
         // language. Without any theme page the pill links to /tag/{id}.
         $byTag = [];
         foreach ($rows as $row) {
-            $tagId = $row['ptl_tag'];
+            $tagId = (int)$row['tag_id'];
             if (!isset($byTag[$tagId])) {
                 $byTag[$tagId] = [
                     'ptl_tag' => $tagId,
@@ -470,7 +503,7 @@ class TagRepository
     {
         $stmt = $this->db->query(
             "SELECT t.tag_id, t.tag_predicate, t.tag_object,
-                    COUNT(DISTINCT l.ptl_pnt) AS use_count,
+                    COUNT(DISTINCT l.ptl_pnt) + COUNT(DISTINCT i.itl_img) AS use_count,
                     GROUP_CONCAT(DISTINCT CONCAT(tl.tl_label, ' (', tl.tl_lang, ')') ORDER BY tl.tl_lang SEPARATOR ', ') AS labels,
                     GROUP_CONCAT(DISTINCT IF(tl.tl_descr IS NOT NULL AND tl.tl_descr <> '',
                         CONCAT(tl.tl_descr, ' (', tl.tl_lang, ')'), NULL)
@@ -480,6 +513,7 @@ class TagRepository
                         ORDER BY tl.tl_lang SEPARATOR ', ') AS titles
              FROM tags t
              LEFT JOIN pnt_tag_lnk l ON l.ptl_tag = t.tag_id
+             LEFT JOIN img_tag_lnk i ON i.itl_tag = t.tag_id
              LEFT JOIN tag_labels tl ON tl.tl_tag = t.tag_id
              GROUP BY t.tag_id
              ORDER BY use_count DESC, t.tag_id"
@@ -535,8 +569,11 @@ class TagRepository
 
     public function getUseCount(int $tagId): int
     {
-        $stmt = $this->db->prepare("SELECT COUNT(*) FROM pnt_tag_lnk WHERE ptl_tag = :tag");
-        $stmt->execute(['tag' => $tagId]);
+        $stmt = $this->db->prepare(
+            "SELECT (SELECT COUNT(*) FROM pnt_tag_lnk WHERE ptl_tag = :tag_p)
+                  + (SELECT COUNT(*) FROM img_tag_lnk WHERE itl_tag = :tag_i)"
+        );
+        $stmt->execute(['tag_p' => $tagId, 'tag_i' => $tagId]);
         return (int)$stmt->fetchColumn();
     }
 
@@ -683,6 +720,10 @@ class TagRepository
                 ->execute(['into' => $intoId, 'from' => $fromId]);
             $this->db->prepare("DELETE FROM pnt_tag_lnk WHERE ptl_tag = :from")
                 ->execute(['from' => $fromId]);
+            $this->db->prepare("UPDATE IGNORE img_tag_lnk SET itl_tag = :into WHERE itl_tag = :from")
+                ->execute(['into' => $intoId, 'from' => $fromId]);
+            $this->db->prepare("DELETE FROM img_tag_lnk WHERE itl_tag = :from")
+                ->execute(['from' => $fromId]);
             $this->db->prepare("UPDATE IGNORE tag_labels SET tl_tag = :into WHERE tl_tag = :from")
                 ->execute(['into' => $intoId, 'from' => $fromId]);
             $this->db->prepare("DELETE FROM tag_labels WHERE tl_tag = :from")
@@ -701,6 +742,7 @@ class TagRepository
         $this->db->beginTransaction();
         try {
             $this->db->prepare("DELETE FROM pnt_tag_lnk WHERE ptl_tag = :id")->execute(['id' => $tagId]);
+            $this->db->prepare("DELETE FROM img_tag_lnk WHERE itl_tag = :id")->execute(['id' => $tagId]);
             $this->db->prepare("DELETE FROM tag_labels WHERE tl_tag = :id")->execute(['id' => $tagId]);
             $this->db->prepare("DELETE FROM tags WHERE tag_id = :id")->execute(['id' => $tagId]);
             $this->db->commit();

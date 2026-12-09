@@ -125,4 +125,8 @@ Search Console.
   beschrijving (kort, nullable), thematekst (nullable; aanwezigheid
   bepaalt of de themapagina in die taal bestaat)
 - `pnt_tag_lnk` — tag_id, pnt_id, toegevoegd door/wanneer
+- `img_tag_lnk` — tag_id, img_id, toegevoegd door/wanneer; tags op
+  `/image/{id}` werken identiek (zelfde pill-editor, zelfde rechten:
+  confirmed users), maar tellen niet mee voor `images.php?tag=` of
+  de themapagina's
 - vocabulaire-tabel voor de toegestane predicaten
