@@ -82,7 +82,7 @@ class GeoJSON extends APICall
             if ((bool)$st->fetchColumn()) {
                 $tagImgStrictSQL = " AND img_id IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId) ";
                 $imgSelect = "(SELECT i.img_path FROM pnt_img_lnk pl "
-                    . "JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 "
+                    . "JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 AND i.img_path <> '' "
                     . "WHERE pl.pil_pnt = pnt_id "
                     . "AND pl.pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId) "
                     . "ORDER BY pl.pil_dflt DESC, pl.pil_img LIMIT 1) AS img_path";
@@ -169,7 +169,7 @@ class GeoJSON extends APICall
                     . "FROM points " 
                     . "LEFT JOIN pkinds ON pkind_id=pnt_kind "
                     . $imgJoins
-                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 " . $tagImgStrictSQL . "GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
+                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 AND img_path <> '' " . $tagImgStrictSQL . "GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
                     //. "LEFT JOIN pmetadata ON pnt_id=pmeta_pnt_id "
                     . "LEFT JOIN psummaries ON pnt_id=psum_pnt_id AND psum_lang='".$lng."' "
                     .$perspectivePointJoinSQL
@@ -186,7 +186,7 @@ class GeoJSON extends APICall
                     . "LEFT JOIN pkinds ON pkind_id=pnt_kind "
                     . $imgJoins
                     . "LEFT JOIN pmetadata ON pnt_id=pmeta_pnt_id "
-                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 " . $tagImgStrictSQL . "GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
+                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 AND img_path <> '' " . $tagImgStrictSQL . "GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
                     . "LEFT JOIN psummaries ON pnt_id=psum_pnt_id AND psum_lang='".$lng."' "
                     . "WHERE pnt_hide=0 "
                     . $focusPointRestrictSQL
