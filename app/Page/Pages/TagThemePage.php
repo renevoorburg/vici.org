@@ -264,14 +264,10 @@ class TagThemePage extends PageRenderer
         }
         $strict = !empty($tag['tag_img_strict']);
         $translator = $session->translator;
-        $this->assign('tag_hint_lead', $translator->get('Want to contribute?'));
+        $this->assign('tag_hint_lead', $translator->get('Want to contribute to this theme page?'));
         $this->assign('tag_hint_pre', $translator->get(
-            $strict ? 'Tag a place and its image with' : 'Tag a place with'));
+            $strict ? 'Tag place and image with' : 'Tag place with'));
         $this->assign('tag_pill_label', $pillLabel);
-        $this->assign('tag_hint_post', $translator->get(
-            $strict
-                ? '— via the tag field on the place or image page.'
-                : '— via the tag field on the place page.'));
     }
 
     private function representativeImage(int $tagId): ?string

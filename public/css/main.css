@@ -1760,31 +1760,19 @@ main.tagpage-home {
     padding: 0.5rem 1rem;
     background: #eef2ff;
     border-radius: 0.25rem;
-    /* title/description left, contribution hint docked at the right */
-    display: flex;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-}
-.tagpage-intro-text {
-    flex: 1;
-    min-width: 15rem;
 }
 .tagpage-intro h1 {
     margin: 0.25rem 0;
 }
-/* contribution hint for confirmed users: the dashed border echoes the
-   tag-add toggle, the pill inside it looks like an editor pill */
+/* contribution hint for confirmed users: a slim bar docked flush under
+   the map, sharing its width and bottom-right rounding */
 .tag-hint {
-    margin-left: auto;
-    max-width: 26rem;
+    margin: 0;
+    padding: 0.4rem 1rem;
     font-size: 0.85rem;
-    line-height: 1.5;
     color: #4a5568;
-    background: #f6fafd;
-    border: 1px dashed #9cb3d9;
-    border-radius: 0.25rem;
-    padding: 0.35rem 0.7rem;
+    background: #eef2ff;
+    border-radius: 0 0 0.25rem 0;
 }
 .tag-hint strong {
     color: #2d3748;
