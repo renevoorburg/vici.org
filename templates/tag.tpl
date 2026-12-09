@@ -41,8 +41,16 @@
     <main class="tagpage-home">
         <div class="tagpage-leftcol">
             <div class="tagpage-intro">
-                <h1>{if $tag_is_auto}{if $tag_prefix|default:''}{$tag_prefix|escape} {/if}<span class="tag-heading-pill">{$tag_title|escape}</span>{else}{$tag_title|escape}{/if}</h1>
-                {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
+                <div class="tagpage-intro-text">
+                    <h1>{if $tag_is_auto}{if $tag_prefix|default:''}{$tag_prefix|escape} {/if}<span class="tag-heading-pill">{$tag_title|escape}</span>{else}{$tag_title|escape}{/if}</h1>
+                    {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
+                </div>
+                {if $can_add_tags}
+                <div class="tag-hint">
+                    <strong>{$tag_hint_lead|escape}</strong><br>
+                    {$tag_hint_pre|escape} <span class="tag-hint-pill">{$tag_pill_label|escape}</span> {$tag_hint_post|escape}
+                </div>
+                {/if}
             </div>
             <div id="map"></div>
             {if $tag_is_auto}

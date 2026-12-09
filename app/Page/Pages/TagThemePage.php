@@ -135,6 +135,9 @@ class TagThemePage extends PageRenderer
             ];
         }
 
+        $hintLabel = $this->tagRepo->getPreferredLabel($tagId, $session->getLanguageChain());
+        $this->assignContribHint($session, $tag, trim((string)($hintLabel['tl_label'] ?? $row['tl_label'])));
+
         $this->assign('show_footer_arrow', true);
         $this->assign('tag_is_auto', false);
         $this->assign('lang', $row['tl_lang']);
@@ -163,7 +166,6 @@ class TagThemePage extends PageRenderer
             $this->renderNotFound($session);
             return;
         }
-
         $version = $this->tagRepo->getPreferredTextVersion($tagId, $session->getLanguageChain());
         if ($version !== null) {
             $this->redirect('/tag/' . rawurlencode($version['tl_slug']));
@@ -174,6 +176,7 @@ class TagThemePage extends PageRenderer
         $label = $this->tagRepo->getPreferredLabel($tagId, $langChain);
         $labelText = trim((string)($label['tl_label'] ?? ''));
         $tagTitle = $labelText !== '' ? $labelText : 'Tag ' . $tagId;
+        $this->assignContribHint($session, $tag, $tagTitle);
         // lowercase prefix — except German, where nouns are capitalized
         $tagWord = $session->translator->get('Tag');
         $tagPrefix = ($lang === 'de' ? $tagWord : mb_strtolower($tagWord)) . ':';
@@ -244,6 +247,31 @@ class TagThemePage extends PageRenderer
         $this->assign('og_locale', $this->ogLocale($lang));
         $this->assign('article_modified', null);
         $this->assign('jsonld', $this->encodeJsonLd($jsonLd));
+    }
+
+    /**
+     * Confirmed users get a small hint on how to grow this page: tag a
+     * place with the shown tag — on strict tag pages the image needs the
+     * tag too, so the hint says so. UI chrome, in the session language.
+     */
+    private function assignContribHint(Session $session, ?array $tag, string $pillLabel): void
+    {
+        $user = $session->hasUser() ? $session->getUser() : null;
+        $canAddTags = $user !== null && $user->isConfirmed();
+        $this->assign('can_add_tags', $canAddTags);
+        if (!$canAddTags) {
+            return;
+        }
+        $strict = !empty($tag['tag_img_strict']);
+        $translator = $session->translator;
+        $this->assign('tag_hint_lead', $translator->get('Want to contribute?'));
+        $this->assign('tag_hint_pre', $translator->get(
+            $strict ? 'Tag a place and its image with' : 'Tag a place with'));
+        $this->assign('tag_pill_label', $pillLabel);
+        $this->assign('tag_hint_post', $translator->get(
+            $strict
+                ? '— via the tag field on the place or image page.'
+                : '— via the tag field on the place page.'));
     }
 
     private function representativeImage(int $tagId): ?string
