@@ -66,11 +66,18 @@ class Images extends APICall
 
         // theme pages (TAGS.md) restrict the slideshow to points carrying the
         // tag; the zoom restriction is meaningless there (the map fits all
-        // tagged points, however spread out), so it is dropped
+        // tagged points, however spread out), so it is dropped. A strict tag
+        // additionally requires the image itself to carry the tag.
         $useZoomRestriction = true;
         if (isset($_GET['tag']) && (int)$_GET['tag'] > 0) {
-            $filterSQL .= ' AND p2.pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ' . (int)$_GET['tag'] . ')';
+            $tagId = (int)$_GET['tag'];
+            $filterSQL .= ' AND p2.pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ' . $tagId . ')';
             $useZoomRestriction = false;
+            $st = $this->db->prepare("SELECT tag_img_strict FROM tags WHERE tag_id = ?");
+            $st->execute([$tagId]);
+            if ((bool)$st->fetchColumn()) {
+                $filterSQL .= ' AND i2.img_id IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = ' . $tagId . ')';
+            }
         }
         $zoomRestrictSQL = $useZoomRestriction ? ' AND k2.pkind_low <= :zoom' : '';
 

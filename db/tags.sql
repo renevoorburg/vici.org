@@ -12,8 +12,15 @@
 CREATE TABLE IF NOT EXISTS tags (
     tag_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     tag_predicate VARCHAR(255) NULL DEFAULT NULL,  -- chosen from tag_predicates
-    tag_object VARCHAR(255) NULL DEFAULT NULL      -- validated as URI by the admin UI
+    tag_object VARCHAR(255) NULL DEFAULT NULL,     -- validated as URI by the admin UI
+    tag_img_strict TINYINT(1) NOT NULL DEFAULT 0   -- admin toggle: tag pages show only images carrying this tag
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- tag_img_strict: when on, /tag/{id} and /tag/{slug} only show images
+-- that carry the tag themselves (highlights, slideshow, marker image,
+-- og:image). Idempotent for existing installs.
+ALTER TABLE tags
+    ADD COLUMN IF NOT EXISTS tag_img_strict TINYINT(1) NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS tag_predicates (
     tp_predicate VARCHAR(255) PRIMARY KEY,
@@ -69,4 +76,14 @@ CREATE TABLE IF NOT EXISTS pnt_tag_lnk (
     ptl_added DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (ptl_pnt, ptl_tag),
     KEY idx_ptl_tag (ptl_tag)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- same shape as pnt_tag_lnk, for tags on images
+CREATE TABLE IF NOT EXISTS img_tag_lnk (
+    itl_tag INT UNSIGNED NOT NULL,
+    itl_img INT UNSIGNED NOT NULL,
+    itl_user INT UNSIGNED NOT NULL,
+    itl_added DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (itl_img, itl_tag),
+    KEY idx_itl_tag (itl_tag)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

@@ -44,6 +44,36 @@ class ImagePage extends PageRenderer
             exit;
         }
 
+        // inline tag editing, same rights as on /vici/{id}: confirmed users
+        // may add or remove tag links (unknown labels are skipped — the
+        // picker only offers existing tags anyway)
+        $tagRepo = new \Vici\Model\Site\Tag\TagRepository($db);
+        $canAddTags = $user !== null && $user->isConfirmed();
+        if ($image !== null && $canAddTags && $_SERVER['REQUEST_METHOD'] === 'POST'
+            && (isset($_POST['add_tags']) || isset($_POST['remove_tags']))
+            && $session->isCsrfTokenValid($_POST['csrf_token'] ?? null)) {
+            $changed = false;
+            foreach ((array)($_POST['remove_tags'] ?? []) as $tagId) {
+                $tagRepo->unlinkFromImage((int)$tagId, $image->id);
+                $changed = true;
+            }
+            foreach ((array)($_POST['add_tags'] ?? []) as $label) {
+                $label = mb_substr(trim((string)$label), 0, 63);
+                if (mb_strlen($label) < 2) {
+                    continue;
+                }
+                $tagId = $tagRepo->findTagByLabel($label);
+                if ($tagId !== null) {
+                    $tagRepo->linkToImage($tagId, $image->id, $user->getId());
+                    $changed = true;
+                }
+            }
+            if ($changed) {
+                header('Location: /image/' . $image->id);
+                exit;
+            }
+        }
+
         if ($image === null) {
             http_response_code(404);
             $this->setTemplate('notfound.tpl');
@@ -53,6 +83,8 @@ class ImagePage extends PageRenderer
         }
 
         $this->assign('image', $image);
+        $this->assign('image_tags', $tagRepo->getForImage($image->id, $session->getLanguageChain()));
+        $this->assign('can_add_tags', $canAddTags);
         $this->assign('can_edit', $canEdit);
         $this->assign('is_admin', $isAdmin);
 

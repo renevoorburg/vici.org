@@ -59,6 +59,18 @@
                 <input type="submit" class="vici-btn" value="{$tagsadmin_save|default:"Save labels"}">
             </form>
 
+            {if $is_trusted}
+            <form method="post" action="/tags">
+                <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                <input type="hidden" name="action" value="save_images">
+                <h3>{$tagsadmin_images|default:"Images"}</h3>
+                <label><input type="checkbox" id="img_strict" name="img_strict" {if $tag.tag_img_strict}checked{/if}> {$tagsadmin_img_strict|default:"only show images carrying this tag"}</label>
+                <p class="vici-hint">{$tagsadmin_img_strict_hint|default:"When on, the tag page only shows images that carry the tag themselves — in the highlights, the look-around slideshow and the marker image. When off, images of any tagged place may appear."}</p>
+                <input type="submit" class="vici-btn" value="{$tagsadmin_save_images|default:"Save images"}">
+            </form>
+            {/if}
+
             {if $is_admin}
             <form method="post" action="/tags">
                 <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
@@ -76,6 +88,7 @@
                 <input class="vici-input" type="text" id="object" name="object" value="{$tag.tag_object|default:''|escape}">
                 <input type="submit" class="vici-btn" value="{$tagsadmin_save_ld|default:"Save linked data"}">
             </form>
+
 
             <form method="post" action="/tags">
                 <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">

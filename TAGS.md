@@ -42,7 +42,8 @@ Tagbeheer gebeurt op de `/tags`-pagina, zichtbaar in het menu voor
 vertrouwde (trusted) gebruikers. Vertrouwde gebruikers kunnen:
 
 - nieuwe tags aanmaken (label + taal);
-- per taal het label en de korte beschrijving aanpassen.
+- per taal het label en de korte beschrijving aanpassen;
+- aangeven dat een tagpagina alleen afbeeldingen toont die zelf de tag dragen (`tag_img_strict`).
 
 Beheerders (admins) kunnen daarnaast:
 
@@ -94,6 +95,11 @@ klikbaar:
 - De pagina toont een kaart met alleen de punten met die tag — "plat",
   dus alle punten ongeacht zoomniveau (`geojson.php` ondersteunt al
   `?flat`; er komt een filter op tag bij).
+- `tags.tag_img_strict` (toggle voor tagbeheerders, standaard uit): dan mogen op de
+  tagpagina alleen afbeeldingen verschijnen die zélf de tag dragen —
+  in de highlights, de Look-around-slideshow, de markerafbeelding en
+  og:image. Een highlight toont dan de getagde default-image van de
+  plek, anders een andere getagde image, anders geen afbeelding.
 - Curated taalversies worden onderling verbonden met hreflang, zodra er
   teksten voor die talen bestaan.
 
@@ -119,10 +125,15 @@ Search Console.
 ## Datamodel (schets)
 
 - `tags` — tag_id, predicaat (uit beheerde vocabulaire, nullable),
-  object-URI (nullable)
+  object-URI (nullable), tag_img_strict (alleen getagde afbeeldingen
+  op de tagpagina)
 - `tag_labels` — tag_id, lang, label, slug (nullable → default label),
   titel (nullable → default label als kop van de themapagina),
   beschrijving (kort, nullable), thematekst (nullable; aanwezigheid
   bepaalt of de themapagina in die taal bestaat)
 - `pnt_tag_lnk` — tag_id, pnt_id, toegevoegd door/wanneer
+- `img_tag_lnk` — tag_id, img_id, toegevoegd door/wanneer; tags op
+  `/image/{id}` werken identiek (zelfde pill-editor, zelfde rechten:
+  confirmed users). Image-tags staan los van site-tags en doen pas iets
+  op tagpagina's als `tag_img_strict` aan staat (zie boven)
 - vocabulaire-tabel voor de toegestane predicaten

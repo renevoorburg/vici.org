@@ -20,7 +20,7 @@ class IdentifierType
     public array $patterns;         // decoded ext_patterns JSON
     public ?string $example;
     public ?string $notation;       // '{id}' placeholder → short display; null → 'key:id'
-    public ?string $uriTemplate;    // '{id}' placeholder → canonical IRI; null → derived display URL
+    public ?string $uriTemplate;    // '{id}' placeholder → canonical URI; null → id_to_url rules
     public ?string $rdfPredicate;
     public string $status;
     public int $sort;
@@ -119,7 +119,7 @@ class IdentifierType
         return $this->transform($this->rules('url_to_id'), $url);
     }
 
-    public function idToUrl(string $id): string
+    private function idToUrl(string $id): string
     {
         return $this->isValidId($id) ? $this->transform($this->rules('id_to_url'), $id) : '';
     }
@@ -135,8 +135,9 @@ class IdentifierType
 
     /**
      * Classify one pasted fragment (tag, URL, or bare id) against this type.
-     * Returns ['id' => canonical id, 'url' => display URL] or null.
-     * Mirrors the legacy setUrlByTagOrUrl() acceptance semantics.
+     * Returns ['id' => canonical id, 'url' => canonical URI] or null.
+     * Any URL form valid_url accepts is reduced to the id; the returned
+     * URI is always the canonical one (see uri()).
      */
     public function recognize(string $input): ?array
     {
@@ -144,19 +145,16 @@ class IdentifierType
         if ($input === '') {
             return null;
         }
+        $id = '';
         if ($this->isValidTag($input)) {
             $id = $this->tagToId($input);
-            return $id !== '' ? ['id' => $id, 'url' => $this->idToUrl($id)] : null;
-        }
-        if ($this->isValidUrl($input)) {
+        } elseif ($this->isValidUrl($input)) {
             $url = $this->tagToUrl($this->urlToTag($input));
             $id = $url !== '' ? $this->urlToId($url) : '';
-            return $id !== '' ? ['id' => $id, 'url' => $url] : null;
+        } elseif ($this->isValidId($input)) {
+            $id = $input;
         }
-        if ($this->isValidId($input)) {
-            return ['id' => $input, 'url' => $this->idToUrl($input)];
-        }
-        return null;
+        return $id !== '' ? ['id' => $id, 'url' => $this->uri($id)] : null;
     }
 
     /** Tag notation for a stored id: 'pleiades:12345'. */
@@ -183,10 +181,12 @@ class IdentifierType
     }
 
     /**
-     * IRI for RDF export: the uri_template if configured, else the derived
-     * display URL; null for types without any URI (corpus numbers).
+     * The one canonical URI for a stored id, used everywhere (links,
+     * JSON-LD sameAs, RDF, perspective markers): the uri_template if
+     * configured, else the id_to_url rules; null for types without any URI
+     * (corpus numbers).
      */
-    public function rdfUri(string $id): ?string
+    public function uri(string $id): ?string
     {
         if ($this->uriTemplate !== null && $this->uriTemplate !== '') {
             return str_replace('{id}', $id, $this->uriTemplate);

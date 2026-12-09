@@ -41,7 +41,7 @@ class IdentifierRepository
             $identifier->value = $row['pxl_value'];
             $identifier->prefix = $type->key;
             $identifier->namespace = '';
-            $identifier->uri = $type->idToUrl($row['pxl_value']);
+            $identifier->uri = $type->uri($row['pxl_value']) ?? '';
             $identifiers[] = $identifier;
         }
         return new IdentifierCollection($identifiers);

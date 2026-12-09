@@ -43,6 +43,7 @@ services:
   web:
     image: nginx:1.27-alpine
     container_name: vici-preview-web
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${PORT:-8081}:80"
     volumes:
@@ -60,6 +61,7 @@ services:
       context: .
       dockerfile: docker/php/Dockerfile
     container_name: vici-preview-php
+    restart: unless-stopped
     volumes:
       - ./:/var/www/local.vici.novo
       - ./${ENV_FILE:-.env.preview}:/var/www/local.vici.novo/.env:ro
@@ -82,6 +84,7 @@ services:
   mysql:
     image: mariadb:11.4
     container_name: vici-preview-mysql
+    restart: unless-stopped
     command: --character-set-server=utf8 --collation-server=utf8_general_ci --innodb-buffer-pool-size=1G
     ports:
       # loopback only: for admin tools over an SSH tunnel (e.g. DBeaver → localhost:3307)

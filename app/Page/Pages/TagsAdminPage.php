@@ -137,6 +137,10 @@ class TagsAdminPage extends PageRenderer
                     $repo->setPredicateObject($tagId, $predicate !== '' ? $predicate : null, $object !== '' ? $object : null);
                     return null;
 
+                case 'save_images':
+                    $repo->setImgStrict($tagId, isset($_POST['img_strict']));
+                    return null;
+
                 case 'merge':
                     if (!$isAdmin) {
                         return 'Only admins can merge tags.';

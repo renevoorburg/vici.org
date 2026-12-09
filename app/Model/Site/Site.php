@@ -33,6 +33,8 @@ class Site
     public ?string $thumbPath = null;
     public bool $isVisible = true;
     public bool $isPublished = true;
+    /** km rounded to halves, only set by proximity queries */
+    public ?float $distance = null;
 
 }
 

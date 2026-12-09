@@ -91,12 +91,15 @@ class SiteRepository
         $latDelta = 25 / 111.0;
         $lngDelta = min(25 / (111.0 * max(cos(deg2rad($lat)), 0.1)), 180.0);
         $excludeSql = $excludeId !== null ? 'AND pnt_id != ?' : '';
+        // the GREATEST/LEAST clamp keeps acos() from returning NULL for
+        // near-identical points, where fp error can push the argument just
+        // over 1 — an unclamped acos silently drops the closest sites entirely
         $query = self::getBaseSelect() . "
             WHERE pnt_hide = 0
             $excludeSql
             AND pnt_lat BETWEEN ? AND ? AND pnt_lng BETWEEN ? AND ?
-            AND 6371*acos(cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat))) < ?
-            ORDER BY acos(cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat)))
+            AND 6371*acos(GREATEST(-1,LEAST(1,cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat))))) < ?
+            ORDER BY acos(GREATEST(-1,LEAST(1,cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat)))))
             LIMIT $number";
         $stmt = $this->db->prepare($query);
         $params = $excludeId !== null ? [$excludeId] : [];
@@ -107,9 +110,20 @@ class SiteRepository
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $sites = [];
         foreach ($result as $row) {
-            $sites[] = $this->mapRowToSite($row, $row['pnt_id']);
+            $site = $this->mapRowToSite($row, $row['pnt_id']);
+            $site->distance = round(self::distanceKm($lat, $lng,
+                (float)$row['pnt_lat'], (float)$row['pnt_lng']) * 2) / 2;
+            $sites[] = $site;
         }
         return new SiteCollection($sites);
+    }
+
+    private static function distanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $r1 = deg2rad($lat1);
+        $r2 = deg2rad($lat2);
+        return 6371 * acos(max(-1.0, min(1.0,
+            cos($r1) * cos($r2) * cos(deg2rad($lng2 - $lng1)) + sin($r1) * sin($r2))));
     }
 
     public function findRelevantMuseums(float $lat, float $lng): SiteCollection
@@ -128,9 +142,9 @@ class SiteRepository
                     pnt_hide=0 AND 
                     pnt_kind != 8 AND 
                     pnt_lat BETWEEN ? AND ? AND pnt_lng BETWEEN ? AND ? AND
-                    6371*acos(cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat))) < ?
+                    6371*acos(GREATEST(-1,LEAST(1,cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat))))) < ?
             ) 
-            ORDER BY acos(cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat)))"
+            ORDER BY acos(GREATEST(-1,LEAST(1,cos(radians(?))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(?))+sin(radians(?))*sin(radians(pnt_lat)))))"
         );
         $stmt->execute([
             $lat - $latDelta, $lat + $latDelta, $lng - $lngDelta, $lng + $lngDelta,
@@ -287,6 +301,13 @@ class SiteRepository
 
 
 
+    private function isTagImgStrict(int $tagId): bool
+    {
+        $stmt = $this->db->prepare("SELECT tag_img_strict FROM tags WHERE tag_id = :id");
+        $stmt->execute(['id' => $tagId]);
+        return (bool)$stmt->fetchColumn();
+    }
+
     /**
      * Highlights for a tag page, server-side rendered into the sidebar so
      * the column is not empty for crawlers and no-JS visitors. Mirrors the
@@ -295,12 +316,22 @@ class SiteRepository
      */
     public function getTagHighlights(int $tagId, string $lang, int $limit = 6): array
     {
+        // strict tags show only images carrying the tag; a site's highlight
+        // image is then its tagged default image, else any tagged image
+        $strict = $this->isTagImgStrict($tagId);
+        $imgSubquery = $strict
+            ? "(SELECT i.img_path FROM pnt_img_lnk pl
+                 JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0
+                 WHERE pl.pil_pnt = pnt_id
+                   AND pl.pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = :tagi)
+                 ORDER BY pl.pil_dflt DESC, pl.pil_img LIMIT 1) AS img_path"
+            : "(SELECT i.img_path FROM pnt_img_lnk pl
+                 JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0
+                 WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1
+                 ORDER BY pl.pil_img LIMIT 1) AS img_path";
         $stmt = $this->db->prepare(
             "SELECT pnt_id, pnt_name, pnt_kind, pnt_dflt_short, psum_pnt_name, psum_short,
-                    (SELECT i.img_path FROM pnt_img_lnk pl
-                      JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0
-                      WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1
-                      ORDER BY pl.pil_img LIMIT 1) AS img_path
+                    $imgSubquery
              FROM points
              LEFT JOIN psummaries ON pnt_id = psum_pnt_id AND psum_lang = :lang
              WHERE pnt_hide = 0
@@ -313,6 +344,9 @@ class SiteRepository
         );
         $stmt->bindValue('lang', $lang);
         $stmt->bindValue('tag', $tagId, PDO::PARAM_INT);
+        if ($strict) {
+            $stmt->bindValue('tagi', $tagId, PDO::PARAM_INT);
+        }
         $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
         $highlights = [];
@@ -668,15 +702,14 @@ class SiteRepository
         $this->db->prepare("DELETE FROM pnt_extid_lnk WHERE pxl_pnt = :id")
             ->execute(['id' => $siteId]);
         $ins = $this->db->prepare(
-            "INSERT IGNORE INTO pnt_extid_lnk (pxl_pnt, pxl_type, pxl_value, pxl_norm)
-             VALUES (:pnt, :type, :value, :norm)"
+            "INSERT IGNORE INTO pnt_extid_lnk (pxl_pnt, pxl_type, pxl_value)
+             VALUES (:pnt, :type, :value)"
         );
         foreach ($resolved as [$typeId, $value]) {
             $ins->execute([
                 'pnt' => $siteId,
                 'type' => $typeId,
                 'value' => $value,
-                'norm' => mb_strtolower($value),
             ]);
         }
         return true;

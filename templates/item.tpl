@@ -237,5 +237,6 @@
 {/block}
 
 {block name=footerscripts}
+    <script src="/js/tag-editor.js?v={assetv file='/js/tag-editor.js'}"></script>
     <script src="/js/footer-item.js?v={assetv file='/js/footer-item.js'}"></script>
 {/block}

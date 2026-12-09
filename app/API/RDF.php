@@ -60,12 +60,14 @@ class RDF extends APICall
         }
 
         $this->printPrefixes();
+        $this->flushOutput();
 
         foreach (array_chunk($pntIds, 500) as $batch) {
             $this->printBatch($batch);
         }
 
         $this->printRootDataset();
+        $this->flushOutput();
     }
 
     private function printPrefixes(): void
@@ -99,7 +101,20 @@ class RDF extends APICall
                     $this->printImage($image);
                 }
             }
+
+            // the /all dump streams through APICall's output buffer; flush
+            // per site so nginx sees bytes within fastcgi_read_timeout and
+            // the buffer can't grow to the full dump size
+            $this->flushOutput();
         }
+    }
+
+    private function flushOutput(): void
+    {
+        if (ob_get_level() > 0) {
+            ob_flush();
+        }
+        flush();
     }
 
     private function printRootDataset(): void
@@ -164,7 +179,7 @@ class RDF extends APICall
         // PropertyValue node instead (IDENTIFIERS.md §2.4)
         foreach ($site->identifiers as $identifier) {
             $type = $identifier->type;
-            $iri = $type !== null ? $type->rdfUri($identifier->value) : null;
+            $iri = $type !== null ? $type->uri($identifier->value) : null;
             if ($iri !== null) {
                 // ext_rdf_predicate holds a prefixed name (skos:exactMatch)
                 // or a full IRI — the latter compacts via the sdo: prefix

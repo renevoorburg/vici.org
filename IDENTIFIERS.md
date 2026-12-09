@@ -49,8 +49,10 @@ Gevolg: er is geen uniforme plek om te vragen "welke identifiers heeft dit punt"
 
 Het systeem bestaat uit precies twee opslagonderdelen:
 
-1. **Typetabel**: per identifiertype de definitie, met ten minste: sleutel (unieke korte naam / tag-prefix), label, invoerpatroon voor de kale waarde, template naar de presentatie-URL (**nullable**), template naar de canonieke URI (**nullable**, kan van de URL afwijken — bijv. Wikidata `…/wiki/Q123` als link vs `…/entity/Q123` als IRI), template/regels voor de korte notatie, de linked-data-relatie die gebruikt moet worden, een voorbeeldwaarde (voor placeholder en het probeerveld), en een status- plus volgorde-indicatie voor de interface. De status kent drie standen: *invoerbaar* (in de dropdown en plak-invoer), *alleen-weergave* (wel getoond en geëxporteerd, niet kiesbaar bij invoer), *inactief*.
-2. **Waardetabel**: per punt nul of meer rijen van de vorm "punt × type × waarde", met daarnaast een genormaliseerde vorm van de waarde voor vergelijken, sorteren en uniek houden. Eén identifier is dus altijd precies één rij; type-scheiding zit in de relatie naar de typetabel, nooit in het waardeformat zelf.
+1. **Typetabel**: per identifiertype de definitie, met ten minste: sleutel (unieke korte naam / tag-prefix), label, invoerpatroon voor de kale waarde, template naar de **canonieke URI** (**nullable**; complexe types leiden hem af via omzetregels, zie 2.6), herkenningspatronen voor andere URL-vormen bij invoer, template/regels voor de korte notatie, de linked-data-relatie die gebruikt moet worden, een voorbeeldwaarde (voor placeholder en het probeerveld), en een status- plus volgorde-indicatie voor de interface. De status kent drie standen: *invoerbaar* (in de dropdown en plak-invoer), *alleen-weergave* (wel getoond en geëxporteerd, niet kiesbaar bij invoer), *inactief*.
+2. **Waardetabel**: per punt nul of meer rijen van de vorm "punt × type × waarde", uniek op die drie (hoofdletterongevoelig via de collatie van de waardekolom). Eén identifier is dus altijd precies één rij; type-scheiding zit in de relatie naar de typetabel, nooit in het waardeformat zelf.
+
+**Eén URI per identifier.** Er is geen onderscheid tussen een "presentatie-URL" en een "canonieke URI": de link op de pagina, `sameAs` in JSON-LD, de RDF-export en de perspective-markerlinks gebruiken allemaal dezelfde canonieke URI (`IdentifierType::uri()`). Andere URL-vormen van dezelfde bron (bijv. Wikidata `https://www.wikidata.org/wiki/Q123`, of zonder `www.`) zijn alleen relevant bij invoer: ze worden herkend, tot de kale waarde teruggebracht, en daarna altijd als canonieke URI getoond (Wikidata: `http://www.wikidata.org/entity/Q123`).
 
 Een belangrijke ontwerpbeslissing: **een URI is een eigenschap van het type, geen systeemeis**. Types zonder URI-template zijn gewone, eersteklas types — ze tonen een tekst-pill in plaats van een link en volgen een andere RDF-route (zie 2.4). Daarmee kunnen corpusnummers zonder resolveerbare URI (zoals CIL, EDCS of Archis) consistent meedoen.
 
@@ -82,7 +84,7 @@ Externe identifiers                                    [?]
 
   +  [ — kies type — ▾ ]  [ waarde ____________ ]
         ↳ placeholder & patroon volgen het gekozen type;
-          live-preview: "→ wikidata:Q123 · wikidata.org/wiki/Q123"
+          live-preview: "→ wikidata:Q123 · http://www.wikidata.org/entity/Q123"
 ```
 
 - Elke bestaande rij draagt verborgen `extid_type[]`/`extid_value[]`; × verwijdert de rij uit de DOM — bij submit is hij weg.
@@ -92,9 +94,9 @@ Externe identifiers                                    [?]
 
 ### 2.4 Presentatie en linked data
 
-- De weergave van een identifier (korte notatie als linktekst, URL als linkdoel) wordt volledig afgeleid uit de typetabel; de volgorde van types in de objectweergave eveneens. Een type zonder URL-template toont een tekst-pill in plaats van een link.
+- De weergave van een identifier (korte notatie als linktekst, canonieke URI als linkdoel) wordt volledig afgeleid uit de typetabel; de volgorde van types in de objectweergave eveneens. Een type zonder URI toont een tekst-pill in plaats van een link.
 - De linked-data-export bevat één generieke verwerking zonder per-type uitzonderingen; de emissievorm volgt direct uit de type-rij:
-  - **URI-template aanwezig** → `{rdf_predicate} <afgeleide-uri>` — meestal `skos:exactMatch` voor plaats-hubs als Pleiades, `skos:closeMatch` of `rdfs:seeAlso` voor citeerbare corpora. (Dit verfijnt de huidige export die nu alles als `skos:exactMatch` uitstuurt.) De export gebruikt de *URI*-template, niet de presentatie-URL.
+  - **URI-template aanwezig** → `{rdf_predicate} <afgeleide-uri>` — meestal `skos:exactMatch` voor plaats-hubs als Pleiades, `skos:closeMatch` of `rdfs:seeAlso` voor citeerbare corpora. (Dit verfijnt de huidige export die nu alles als `skos:exactMatch` uitstuurt.) De export gebruikt dezelfde canonieke URI als de pagina.
   - **Geen URI-template** → `sdo:identifier [ a sdo:PropertyValue ; sdo:propertyID "sleutel" ; sdo:value "waarde" ]`. Dat is de schema.org-manier voor niet-URI-identifiers en houdt type en waarde apart queryable, zodat ook "alles met een RIB" op LOD-niveau selecteerbaar blijft.
 
 ### 2.5 Beheer
@@ -130,9 +132,9 @@ De migratie is een klus op zich — niet een `INSERT … SELECT` maar een classi
 - **Patroon-beheer**: patronen zijn machtig; een fout patroon kan invoer blokkeren. Het probeerveld in het beheerscherm is de eerste vangrail; overweeg een extra controlestap voor patroonwijzigingen.
 - **Caching**: de typetabel wordt vaak gelezen en verandert zelden; cache per verzoek of langer, met een vaste handeling "cache verversen" na beheerwijzigingen.
 - **Herhaalbaarheid van de migratie**: het migratiescript moet herhaalbaar (idempotent) zijn, zodat het zonder risico meerdere keren gedraaid kan worden en productie-uitvoering laagdrempelig is.
-- **Meerdere waarden per type**: de vier vaste kolommen laten nu hooguit één identifier per type toe (één Pleiades, één Livius); de waardetabel staat er per definitie meerdere toe (uniek is punt×type×genormaliseerde-waarde). Is dat gewenst of moet een per-type maximum de oude beperking nabootsen? Voorstel: meerdere toestaan — het datamodel wordt er eenvormiger van en er zijn legitieme gevallen (bijv. een site met twee Wikidata-entiteiten).
+- **Meerdere waarden per type**: de vier vaste kolommen laten nu hooguit één identifier per type toe (één Pleiades, één Livius); de waardetabel staat er per definitie meerdere toe (uniek is punt×type×waarde). Is dat gewenst of moet een per-type maximum de oude beperking nabootsen? Voorstel: meerdere toestaan — het datamodel wordt er eenvormiger van en er zijn legitieme gevallen (bijv. een site met twee Wikidata-entiteiten).
 - **Eerste golf nieuwe types**: RIB, Trismegistos, EDH, OCRE/Nomisma en CIL, plus `archis` (al aanwezig in bestaande data). Daarbij geldt: niet elk type heeft een canonieke URI — CIL en EDCS zijn corpusnummers zonder resolveerbare URI, Archis' URI-stabiliteit moet nog worden vastgesteld; die types draaien op de PropertyValue-route tot er een template is.
-- **Canonical URI vs presentatie-URL**: waar ze afwijken (Wikidata `entity/` vs `wiki/`) vraagt dat om twee templates; voor de meeste types volstaat één.
+- **Eén canonieke URI** *(besloten)*: geen aparte presentatie-URL. Afwijkende URL-vormen (Wikidata `wiki/` vs `entity/`, `http`/`https`, met/zonder `www.`) worden uitsluitend via `valid_url`/`url_to_id` bij invoer herkend en naar de canonieke URI omgezet (`db/extid_wikidata_canonical.sql`).
 
 ## 5. Samenvatting
 

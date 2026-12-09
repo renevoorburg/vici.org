@@ -17,6 +17,28 @@
 
     {$image->description|escape:'html'}
 
+    {if $image_tags || $can_add_tags}
+    <div class="meta-identifiers">
+        <h3>{$tags_label|default:"Tags"}</h3>
+        <ul class="identifier-list">
+        {foreach $image_tags as $tag}
+            <li class="pill-tag" data-tag-id="{$tag.ptl_tag|escape}"><a class="tag-pill" href="{$tag.page_url|escape}">{$tag.label|escape}</a></li>
+        {/foreach}
+        {if $can_add_tags}
+            <li class="pill-tag-add">
+                <button type="button" class="tag-add-toggle" id="tag-add-toggle" aria-expanded="false" aria-label="{$item_tag_edit|default:"Edit"}" title="{$item_tag_edit|default:"Edit"}">✎</button>
+                <form method="post" action="/image/{$image->id}" id="tag-add-form" class="tag-add-form" data-remove-title="{$item_tag_remove|default:"Remove tag"|escape:'html'}" hidden>
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="text" name="add_tag" id="tag-add-input" autocomplete="off" maxlength="63" placeholder="{$item_tag_search|default:"Search tag"|escape:'html'}" aria-label="{$item_tag_search|default:"Search tag"}">
+                    <button type="submit" class="tag-add-submit" hidden>{$item_tag_save|default:"Save"}</button>
+                    <div id="tag-add-suggestions" class="tag-add-suggestions" role="listbox"></div>
+                </form>
+            </li>
+        {/if}
+        </ul>
+    </div>
+    {/if}
+
     {if $can_edit}
     <nav class="edit-menu">
         <a href="/editimage/{$image->id}">{$edit_description_label|default:"Edit description"}</a>
@@ -84,4 +106,8 @@
         </div>
     {/if}
     </main>
+{/block}
+
+{block name=footerscripts}
+    <script src="/js/tag-editor.js?v={assetv file='/js/tag-editor.js'}"></script>
 {/block}
