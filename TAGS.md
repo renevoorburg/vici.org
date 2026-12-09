@@ -42,7 +42,8 @@ Tagbeheer gebeurt op de `/tags`-pagina, zichtbaar in het menu voor
 vertrouwde (trusted) gebruikers. Vertrouwde gebruikers kunnen:
 
 - nieuwe tags aanmaken (label + taal);
-- per taal het label en de korte beschrijving aanpassen.
+- per taal het label en de korte beschrijving aanpassen;
+- aangeven dat een tagpagina alleen afbeeldingen toont die zelf de tag dragen (`tag_img_strict`).
 
 Beheerders (admins) kunnen daarnaast:
 
@@ -94,7 +95,7 @@ klikbaar:
 - De pagina toont een kaart met alleen de punten met die tag — "plat",
   dus alle punten ongeacht zoomniveau (`geojson.php` ondersteunt al
   `?flat`; er komt een filter op tag bij).
-- `tags.tag_img_strict` (admin-toggle, standaard uit): dan mogen op de
+- `tags.tag_img_strict` (toggle voor tagbeheerders, standaard uit): dan mogen op de
   tagpagina alleen afbeeldingen verschijnen die zélf de tag dragen —
   in de highlights, de Look-around-slideshow, de markerafbeelding en
   og:image. Een highlight toont dan de getagde default-image van de

@@ -138,9 +138,6 @@ class TagsAdminPage extends PageRenderer
                     return null;
 
                 case 'save_images':
-                    if (!$isAdmin) {
-                        return 'Only admins manage image filtering.';
-                    }
                     $repo->setImgStrict($tagId, isset($_POST['img_strict']));
                     return null;
 
