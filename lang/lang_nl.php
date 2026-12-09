@@ -458,7 +458,7 @@ return [
     'Places with this tag' => 'Plaatsen met deze tag',
     'The map below shows the places carrying this tag.' => 'Op de kaart hieronder staan de plaatsen met deze tag.',
     'No published places carry this tag.' => 'Er zijn geen gepubliceerde plaatsen met deze tag.',
-    'Add a place yourself' => 'Zelf plaats toevoegen',
+    'Add a place yourself?' => 'Zelf plaats toevoegen?',
     'Tag place with' => 'Tag plaats met',
     'Tag place (and image) with' => 'Tag plaats (en afbeelding) met',
     'Found places' => 'Gevonden plaatsen',
