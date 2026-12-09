@@ -301,6 +301,13 @@ class SiteRepository
 
 
 
+    private function isTagImgStrict(int $tagId): bool
+    {
+        $stmt = $this->db->prepare("SELECT tag_img_strict FROM tags WHERE tag_id = :id");
+        $stmt->execute(['id' => $tagId]);
+        return (bool)$stmt->fetchColumn();
+    }
+
     /**
      * Highlights for a tag page, server-side rendered into the sidebar so
      * the column is not empty for crawlers and no-JS visitors. Mirrors the
@@ -309,12 +316,22 @@ class SiteRepository
      */
     public function getTagHighlights(int $tagId, string $lang, int $limit = 6): array
     {
+        // strict tags show only images carrying the tag; a site's highlight
+        // image is then its tagged default image, else any tagged image
+        $strict = $this->isTagImgStrict($tagId);
+        $imgSubquery = $strict
+            ? "(SELECT i.img_path FROM pnt_img_lnk pl
+                 JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0
+                 WHERE pl.pil_pnt = pnt_id
+                   AND pl.pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = :tagi)
+                 ORDER BY pl.pil_dflt DESC, pl.pil_img LIMIT 1) AS img_path"
+            : "(SELECT i.img_path FROM pnt_img_lnk pl
+                 JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0
+                 WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1
+                 ORDER BY pl.pil_img LIMIT 1) AS img_path";
         $stmt = $this->db->prepare(
             "SELECT pnt_id, pnt_name, pnt_kind, pnt_dflt_short, psum_pnt_name, psum_short,
-                    (SELECT i.img_path FROM pnt_img_lnk pl
-                      JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0
-                      WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1
-                      ORDER BY pl.pil_img LIMIT 1) AS img_path
+                    $imgSubquery
              FROM points
              LEFT JOIN psummaries ON pnt_id = psum_pnt_id AND psum_lang = :lang
              WHERE pnt_hide = 0
@@ -327,6 +344,9 @@ class SiteRepository
         );
         $stmt->bindValue('lang', $lang);
         $stmt->bindValue('tag', $tagId, PDO::PARAM_INT);
+        if ($strict) {
+            $stmt->bindValue('tagi', $tagId, PDO::PARAM_INT);
+        }
         $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
         $highlights = [];

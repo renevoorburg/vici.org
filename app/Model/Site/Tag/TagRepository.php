@@ -372,16 +372,32 @@ class TagRepository
      */
     public function getRepresentativeImage(int $tagId): ?string
     {
-        $stmt = $this->db->prepare(
-            "SELECT i.img_path
-             FROM pnt_tag_lnk t
-             JOIN points p ON p.pnt_id = t.ptl_pnt AND p.pnt_hide = 0
-             JOIN pnt_img_lnk l ON l.pil_pnt = t.ptl_pnt AND l.pil_dflt = 1
-             JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
-             WHERE t.ptl_tag = :tag
-             ORDER BY t.ptl_pnt
-             LIMIT 1"
-        );
+        if ($this->isImgStrict($tagId)) {
+            // strict tags: the representative image must carry the tag too;
+            // take the first tagged image of a tagged site (default first)
+            $stmt = $this->db->prepare(
+                "SELECT i.img_path
+                 FROM pnt_tag_lnk t
+                 JOIN points p ON p.pnt_id = t.ptl_pnt AND p.pnt_hide = 0
+                 JOIN pnt_img_lnk l ON l.pil_pnt = t.ptl_pnt
+                 JOIN img_tag_lnk it ON it.itl_img = l.pil_img AND it.itl_tag = t.ptl_tag
+                 JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
+                 WHERE t.ptl_tag = :tag
+                 ORDER BY t.ptl_pnt, l.pil_dflt DESC, l.pil_img
+                 LIMIT 1"
+            );
+        } else {
+            $stmt = $this->db->prepare(
+                "SELECT i.img_path
+                 FROM pnt_tag_lnk t
+                 JOIN points p ON p.pnt_id = t.ptl_pnt AND p.pnt_hide = 0
+                 JOIN pnt_img_lnk l ON l.pil_pnt = t.ptl_pnt AND l.pil_dflt = 1
+                 JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
+                 WHERE t.ptl_tag = :tag
+                 ORDER BY t.ptl_pnt
+                 LIMIT 1"
+            );
+        }
         $stmt->execute(['tag' => $tagId]);
         $path = $stmt->fetchColumn();
         return $path !== false ? $path : null;
@@ -524,11 +540,28 @@ class TagRepository
     public function getTag(int $tagId): ?array
     {
         $stmt = $this->db->prepare(
-            "SELECT tag_id, tag_predicate, tag_object FROM tags WHERE tag_id = :id"
+            "SELECT tag_id, tag_predicate, tag_object, tag_img_strict FROM tags WHERE tag_id = :id"
         );
         $stmt->execute(['id' => $tagId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
+    }
+
+    /**
+     * Strict tag pages only show images that carry the tag themselves
+     * (highlights, slideshow, marker image, og:image). Off by default.
+     */
+    public function isImgStrict(int $tagId): bool
+    {
+        $stmt = $this->db->prepare("SELECT tag_img_strict FROM tags WHERE tag_id = :id");
+        $stmt->execute(['id' => $tagId]);
+        return (bool)$stmt->fetchColumn();
+    }
+
+    public function setImgStrict(int $tagId, bool $strict): void
+    {
+        $this->db->prepare("UPDATE tags SET tag_img_strict = :strict WHERE tag_id = :id")
+            ->execute(['strict' => $strict ? 1 : 0, 'id' => $tagId]);
     }
 
     public function getLabels(int $tagId): array

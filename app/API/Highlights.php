@@ -77,9 +77,14 @@ class Highlights extends APICall
         // the zoom restriction is meaningless there (the map fits all tagged
         // points, however spread out), so it is dropped for tagged requests
         $useZoomRestriction = true;
+        $strictTag = false;
         if (isset($_GET['tag']) && (int)$_GET['tag'] > 0) {
-            $extraSQL .= ' AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ' . (int)$_GET['tag'] . ')';
+            $tagId = (int)$_GET['tag'];
+            $extraSQL .= ' AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ' . $tagId . ')';
             $useZoomRestriction = false;
+            $st = $this->db->prepare("SELECT tag_img_strict FROM tags WHERE tag_id = ?");
+            $st->execute([$tagId]);
+            $strictTag = (bool)$st->fetchColumn();
         }
 
         //  A 'perspective' shows only markers that have a specified external identifier.
@@ -107,9 +112,17 @@ class Highlights extends APICall
         // under ONLY_FULL_GROUP_BY). The EXISTS keeps the original semantics:
         // a point qualifies when it has a default-image link even if that
         // image is hidden.
+        // strict tags only allow images carrying the tag (TAGS.md); the site's
+        // highlight image is then its tagged default, else any tagged image
+        $imgSubquery = $strictTag
+            ? "(SELECT i.img_path FROM pnt_img_lnk pl JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 "
+              . "WHERE pl.pil_pnt = pnt_id AND pl.pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId) "
+              . "ORDER BY pl.pil_dflt DESC, pl.pil_img LIMIT 1) AS img_path, "
+            : "(SELECT i.img_path FROM pnt_img_lnk pl JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 "
+              . "WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1 ORDER BY pl.pil_img LIMIT 1) AS img_path, ";
+
         $sql  = "SELECT pnt_id, pnt_name, pnt_lng, pnt_lat, pnt_kind, pnt_dflt_short, pkind_zindex, psum_pnt_name, psum_short, "
-                . "(SELECT i.img_path FROM pnt_img_lnk pl JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 "
-                .   "WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1 ORDER BY pl.pil_img LIMIT 1) AS img_path, "
+                . $imgSubquery
                 . "6371*acos(GREATEST(-1,LEAST(1,cos(radians(:clat1))*cos(radians(pnt_lat))*cos(radians(pnt_lng)-radians(:clng))+sin(radians(:clat2))*sin(radians(pnt_lat))))) AS distance "
                 . "FROM points "
                 . "LEFT JOIN psummaries ON pnt_id = psum_pnt_id AND psum_lang = :lang "

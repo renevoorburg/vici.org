@@ -68,6 +68,16 @@ class GeoJSON extends APICall
         $tagId = isset($_GET['tag']) ? (int)$_GET['tag'] : 0;
         $tagPointRestrictSQL = $tagId > 0 ? " AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = $tagId) " : '';
         $tagLineRestrictSQL  = $tagId > 0 ? " AND line_pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = $tagId) " : '';
+        // a strict tag page shows no untagged images: the marker image is
+        // only included when the image itself carries the tag
+        $tagImgStrictSQL = '';
+        if ($tagId > 0) {
+            $st = $this->db->prepare("SELECT tag_img_strict FROM tags WHERE tag_id = ?");
+            $st->execute([$tagId]);
+            if ((bool)$st->fetchColumn()) {
+                $tagImgStrictSQL = " AND img_id IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId) ";
+            }
+        }
 
         $showZoomedArea = !isset($_GET['focus']) && isset($_GET['zoom']) && isset($_GET['bounds']);
         // flat+tag serves a theme page: the tag-filtered set is small, so skip
@@ -148,7 +158,7 @@ class GeoJSON extends APICall
                     . "FROM points " 
                     . "LEFT JOIN pkinds ON pkind_id=pnt_kind "
                     . "LEFT JOIN pnt_img_lnk ON pnt_id=pil_pnt AND pil_dflt=1 "
-                    . "LEFT JOIN images ON pil_img=img_id  AND img_hide=0 "
+                    . "LEFT JOIN images ON pil_img=img_id AND img_hide=0 " . $tagImgStrictSQL
                     . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
                     //. "LEFT JOIN pmetadata ON pnt_id=pmeta_pnt_id "
                     . "LEFT JOIN psummaries ON pnt_id=psum_pnt_id AND psum_lang='".$lng."' "
@@ -165,7 +175,7 @@ class GeoJSON extends APICall
                     . "FROM points " 
                     . "LEFT JOIN pkinds ON pkind_id=pnt_kind "
                     . "LEFT JOIN pnt_img_lnk ON pnt_id=pil_pnt AND pil_dflt=1 "
-                    . "LEFT JOIN images ON pil_img=img_id AND img_hide=0 "
+                    . "LEFT JOIN images ON pil_img=img_id AND img_hide=0 " . $tagImgStrictSQL
                     . "LEFT JOIN pmetadata ON pnt_id=pmeta_pnt_id "
                     . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
                     . "LEFT JOIN psummaries ON pnt_id=psum_pnt_id AND psum_lang='".$lng."' "
