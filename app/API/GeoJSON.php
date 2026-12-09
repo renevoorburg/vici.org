@@ -159,7 +159,7 @@ class GeoJSON extends APICall
                     . "LEFT JOIN pkinds ON pkind_id=pnt_kind "
                     . "LEFT JOIN pnt_img_lnk ON pnt_id=pil_pnt AND pil_dflt=1 "
                     . "LEFT JOIN images ON pil_img=img_id AND img_hide=0 " . $tagImgStrictSQL
-                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
+                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 " . $tagImgStrictSQL . "GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
                     //. "LEFT JOIN pmetadata ON pnt_id=pmeta_pnt_id "
                     . "LEFT JOIN psummaries ON pnt_id=psum_pnt_id AND psum_lang='".$lng."' "
                     .$perspectivePointJoinSQL
@@ -177,7 +177,7 @@ class GeoJSON extends APICall
                     . "LEFT JOIN pnt_img_lnk ON pnt_id=pil_pnt AND pil_dflt=1 "
                     . "LEFT JOIN images ON pil_img=img_id AND img_hide=0 " . $tagImgStrictSQL
                     . "LEFT JOIN pmetadata ON pnt_id=pmeta_pnt_id "
-                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
+                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 " . $tagImgStrictSQL . "GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
                     . "LEFT JOIN psummaries ON pnt_id=psum_pnt_id AND psum_lang='".$lng."' "
                     . "WHERE pnt_hide=0 "
                     . $focusPointRestrictSQL
