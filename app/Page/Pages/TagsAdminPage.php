@@ -74,7 +74,9 @@ class TagsAdminPage extends PageRenderer
             $this->assign('tag_langs', $langs);
             $this->assign('predicates', $repo->getPredicates());
             $this->assign('use_count', $repo->getUseCount($tagId));
-            $this->assign('taggable_images', $repo->countSiteImagesWithoutTag($tagId));
+            if ($this->getTemplateVars('is_admin')) {
+                $this->assign('taggable_images', $repo->countSiteImagesWithoutTag($tagId));
+            }
         } else {
             $this->assign('tag_id', 0);
             $this->assign('tags', $repo->listAll());

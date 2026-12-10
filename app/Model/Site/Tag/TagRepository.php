@@ -232,7 +232,7 @@ class TagRepository
     public function countSiteImagesWithoutTag(int $tagId): int
     {
         $stmt = $this->db->prepare(
-            "SELECT COUNT(*) FROM pnt_img_lnk l
+            "SELECT COUNT(DISTINCT l.pil_img) FROM pnt_img_lnk l
              JOIN pnt_tag_lnk p ON p.ptl_pnt = l.pil_pnt AND p.ptl_tag = :tag
              LEFT JOIN img_tag_lnk it ON it.itl_img = l.pil_img AND it.itl_tag = :tag2
              WHERE it.itl_img IS NULL"
@@ -251,7 +251,7 @@ class TagRepository
     {
         $stmt = $this->db->prepare(
             "INSERT IGNORE INTO img_tag_lnk (itl_tag, itl_img, itl_user)
-             SELECT :tag, l.pil_img, :user
+             SELECT DISTINCT :tag, l.pil_img, :user
              FROM pnt_img_lnk l
              JOIN pnt_tag_lnk p ON p.ptl_pnt = l.pil_pnt AND p.ptl_tag = :tag2"
         );
@@ -299,9 +299,9 @@ class TagRepository
              FROM $linkTable l
              JOIN tag_labels tl ON tl.tl_tag = l.$tagCol
              WHERE l.$entityCol = ?
-             ORDER BY l.$tagCol, FIELD(tl.tl_lang, $placeholders)"
+             ORDER BY l.$tagCol, FIELD(tl.tl_lang, $placeholders) = 0, FIELD(tl.tl_lang, $placeholders), tl.tl_label"
         );
-        $stmt->execute(array_merge([$entityId], $langChain));
+        $stmt->execute(array_merge([$entityId], $langChain, $langChain));
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         // per tag, the first row along the preference chain gives the
         // label; the link target is the most preferred language version
