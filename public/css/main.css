@@ -2256,3 +2256,9 @@ main.tagsadmin .stats-table td:nth-child(5) {
     height: auto;
     margin-bottom: 1em;
 }
+
+/* image page: the tags block is a direct child of main, unlike on the
+   site page where it sits in the .meta-right flex row */
+main > .meta-identifiers {
+    margin-top: 1em;
+}
