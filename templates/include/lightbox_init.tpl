@@ -6,7 +6,7 @@ import PhotoSwipeDynamicCaption from '/js/photoswipe-dynamic-caption-plugin/dist
 
 const lightbox = new PhotoSwipeLightbox({
   gallery: '#my-gallery',
-  children: 'a',
+  children: 'a[data-pswp-width]',
   bgOpacity: 1.0,
   pswpModule: () => import('/js/photoswipe/dist/photoswipe.esm.js'),
 });

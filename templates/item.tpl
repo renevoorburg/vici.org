@@ -198,7 +198,10 @@
                 {if $mainSite->images->count() > 0}
                 <div id="my-gallery">
                     {foreach from=$mainSite->images item=image}
-                        {include file="include/lightbox_image.tpl" image=$image imageSizeUrlPrefix="cover/w440xh248"}
+                        <div class="img-brick">
+                            {include file="include/lightbox_image.tpl" image=$image imageSizeUrlPrefix="cover/w440xh248"}
+                            <a class="img-info" href="/image/{$image->id|escape}" title="{$image_info_label|default:"Image info"}" aria-label="{$image_info_label|default:"Image info"}"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="8.5" fill="rgba(0,0,0,0.45)"/><path d="M9 8.5v4M9 5.5v.01" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></a>
+                        </div>
                     {/foreach}
                 </div>
                 {/if}

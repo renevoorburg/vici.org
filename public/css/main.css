@@ -1050,6 +1050,7 @@ figure img {
 }
 
 #my-gallery a:hover img,
+#my-gallery .img-brick:hover img,
 #my-gallery a:focus img {
     transform: scale(1.1); 
     /* box-shadow: 0 2px 12px rgba(0,0,0,0.10);  */
@@ -2151,7 +2152,8 @@ main.tagsadmin .stats-table td:nth-child(5) {
     /* collapse whitespace text nodes between inline-block bricks */
     font-size: 0;
 }
-#my-gallery > a {
+#my-gallery > a,
+#my-gallery > .img-brick {
     /* inline-block bricks are atomic in multicol; plain blocks are
        misbalanced by Safari even with break-inside: avoid */
     display: inline-block;
@@ -2161,6 +2163,30 @@ main.tagsadmin .stats-table td:nth-child(5) {
     -webkit-column-break-inside: avoid;
     page-break-inside: avoid;
     margin-bottom: 0.5rem;
+}
+.img-brick {
+    position: relative;
+}
+.img-brick > a {
+    display: block;
+}
+/* white info badge at the bottom-right of each masonry image, on a
+   translucent dark disc so it stays visible on light images;
+   rem sizes because #my-gallery sets font-size: 0 */
+.img-info {
+    position: absolute;
+    right: 0.35rem;
+    bottom: 0.35rem;
+    line-height: 0;
+    border-radius: 50%;
+    z-index: 3;
+}
+.img-info svg {
+    display: block;
+}
+.img-info:hover circle,
+.img-info:focus-visible circle {
+    fill: rgba(0,0,0,0.65);
 }
 .refanchor {
     margin-left: 0.5em;
