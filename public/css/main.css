@@ -425,6 +425,12 @@ strong {
     height: auto;
     border-top-left-radius: 0.25rem;
     border-top-right-radius: 0.25rem;
+    transition: filter 0.2s;
+}
+
+a:hover .highlight-image,
+.highlight-image:hover {
+    filter: brightness(1.08);
 }
 
 .selection-overlay {
