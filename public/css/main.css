@@ -370,7 +370,9 @@ main.homepage {
     top: 50%;
     left: 0;
     right: 0;
-    transform: translateY(-50%);
+    /* slightly below optical center so a wrapped first line clears
+       the promo-label at the top */
+    transform: translateY(calc(-50% + 0.3rem));
     padding: 0 2.2rem;
     color: #fff;
     font-weight: 600;
