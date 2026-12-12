@@ -325,7 +325,7 @@ main.homepage {
 .promo-label {
     position: absolute;
     top: 0.4rem;
-    left: 2.2rem;
+    left: 1.9rem;
     z-index: 2;
     font-size: 0.8rem;
     font-weight: 600;
@@ -383,10 +383,8 @@ main.homepage {
     top: 50%;
     left: 0;
     right: 0;
-    /* slightly below optical center so a wrapped first line clears
-       the promo-label at the top */
-    transform: translateY(calc(-50% + 0.3rem));
-    padding: 0 2.2rem;
+    transform: translateY(-50%);
+    padding: 0 1.9rem;
     color: #fff;
     font-size: 1.1rem;
     font-weight: 600;
@@ -434,11 +432,11 @@ main.homepage {
 }
 
 .promo-prev {
-    left: 0.4rem;
+    left: 0.15rem;
 }
 
 .promo-next {
-    right: 0.4rem;
+    right: 0.15rem;
 }
 
 .promo-nav svg {
@@ -451,14 +449,26 @@ main.homepage {
 }
 
 /* narrow columns: the label gives way and the title gets the room
-   back; older browsers without container queries keep the default */
+   back */
 @container (max-width: 300px) {
     .promo-label {
         display: none;
     }
     .promo-title {
-        transform: translateY(-50%);
-        padding: 0 1.6rem;
+        padding: 0 1.5rem;
+        font-size: 1rem;
+    }
+}
+
+/* fallback without container queries (Safari < 16): the highlights
+   column is ~25% of the viewport, so <1200px approximates a <300px
+   box; the stacked mobile column is wide and needs no treatment */
+@media (min-width: 769px) and (max-width: 1200px) {
+    .promo-label {
+        display: none;
+    }
+    .promo-title {
+        padding: 0 1.5rem;
         font-size: 1rem;
     }
 }
