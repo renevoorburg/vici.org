@@ -444,7 +444,7 @@ return [
     'Places with this tag' => 'Orte mit diesem Tag',
     'The map below shows the places carrying this tag.' => 'Die Karte unten zeigt die Orte mit diesem Tag.',
     'No published places carry this tag.' => 'Es gibt keine veröffentlichten Orte mit diesem Tag.',
-    'Add a place yourself?' => 'Einen Ort selbst hinzufügen?',
+    'Add a place to this map?' => 'Ort zu dieser Karte hinzufügen?',
     'Tag place with' => 'Versieh einen Ort mit dem Tag',
     'Tag place (and image) with' => 'Versieh einen Ort (und ein Bild) mit dem Tag',
     'Found places' => 'Gefundene Orte',

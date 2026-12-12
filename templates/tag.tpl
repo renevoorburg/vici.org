@@ -52,7 +52,7 @@
             </div>
             <div id="map"></div>
             {if $can_add_tags}
-            <p class="tag-hint"><strong>{$tag_hint_lead|escape}</strong> {$tag_hint_pre|escape} <span class="tag-hint-pill">{$tag_pill_label|escape}</span></p>
+            <p class="tag-hint"><strong>{$tag_hint_lead|escape}</strong> <span class="tag-hint-pencil" aria-hidden="true">✎</span> {$tag_hint_pre|escape} <span class="tag-hint-pill">{$tag_pill_label|escape}</span></p>
             {/if}
             {if $tag_is_auto}
             <div class="tagpage-results">

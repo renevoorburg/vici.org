@@ -266,6 +266,8 @@ main.homepage {
     display: flex;
     flex: none;
     height: calc(100dvh - 5.625rem);
+    /* the map gets the same 0.5rem edge gap as the column content */
+    padding-left: 0.5rem;
 }
 
 #map {
@@ -309,7 +311,7 @@ main.homepage {
    selection and the highlights */
 #promo-box {
     position: relative;
-    padding: 0 0.5rem 0.5rem;
+    padding: 0 0.5rem 0.25rem;
 }
 
 .promo-slides {
@@ -967,6 +969,14 @@ footer {
        stacking — else highlights overflow onto the footer */
     main.homepage {
         height: auto;
+    }
+
+    /* in the stacked layout the map is full-bleed again; the blocks
+       under it carry their own symmetric side padding */
+    main.homepage,
+    main.tagpage-home,
+    main.item {
+        padding-left: 0;
     }
 
     #map {
@@ -1652,6 +1662,7 @@ main.item {
     /* 0.5rem column gap: same visual spacing as on the homepage,
        where .highlights-content carries 0.5rem padding */
     gap: 0.5rem;
+    padding-left: 0.5rem;
 }
 /* keep long unbreakable content (e.g. long URLs) from squeezing the
    image column to nothing */
@@ -1878,6 +1889,8 @@ a.hover:hover {
 main.tagpage-home {
     display: flex;
     min-height: calc(100dvh - 5.625rem);
+    /* intro banner and map get the same 0.5rem edge gap as the column */
+    padding-left: 0.5rem;
 }
 .tagpage-leftcol {
     flex: 1;
@@ -1942,6 +1955,11 @@ main.tagpage-home {
     padding: 0 0.5em;
     white-space: nowrap;
 }
+/* the same pencil glyph the tag editor uses, without its pill border */
+.tag-hint-pencil {
+    color: #1e3a8a;
+    font-size: 1.1em;
+}
 /* the tag itself as the page heading: a lighter variant of the tag-pill
    tint with a dotted border, sized with the heading */
 .tag-heading-pill {
@@ -1956,9 +1974,9 @@ main.tagpage-home {
 main.tagpage-home #map {
     height: 55vh;
     min-height: 320px;
-    /* flush against the left screen edge, so round only the right
-       corners — matching the panel above it */
-    border-radius: 0 0.25rem 0.25rem 0;
+    /* 0.5rem left gap via the main padding, so all corners round —
+       matching the banner above it */
+    border-radius: 0.25rem;
 }
 .tagpage-text,
 .tagpage-results {
@@ -1987,6 +2005,11 @@ main.tagpage-home #map {
 main.tagpage-home .highlights-column {
     height: auto;
     position: relative;
+}
+/* on the tag page the column top should line up with the map — the
+   "On this map" heading only appears once a selection sits above it */
+main.tagpage-home .highlights-scroll:not(.has-selection) .highlights-content h2 {
+    display: none;
 }
 main.tagpage-home .highlights-scroll {
     position: absolute;

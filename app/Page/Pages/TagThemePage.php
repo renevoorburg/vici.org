@@ -266,7 +266,7 @@ class TagThemePage extends PageRenderer
         }
         $strict = !empty($tag['tag_img_strict']);
         $translator = $session->translator;
-        $this->assign('tag_hint_lead', $translator->get('Add a place yourself?'));
+        $this->assign('tag_hint_lead', $translator->get('Add a place to this map?'));
         $this->assign('tag_hint_pre', $translator->get(
             $strict ? 'Tag place (and image) with' : 'Tag place with'));
         $this->assign('tag_pill_label', $pillLabel);
