@@ -318,6 +318,7 @@ main.homepage {
 
 .promo-slides {
     position: relative;
+    container-type: inline-size;
 }
 
 /* small white label on the photo itself, inset past the prev bar */
@@ -334,6 +335,12 @@ main.homepage {
 .promo-slide {
     display: none;
     position: relative;
+    /* keeps a usable text area when the column (and thus the image)
+       would shrink too far; overflow clips the image corners */
+    min-height: 4.5rem;
+    aspect-ratio: 440 / 120;
+    border-radius: 0.25rem;
+    overflow: hidden;
 }
 
 .promo-slide.promo-active {
@@ -346,8 +353,15 @@ main.homepage {
     to { opacity: 1; }
 }
 
+/* the photo fills the slide box instead of sizing it, so min-height
+   can hold the box open at narrow widths (same pattern as
+   .tagpage-intro-img); the source crop stays a fixed cached size */
 .promo-slide .highlight-image {
-    border-radius: 0.25rem;
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0;
 }
 
 /* the photo is only a backdrop: a translucent dark layer over the
@@ -356,14 +370,11 @@ main.homepage {
 .promo-shade {
     position: absolute;
     inset: 0;
-    border-radius: 0.25rem;
     background: rgba(0, 0, 0, 0.30);
 }
 
 /* no photo: flat dark panel so the white text still reads */
 .promo-slide--flat {
-    min-height: 4rem;
-    border-radius: 0.25rem;
     background: #1e3a8a;
 }
 
@@ -381,6 +392,10 @@ main.homepage {
     font-weight: 600;
     text-align: center;
     line-height: 1.15;
+    /* backstop for very long titles: hard cap at two lines (a
+       -webkit-box line-clamp would drop the › onto its own line) */
+    max-height: 2.3em;
+    overflow: hidden;
 }
 
 .promo-arrow {
@@ -433,6 +448,19 @@ main.homepage {
 
 .promo-nav:hover {
     background: rgba(0, 0, 0, 0.65);
+}
+
+/* narrow columns: the label gives way and the title gets the room
+   back; older browsers without container queries keep the default */
+@container (max-width: 300px) {
+    .promo-label {
+        display: none;
+    }
+    .promo-title {
+        transform: translateY(-50%);
+        padding: 0 1.6rem;
+        font-size: 1rem;
+    }
 }
 
 .selection-header {
