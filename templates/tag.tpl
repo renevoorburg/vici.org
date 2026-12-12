@@ -40,9 +40,15 @@
 {block name=main}
     <main class="tagpage-home">
         <div class="tagpage-leftcol">
-            <div class="tagpage-intro">
-                <h1>{if $tag_is_auto}{if $tag_prefix|default:''}{$tag_prefix|escape} {/if}<span class="tag-heading-pill">{$tag_title|escape}</span>{else}{$tag_title|escape}{/if}</h1>
-                {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
+            <div class="tagpage-intro{if $tag_banner_img} tagpage-intro--img{/if}">
+                {if $tag_banner_img}
+                <img class="tagpage-intro-img" src="https://images.vici.org/crop/w900xh160{$tag_banner_img|escape}" alt="">
+                <div class="promo-shade"></div>
+                {/if}
+                <div class="tagpage-intro-inner">
+                    <h1>{if $tag_is_auto}{if $tag_prefix|default:''}{$tag_prefix|escape} {/if}<span class="tag-heading-pill">{$tag_title|escape}</span>{else}{$tag_title|escape}{/if}</h1>
+                    {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
+                </div>
             </div>
             <div id="map"></div>
             {if $can_add_tags}
@@ -75,7 +81,7 @@
                     <!-- dynamic selection -->
                 </div>
                 <div class="highlights-content">
-                    <h2>{$highlights_title|default:"Highlights"}:</h2>
+                    <h2>{$highlights_title|default:"On this map"}:</h2>
                     <div id="highlights-items" class="space-y-3">
                         {* server-rendered for crawlers / no-JS; updateHighlightsBox
                            replaces this with the interactive version once loaded *}

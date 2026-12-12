@@ -305,6 +305,128 @@ main.homepage {
     padding: 0.5rem;
 }
 
+/* homepage promo box: promoted theme pages rotating between the
+   selection and the highlights */
+#promo-box {
+    position: relative;
+    padding: 0 0.5rem 0.5rem;
+}
+
+.promo-slides {
+    position: relative;
+}
+
+/* small white label on the photo itself, inset past the prev bar */
+.promo-label {
+    position: absolute;
+    top: 0.4rem;
+    left: 2.2rem;
+    z-index: 2;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.promo-slide {
+    display: none;
+    position: relative;
+}
+
+.promo-slide.promo-active {
+    display: block;
+    animation: promo-fade 0.3s;
+}
+
+@keyframes promo-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.promo-slide .highlight-image {
+    border-radius: 0.25rem;
+}
+
+/* the photo is only a backdrop: a translucent dark layer over the
+   whole image, with the label and the vertically centered title on
+   top in white */
+.promo-shade {
+    position: absolute;
+    inset: 0;
+    border-radius: 0.25rem;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+/* no photo: flat dark panel so the white text still reads */
+.promo-slide--flat {
+    min-height: 4rem;
+    border-radius: 0.25rem;
+    background: #1e3a8a;
+}
+
+.promo-title {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    transform: translateY(-50%);
+    padding: 0 2.2rem;
+    color: #fff;
+    font-weight: 600;
+    text-align: center;
+}
+
+.promo-arrow {
+    font-size: 1.3em;
+    font-weight: 400;
+}
+
+/* click affordance: the whole slide answers hover — shade lightens
+   (the photo peeks through a bit more) and the title underlines */
+.promo-slide:hover .promo-shade {
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.promo-slide:hover .promo-title {
+    text-decoration: underline;
+}
+
+/* slim prev/next bars spanning the full photo height; the text sits
+   between them */
+.promo-nav {
+    position: absolute;
+    top: 0.4rem;
+    bottom: 0.4rem;
+    width: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+    border: none;
+    border-radius: 0.75rem;
+    padding: 0;
+    cursor: pointer;
+    line-height: 0;
+    z-index: 3;
+    transition: background 0.2s;
+}
+
+.promo-prev {
+    left: 0.4rem;
+}
+
+.promo-next {
+    right: 0.4rem;
+}
+
+.promo-nav svg {
+    width: 60%;
+    height: auto;
+}
+
+.promo-nav:hover {
+    background: rgba(0, 0, 0, 0.65);
+}
+
 .selection-header {
     display: flex;
     justify-content: space-between;
@@ -343,7 +465,6 @@ main.homepage {
 }
 
 .highlights-scroll:not(.has-selection) #selectionbox-content,
-.highlights-scroll:not(.has-selection) .highlights-content h2,
 .highlights-scroll:not(.has-highlights) .highlights-content h2 {
     display: none;
 }
@@ -852,8 +973,10 @@ footer {
         max-height: 350px;
     }
 
-    /* without a selection the highlights sit flush under the map */
-    .highlights-scroll:not(.has-selection) .highlights-content {
+    /* without a selection the highlights sit flush under the map; the
+       promo box is always the first element and always needs the gap */
+    .highlights-scroll:not(.has-selection) .highlights-content,
+    #promo-box {
         padding-top: 0.5rem;
     }
 
@@ -1771,6 +1894,33 @@ main.tagpage-home {
 }
 .tagpage-intro h1 {
     margin: 0.25rem 0;
+}
+/* with a representative image the intro becomes a banner like the
+   homepage promo box: the photo is only a backdrop under a translucent
+   dark layer, the heading and description stay left-aligned in white */
+.tagpage-intro--img {
+    position: relative;
+    padding: 0;
+    background: #1e3a8a;
+    overflow: hidden;
+}
+.tagpage-intro-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.tagpage-intro-inner {
+    position: relative;
+    z-index: 1;
+    padding: 0.5rem 1rem;
+}
+.tagpage-intro--img h1 {
+    color: #fff;
+}
+.tagpage-intro--img .tag-descr {
+    color: rgba(255, 255, 255, 0.9);
 }
 /* contribution hint for confirmed users: a slim bar docked flush under
    the map, sharing its width and bottom-right rounding */

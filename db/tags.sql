@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS tags (
     tag_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     tag_predicate VARCHAR(255) NULL DEFAULT NULL,  -- chosen from tag_predicates
     tag_object VARCHAR(255) NULL DEFAULT NULL,     -- validated as URI by the admin UI
-    tag_img_strict TINYINT(1) NOT NULL DEFAULT 0   -- admin toggle: tag pages show only images carrying this tag
+    tag_img_strict TINYINT(1) NOT NULL DEFAULT 0,  -- admin toggle: tag pages show only images carrying this tag
+    tag_promo TINYINT(1) NOT NULL DEFAULT 0        -- admin toggle: promote in the homepage promo box
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- tag_img_strict: when on, /tag/{id} and /tag/{slug} only show images
@@ -21,6 +22,12 @@ CREATE TABLE IF NOT EXISTS tags (
 -- og:image). Idempotent for existing installs.
 ALTER TABLE tags
     ADD COLUMN IF NOT EXISTS tag_img_strict TINYINT(1) NOT NULL DEFAULT 0;
+
+-- tag_promo: when on, the tag appears in the promo box on the homepage
+-- between the selection and the highlights. Idempotent for existing
+-- installs.
+ALTER TABLE tags
+    ADD COLUMN IF NOT EXISTS tag_promo TINYINT(1) NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS tag_predicates (
     tp_predicate VARCHAR(255) PRIMARY KEY,

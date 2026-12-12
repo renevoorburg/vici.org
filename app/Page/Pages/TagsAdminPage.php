@@ -144,6 +144,13 @@ class TagsAdminPage extends PageRenderer
                     $repo->setImgStrict($tagId, isset($_POST['img_strict']));
                     return null;
 
+                case 'save_promo':
+                    if (!$isAdmin) {
+                        return 'Only admins manage homepage promotion.';
+                    }
+                    $repo->setPromo($tagId, isset($_POST['tag_promo']));
+                    return null;
+
                 case 'tag_all_images':
                     if (!$isAdmin) {
                         return 'Only admins can tag all images.';

@@ -574,7 +574,7 @@ class TagRepository
     public function getTag(int $tagId): ?array
     {
         $stmt = $this->db->prepare(
-            "SELECT tag_id, tag_predicate, tag_object, tag_img_strict FROM tags WHERE tag_id = :id"
+            "SELECT tag_id, tag_predicate, tag_object, tag_img_strict, tag_promo FROM tags WHERE tag_id = :id"
         );
         $stmt->execute(['id' => $tagId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -596,6 +596,70 @@ class TagRepository
     {
         $this->db->prepare("UPDATE tags SET tag_img_strict = :strict WHERE tag_id = :id")
             ->execute(['strict' => $strict ? 1 : 0, 'id' => $tagId]);
+    }
+
+    /**
+     * Homepage promo box (tags.tag_promo): the tag rotates in the box
+     * between the selection and the highlights. Off by default.
+     */
+    public function setPromo(int $tagId, bool $promo): void
+    {
+        $this->db->prepare("UPDATE tags SET tag_promo = :promo WHERE tag_id = :id")
+            ->execute(['promo' => $promo ? 1 : 0, 'id' => $tagId]);
+    }
+
+    /**
+     * Promoted tags for the homepage promo box, ordered by tag id for a
+     * stable rotation. Per tag the display title and link follow the most
+     * preferred language version that actually has a theme page (same
+     * resolution as searchThemePages); without any theme page the promo
+     * links to /tag/{id} under the preferred label. img is the
+     * representative image (tag_img_strict aware).
+     */
+    public function getPromoTags(array $langChain): array
+    {
+        if ($langChain === []) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($langChain), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT t.tag_id, tl.tl_label, tl.tl_slug, tl.tl_title,
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> ''
+                        AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL) AS has_text
+             FROM tags t
+             JOIN tag_labels tl ON tl.tl_tag = t.tag_id
+             WHERE t.tag_promo = 1
+             ORDER BY t.tag_id, FIELD(tl.tl_lang, $placeholders) = 0, FIELD(tl.tl_lang, $placeholders), tl.tl_label"
+        );
+        $stmt->execute(array_merge($langChain, $langChain));
+        $byTag = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $tagId = (int)$row['tag_id'];
+            if (!isset($byTag[$tagId])) {
+                $byTag[$tagId] = [
+                    'tag_id' => $tagId,
+                    'title' => $row['tl_label'],
+                    'page_url' => '/tag/' . $tagId,
+                ];
+            }
+            if ($row['has_text'] && !isset($byTag[$tagId]['themed'])) {
+                $byTag[$tagId]['themed'] = true;
+                $byTag[$tagId]['page_url'] = '/tag/' . rawurlencode($row['tl_slug']);
+                if (trim((string)$row['tl_title']) !== '') {
+                    $byTag[$tagId]['title'] = $row['tl_title'];
+                }
+            }
+        }
+        $promos = [];
+        foreach ($byTag as $tagId => $p) {
+            $promos[] = [
+                'tag_id' => $tagId,
+                'title' => $p['title'],
+                'page_url' => $p['page_url'],
+                'img' => $this->getRepresentativeImage($tagId),
+            ];
+        }
+        return $promos;
     }
 
     public function getLabels(int $tagId): array

@@ -16,6 +16,7 @@ return [
 
     // defaults from home.tpl:
     'Highlights' => 'À la une',
+    'On this map' => 'Sur cette carte',
     'Selected' => 'Selection',
     'References' => 'Références',
 

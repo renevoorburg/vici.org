@@ -16,6 +16,7 @@ return [
 
     // defaults from home.tpl:
     'Highlights' => 'Uitgelicht',
+    'On this map' => 'Op deze kaart',
 
     // 
     'more' => 'meer',

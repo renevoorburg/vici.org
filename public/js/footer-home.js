@@ -43,4 +43,33 @@ document.addEventListener('DOMContentLoaded', function () {
         mapOptions.baseUrl = window.viciBase;
     }
     mapObj = new ViciWidget('map', mapOptions);
+
+    // promo box: rotate the promoted theme pages; prev/next step
+    // manually and restart the interval
+    const promoBox = document.getElementById('promo-box');
+    if (promoBox) {
+        const slides = promoBox.querySelectorAll('.promo-slide');
+        if (slides.length > 1) {
+            let current = 0;
+            let timer;
+            const show = function (i) {
+                slides[current].classList.remove('promo-active');
+                current = (i + slides.length) % slides.length;
+                slides[current].classList.add('promo-active');
+            };
+            const restart = function () {
+                clearInterval(timer);
+                timer = setInterval(function () { show(current + 1); }, 15000);
+            };
+            promoBox.querySelector('.promo-prev').addEventListener('click', function () {
+                show(current - 1);
+                restart();
+            });
+            promoBox.querySelector('.promo-next').addEventListener('click', function () {
+                show(current + 1);
+                restart();
+            });
+            restart();
+        }
+    }
 });

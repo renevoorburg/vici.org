@@ -84,6 +84,18 @@
 
             {if $is_admin}
             <section class="tagsadmin-section">
+                <h3>{$tagsadmin_promo|default:"Homepage"}</h3>
+                <form method="post" action="/tags">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                    <input type="hidden" name="action" value="save_promo">
+                    <label><input type="checkbox" id="tag_promo" name="tag_promo" {if $tag.tag_promo}checked{/if}> {$tagsadmin_promo_label|default:"promote this tag on the homepage"}</label>
+                    <p class="vici-hint">{$tagsadmin_promo_hint|default:"When on, this tag rotates in the promo box on the homepage between the selection and the highlights, linking to its theme page."}</p>
+                    <input type="submit" class="vici-btn" value="{$tagsadmin_save_promo|default:"Save promotion"}">
+                </form>
+            </section>
+
+            <section class="tagsadmin-section">
                 <h3>{$tagsadmin_ld|default:"Linked data"}</h3>
                 <form method="post" action="/tags">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
