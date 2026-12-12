@@ -69,13 +69,24 @@ class GeoJSON extends APICall
         $tagPointRestrictSQL = $tagId > 0 ? " AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = $tagId) " : '';
         $tagLineRestrictSQL  = $tagId > 0 ? " AND line_pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = $tagId) " : '';
         // a strict tag page shows no untagged images: the marker image is
-        // only included when the image itself carries the tag
+        // only included when the image itself carries the tag. Like the
+        // highlights, it falls back from the tagged default image to any
+        // other tagged image of the point
         $tagImgStrictSQL = '';
+        $imgSelect = 'img_path';
+        $imgJoins = "LEFT JOIN pnt_img_lnk ON pnt_id=pil_pnt AND pil_dflt=1 "
+                  . "LEFT JOIN images ON pil_img=img_id AND img_hide=0 ";
         if ($tagId > 0) {
             $st = $this->db->prepare("SELECT tag_img_strict FROM tags WHERE tag_id = ?");
             $st->execute([$tagId]);
             if ((bool)$st->fetchColumn()) {
                 $tagImgStrictSQL = " AND img_id IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId) ";
+                $imgSelect = "(SELECT i.img_path FROM pnt_img_lnk pl "
+                    . "JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 AND i.img_path <> '' "
+                    . "WHERE pl.pil_pnt = pnt_id "
+                    . "AND pl.pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId) "
+                    . "ORDER BY pl.pil_dflt DESC, pl.pil_img LIMIT 1) AS img_path";
+                $imgJoins = '';
             }
         }
 
@@ -152,14 +163,13 @@ class GeoJSON extends APICall
                 $additionalPointsSQL = " OR pnt_id IN (". implode(",", array_keys($requiredPointsArr)) . ")";
             }
 
-            $sql  = "SELECT pnt_id, pnt_name, pnt_kind, pnt_lat, pnt_lng, pnt_visible, pnt_dflt_short, pnt_promote, pkind_low, pkind_high, pkind_zindex, psum_pnt_name, psum_short, img_path, pmeta_loc_accuracy, "
+            $sql  = "SELECT pnt_id, pnt_name, pnt_kind, pnt_lat, pnt_lng, pnt_visible, pnt_dflt_short, pnt_promote, pkind_low, pkind_high, pkind_zindex, psum_pnt_name, psum_short, " . $imgSelect . ", pmeta_loc_accuracy, "
                     . "COALESCE(img_counts.img_count, 0) AS img_count "
                     .$perspectiveSelectSQL
                     . "FROM points " 
                     . "LEFT JOIN pkinds ON pkind_id=pnt_kind "
-                    . "LEFT JOIN pnt_img_lnk ON pnt_id=pil_pnt AND pil_dflt=1 "
-                    . "LEFT JOIN images ON pil_img=img_id AND img_hide=0 " . $tagImgStrictSQL
-                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 " . $tagImgStrictSQL . "GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
+                    . $imgJoins
+                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 AND img_path <> '' " . $tagImgStrictSQL . "GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
                     //. "LEFT JOIN pmetadata ON pnt_id=pmeta_pnt_id "
                     . "LEFT JOIN psummaries ON pnt_id=psum_pnt_id AND psum_lang='".$lng."' "
                     .$perspectivePointJoinSQL
@@ -170,14 +180,13 @@ class GeoJSON extends APICall
                     .$tagPointRestrictSQL
                     .$additionalPointsSQL ;
         } else {
-            $sql  = "SELECT pnt_id, pnt_name, pnt_kind, pnt_lat, pnt_lng, pnt_visible, pnt_dflt_short, pnt_promote, pkind_low, pkind_high, pkind_zindex, psum_pnt_name, psum_short, img_path, pmeta_loc_accuracy, "
+            $sql  = "SELECT pnt_id, pnt_name, pnt_kind, pnt_lat, pnt_lng, pnt_visible, pnt_dflt_short, pnt_promote, pkind_low, pkind_high, pkind_zindex, psum_pnt_name, psum_short, " . $imgSelect . ", pmeta_loc_accuracy, "
                     . "COALESCE(img_counts.img_count, 0) AS img_count "
                     . "FROM points " 
                     . "LEFT JOIN pkinds ON pkind_id=pnt_kind "
-                    . "LEFT JOIN pnt_img_lnk ON pnt_id=pil_pnt AND pil_dflt=1 "
-                    . "LEFT JOIN images ON pil_img=img_id AND img_hide=0 " . $tagImgStrictSQL
+                    . $imgJoins
                     . "LEFT JOIN pmetadata ON pnt_id=pmeta_pnt_id "
-                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 " . $tagImgStrictSQL . "GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
+                    . "LEFT JOIN (SELECT pil_pnt, COUNT(*) AS img_count FROM pnt_img_lnk JOIN images ON img_id = pil_img AND img_hide = 0 AND img_path <> '' " . $tagImgStrictSQL . "GROUP BY pil_pnt) img_counts ON img_counts.pil_pnt = pnt_id "
                     . "LEFT JOIN psummaries ON pnt_id=psum_pnt_id AND psum_lang='".$lng."' "
                     . "WHERE pnt_hide=0 "
                     . $focusPointRestrictSQL

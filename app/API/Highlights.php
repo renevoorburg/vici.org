@@ -115,7 +115,7 @@ class Highlights extends APICall
         // strict tags only allow images carrying the tag (TAGS.md); the site's
         // highlight image is then its tagged default, else any tagged image
         $imgSubquery = $strictTag
-            ? "(SELECT i.img_path FROM pnt_img_lnk pl JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 "
+            ? "(SELECT i.img_path FROM pnt_img_lnk pl JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 AND i.img_path <> '' "
               . "WHERE pl.pil_pnt = pnt_id AND pl.pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId) "
               . "ORDER BY pl.pil_dflt DESC, pl.pil_img LIMIT 1) AS img_path, "
             : "(SELECT i.img_path FROM pnt_img_lnk pl JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 "

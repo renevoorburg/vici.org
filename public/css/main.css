@@ -32,15 +32,15 @@ body {
 
 header {
     height: auto;
-    min-height: 2.8125rem;
+    min-height: 2.25rem;
     flex-shrink: 0;
     background-color: white;
     padding-left: 0.5rem;
     padding-right: 0.85rem;
     /* keeps the header below the iOS standalone status bar and
        fills that area with the header's white background */
-    padding-top: calc(0.5rem + env(safe-area-inset-top));
-    padding-bottom: 0.5rem;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: 0.3rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -265,7 +265,9 @@ header .subtitle.subtitle--full .subtitle-full {
 main.homepage {
     display: flex;
     flex: none;
-    height: calc(100dvh - 5.625rem);
+    height: calc(100dvh - 4.45rem);
+    /* the map gets the same 0.5rem edge gap as the column content */
+    padding-left: 0.5rem;
 }
 
 #map {
@@ -299,10 +301,138 @@ main.homepage {
 
 .highlights-scroll h2 {
     margin-top: 0;
+    font-size: 1.1rem;
+    line-height: 1.5rem;
 }
 
 #selectionbox-content {
     padding: 0.5rem;
+}
+
+/* homepage promo box: promoted theme pages rotating between the
+   selection and the highlights */
+#promo-box {
+    position: relative;
+    padding: 0 0.5rem 0.25rem;
+}
+
+.promo-slides {
+    position: relative;
+}
+
+/* small white label on the photo itself, inset past the prev bar */
+.promo-label {
+    position: absolute;
+    top: 0.4rem;
+    left: 2.2rem;
+    z-index: 2;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.promo-slide {
+    display: none;
+    position: relative;
+}
+
+.promo-slide.promo-active {
+    display: block;
+    animation: promo-fade 0.3s;
+}
+
+@keyframes promo-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.promo-slide .highlight-image {
+    border-radius: 0.25rem;
+}
+
+/* the photo is only a backdrop: a translucent dark layer over the
+   whole image, with the label and the vertically centered title on
+   top in white */
+.promo-shade {
+    position: absolute;
+    inset: 0;
+    border-radius: 0.25rem;
+    background: rgba(0, 0, 0, 0.30);
+}
+
+/* no photo: flat dark panel so the white text still reads */
+.promo-slide--flat {
+    min-height: 4rem;
+    border-radius: 0.25rem;
+    background: #1e3a8a;
+}
+
+.promo-title {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    /* slightly below optical center so a wrapped first line clears
+       the promo-label at the top */
+    transform: translateY(calc(-50% + 0.3rem));
+    padding: 0 2.2rem;
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.15;
+}
+
+.promo-arrow {
+    font-size: 1.3em;
+    font-weight: 400;
+}
+
+/* click affordance: the whole slide answers hover — shade lightens
+   (the photo peeks through a bit more) and the title underlines */
+.promo-slide:hover .promo-shade {
+    background: rgba(0, 0, 0, 0.22);
+}
+
+.promo-slide:hover .promo-title {
+    text-decoration: underline;
+}
+
+/* slim prev/next bars spanning the full photo height; the text sits
+   between them */
+.promo-nav {
+    position: absolute;
+    top: 0.4rem;
+    bottom: 0.4rem;
+    width: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+    border: none;
+    border-radius: 0.75rem;
+    padding: 0;
+    cursor: pointer;
+    line-height: 0;
+    z-index: 3;
+    transition: background 0.2s;
+}
+
+.promo-prev {
+    left: 0.4rem;
+}
+
+.promo-next {
+    right: 0.4rem;
+}
+
+.promo-nav svg {
+    width: 60%;
+    height: auto;
+}
+
+.promo-nav:hover {
+    background: rgba(0, 0, 0, 0.65);
 }
 
 .selection-header {
@@ -343,7 +473,6 @@ main.homepage {
 }
 
 .highlights-scroll:not(.has-selection) #selectionbox-content,
-.highlights-scroll:not(.has-selection) .highlights-content h2,
 .highlights-scroll:not(.has-highlights) .highlights-content h2 {
     display: none;
 }
@@ -425,6 +554,12 @@ strong {
     height: auto;
     border-top-left-radius: 0.25rem;
     border-top-right-radius: 0.25rem;
+    transition: filter 0.2s;
+}
+
+a:hover .highlight-image,
+.highlight-image:hover {
+    filter: brightness(1.08);
 }
 
 .selection-overlay {
@@ -755,6 +890,12 @@ footer {
     border-top: 1px solid rgb(209, 213, 219);
     padding-top: 0.25rem;
 }
+/* on the homepage the map reaches the viewport edge — the footer head
+   divider would only cost it a few pixels */
+body.page-home .footerbox {
+    border-top: none;
+    padding-top: 0;
+}
 
 #footerhead {
     text-align: center;
@@ -842,12 +983,22 @@ footer {
         height: auto;
     }
 
+    /* in the stacked layout the map is full-bleed again; the blocks
+       under it carry their own symmetric side padding */
+    main.homepage,
+    main.tagpage-home,
+    main.item {
+        padding-left: 0;
+    }
+
     #map {
         max-height: 350px;
     }
 
-    /* without a selection the highlights sit flush under the map */
-    .highlights-scroll:not(.has-selection) .highlights-content {
+    /* without a selection the highlights sit flush under the map; the
+       promo box is always the first element and always needs the gap */
+    .highlights-scroll:not(.has-selection) .highlights-content,
+    #promo-box {
         padding-top: 0.5rem;
     }
 
@@ -1045,15 +1196,17 @@ figure img {
 }
 
 #my-gallery a img {
-    transition: transform 0.25s cubic-bezier(.4,0,.2,1), box-shadow 0.2s;
+    transition: filter 0.2s;
     cursor: zoom-in;
 }
 
 #my-gallery a:hover img,
+#my-gallery .img-brick:hover img,
 #my-gallery a:focus img {
-    transform: scale(1.1); 
-    /* box-shadow: 0 2px 12px rgba(0,0,0,0.10);  */
-    z-index: 2;
+    /* geen transform/zoom: getransformeerde elementen binnen deze
+       multicol laat Safari op de verkeerde plek of helemaal niet
+       painten, en de kolombalans verspringen */
+    filter: brightness(1.08);
 }
 
 .hr {
@@ -1521,6 +1674,7 @@ main.item {
     /* 0.5rem column gap: same visual spacing as on the homepage,
        where .highlights-content carries 0.5rem padding */
     gap: 0.5rem;
+    padding-left: 0.5rem;
 }
 /* keep long unbreakable content (e.g. long URLs) from squeezing the
    image column to nothing */
@@ -1746,7 +1900,9 @@ a.hover:hover {
    and the highlights column spans that whole height. */
 main.tagpage-home {
     display: flex;
-    min-height: calc(100dvh - 5.625rem);
+    min-height: calc(100dvh - 4.75rem);
+    /* intro banner and map get the same 0.5rem edge gap as the column */
+    padding-left: 0.5rem;
 }
 .tagpage-leftcol {
     flex: 1;
@@ -1764,6 +1920,58 @@ main.tagpage-home {
 .tagpage-intro h1 {
     margin: 0.25rem 0;
 }
+/* with a representative image the intro becomes a banner like the
+   homepage promo box: the photo is only a backdrop under a translucent
+   dark layer, the heading and description stay left-aligned in white */
+.tagpage-intro--img {
+    position: relative;
+    padding: 0;
+    background: #1e3a8a;
+    overflow: hidden;
+}
+.tagpage-intro-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.tagpage-intro-inner {
+    position: relative;
+    z-index: 1;
+    padding: 0.5rem 1rem;
+}
+.tagpage-intro--img h1 {
+    color: #fff;
+}
+.tagpage-intro--img .tag-descr {
+    color: rgba(255, 255, 255, 0.9);
+}
+/* contribution hint for confirmed users: a slim bar docked flush under
+   the map, sharing its width and bottom-right rounding */
+.tag-hint {
+    margin: 0;
+    padding: 0.4rem 1rem;
+    font-size: 0.85rem;
+    color: #4a5568;
+    background: #eef2ff;
+    border-radius: 0 0 0.25rem 0;
+}
+.tag-hint strong {
+    color: #2d3748;
+}
+.tag-hint-pill {
+    display: inline-block;
+    background: #dce9f5;
+    border-radius: 0.5em;
+    padding: 0 0.5em;
+    white-space: nowrap;
+}
+/* the same pencil glyph the tag editor uses, without its pill border */
+.tag-hint-pencil {
+    color: #1e3a8a;
+    font-size: 1.1em;
+}
 /* the tag itself as the page heading: a lighter variant of the tag-pill
    tint with a dotted border, sized with the heading */
 .tag-heading-pill {
@@ -1778,9 +1986,9 @@ main.tagpage-home {
 main.tagpage-home #map {
     height: 55vh;
     min-height: 320px;
-    /* flush against the left screen edge, so round only the right
-       corners — matching the panel above it */
-    border-radius: 0 0.25rem 0.25rem 0;
+    /* 0.5rem left gap via the main padding, so all corners round —
+       matching the banner above it */
+    border-radius: 0.25rem;
 }
 .tagpage-text,
 .tagpage-results {
@@ -1809,6 +2017,11 @@ main.tagpage-home #map {
 main.tagpage-home .highlights-column {
     height: auto;
     position: relative;
+}
+/* on the tag page the column top should line up with the map — the
+   "On this map" heading only appears once a selection sits above it */
+main.tagpage-home .highlights-scroll:not(.has-selection) .highlights-content h2 {
+    display: none;
 }
 main.tagpage-home .highlights-scroll {
     position: absolute;
@@ -1850,6 +2063,20 @@ main.tagsadmin form {
 main.tagsadmin .tagsadmin-create {
     max-width: 26rem;
     margin-bottom: 1.5rem;
+}
+/* functional groups below the labels form are separated by a rule —
+   keeps the stacked forms scannable */
+main.tagsadmin .tagsadmin-section {
+    border-top: 1px solid #e2e8f0;
+    margin-top: 1.5rem;
+    padding-top: 0.5rem;
+}
+main.tagsadmin .tagsadmin-section form + form {
+    margin-top: 0.75rem;
+}
+.vici-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 /* the tags overview has six columns incl. long predicate/object URIs —
    wider than the default stats-table cap, narrow columns never wrap,
@@ -2117,7 +2344,8 @@ main.tagsadmin .stats-table td:nth-child(5) {
     /* collapse whitespace text nodes between inline-block bricks */
     font-size: 0;
 }
-#my-gallery > a {
+#my-gallery > a,
+#my-gallery > .img-brick {
     /* inline-block bricks are atomic in multicol; plain blocks are
        misbalanced by Safari even with break-inside: avoid */
     display: inline-block;
@@ -2127,6 +2355,30 @@ main.tagsadmin .stats-table td:nth-child(5) {
     -webkit-column-break-inside: avoid;
     page-break-inside: avoid;
     margin-bottom: 0.5rem;
+}
+.img-brick {
+    position: relative;
+}
+.img-brick > a {
+    display: block;
+}
+/* white info badge at the bottom-right of each masonry image, on a
+   translucent dark disc so it stays visible on light images;
+   rem sizes because #my-gallery sets font-size: 0 */
+.img-info {
+    position: absolute;
+    right: 0.35rem;
+    bottom: 0.35rem;
+    line-height: 0;
+    border-radius: 50%;
+    z-index: 3;
+}
+.img-info svg {
+    display: block;
+}
+.img-info:hover circle,
+.img-info:focus-visible circle {
+    fill: rgba(0,0,0,0.65);
 }
 .refanchor {
     margin-left: 0.5em;
@@ -2221,4 +2473,10 @@ main.tagsadmin .stats-table td:nth-child(5) {
     max-width: 800px;
     height: auto;
     margin-bottom: 1em;
+}
+
+/* image page: the tags block is a direct child of main, unlike on the
+   site page where it sits in the .meta-right flex row */
+main > .meta-identifiers {
+    margin-top: 1em;
 }

@@ -52,7 +52,11 @@ Beheerders (admins) kunnen daarnaast:
   geldt in plaats van de tag zelf;
 - per taal de slug instellen en de themapagina aan/uit zetten;
 - tags samenvoegen of verwijderen;
-- tags van predicaat/object voorzien.
+- tags van predicaat/object voorzien;
+- een tag voor promotie op de homepage aanmerken (`tag_promo`);
+- in één keer alle afbeeldingen van getagde plaatsen de tag geven
+  (bulk-actie onder "Afbeeldingen", rode knop met het aantal
+  kandidaten; er is geen bulk-ongedaan-maken).
 
 De slug-default is het label. De slug is globaal uniek (de URL
 `/tag/{slug}` bevat geen taal); bij een conflict krijgt een automatisch
@@ -103,6 +107,19 @@ klikbaar:
 - Curated taalversies worden onderling verbonden met hreflang, zodra er
   teksten voor die talen bestaan.
 
+## Promotie op de homepage
+
+- `tags.tag_promo` (admin-toggle, standaard uit): gepromote tags
+  verschijnen in een promo-box op de homepage, tussen de eventuele
+  selectie en de highlights. De box toont "Themapagina:" als kopje, de
+  titel van de tag (paginatitel van de meest passende themapagina, anders
+  het label) en — als die er is — de representatieve afbeelding van een
+  getagde plaats. De box linkt naar de meest passende themapagina of,
+  als die ontbreekt, naar `/tag/{id}`.
+- Bij meerdere gepromote tags krijgt de box pijltjes links/rechts en
+  roteert automatisch elke 25 seconden; een handmatige klik herstart de
+  timer.
+
 ## Zoekfunctie
 
 De zoekfunctie gebruikt voortaan ook het tag-label (in de actuele taal),
@@ -126,7 +143,7 @@ Search Console.
 
 - `tags` — tag_id, predicaat (uit beheerde vocabulaire, nullable),
   object-URI (nullable), tag_img_strict (alleen getagde afbeeldingen
-  op de tagpagina)
+  op de tagpagina), tag_promo (promotie in de homepage promo-box)
 - `tag_labels` — tag_id, lang, label, slug (nullable → default label),
   titel (nullable → default label als kop van de themapagina),
   beschrijving (kort, nullable), thematekst (nullable; aanwezigheid

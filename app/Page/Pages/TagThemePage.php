@@ -41,7 +41,7 @@ class TagThemePage extends PageRenderer
         }
 
         $tagId = (int)$row['tl_tag'];
-        if (trim((string)($row['tl_text'] ?? '')) === '' || empty($row['tl_enabled'])) {
+        if (trim((string)($row['tl_text'] ?? '')) === '' || (int)$row['tl_enabled'] !== 1) {
             $version = $this->tagRepo->getPreferredTextVersion($tagId, $session->getLanguageChain());
             $this->redirect('/tag/' . ($version !== null ? rawurlencode($version['tl_slug']) : $tagId));
         }
@@ -135,6 +135,9 @@ class TagThemePage extends PageRenderer
             ];
         }
 
+        $hintLabel = $this->tagRepo->getPreferredLabel($tagId, $session->getLanguageChain());
+        $this->assignContribHint($session, $tag, trim((string)($hintLabel['tl_label'] ?? $row['tl_label'])));
+
         $this->assign('show_footer_arrow', true);
         $this->assign('tag_is_auto', false);
         $this->assign('lang', $row['tl_lang']);
@@ -146,6 +149,7 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_sites', $sites);
         $this->assign('tag_sites_heading', (new Translator($row['tl_lang']))->get('Places with this tag'));
         $this->assign('tag_highlights', $this->siteRepo->getTagHighlights($tagId, $row['tl_lang']));
+        $this->assign('tag_banner_img', $this->tagRepo->getRepresentativeImage($tagId));
         $this->assign('meta_description', $metaDescription);
         $this->assign('canonical_url', $canonicalUrl);
         $this->assign('hreflang_alternates', $hreflangAlternates);
@@ -163,7 +167,6 @@ class TagThemePage extends PageRenderer
             $this->renderNotFound($session);
             return;
         }
-
         $version = $this->tagRepo->getPreferredTextVersion($tagId, $session->getLanguageChain());
         if ($version !== null) {
             $this->redirect('/tag/' . rawurlencode($version['tl_slug']));
@@ -173,11 +176,17 @@ class TagThemePage extends PageRenderer
         $langChain = $session->getLanguageChain();
         $label = $this->tagRepo->getPreferredLabel($tagId, $langChain);
         $labelText = trim((string)($label['tl_label'] ?? ''));
-        $tagTitle = $labelText !== '' ? $labelText : 'Tag ' . $tagId;
+        $pillLabel = $labelText !== '' ? $labelText : 'Tag ' . $tagId;
+        $this->assignContribHint($session, $tag, $pillLabel);
         // lowercase prefix — except German, where nouns are capitalized
         $tagWord = $session->translator->get('Tag');
         $tagPrefix = ($lang === 'de' ? $tagWord : mb_strtolower($tagWord)) . ':';
-        $pageTitle = $labelText !== '' ? $tagPrefix . ' ' . $labelText : $tagTitle;
+        // an admin-set title becomes the page heading (plain, no pill);
+        // the enabled flag only switches the body between the tagged-points
+        // listing and the authored HTML
+        $displayTitle = $this->tagRepo->getPreferredTitle($tagId, $langChain);
+        $tagTitle = $displayTitle ?? $pillLabel;
+        $pageTitle = $displayTitle ?? ($labelText !== '' ? $tagPrefix . ' ' . $labelText : $pillLabel);
         // show the tag's own description when any language version has one,
         // even when it is not in the session language
         $intro = $this->tagRepo->getPreferredDescr($tagId, $langChain)
@@ -226,7 +235,7 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_is_auto', true);
         $this->assign('title', $pageTitle);
         $this->assign('tag_title', $tagTitle);
-        if ($labelText !== '') {
+        if ($displayTitle === null && $labelText !== '') {
             $this->assign('tag_prefix', $tagPrefix);
         }
         $this->assign('tag_descr', $intro);
@@ -235,6 +244,7 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_sites_heading', $session->translator->get('Places with this tag'));
         $this->assign('tag_no_sites', $session->translator->get('No published places carry this tag.'));
         $this->assign('tag_highlights', $this->siteRepo->getTagHighlights($tagId, $lang));
+        $this->assign('tag_banner_img', $this->tagRepo->getRepresentativeImage($tagId));
         $this->assign('meta_description', $metaDescription);
         $this->assign('meta_robots', 'noindex,follow');
         $this->assign('canonical_url', $canonicalUrl);
@@ -244,6 +254,27 @@ class TagThemePage extends PageRenderer
         $this->assign('og_locale', $this->ogLocale($lang));
         $this->assign('article_modified', null);
         $this->assign('jsonld', $this->encodeJsonLd($jsonLd));
+    }
+
+    /**
+     * Confirmed users get a small hint on how to grow this page: tag a
+     * place with the shown tag — on strict tag pages the image needs the
+     * tag too, so the hint says so. UI chrome, in the session language.
+     */
+    private function assignContribHint(Session $session, ?array $tag, string $pillLabel): void
+    {
+        $user = $session->hasUser() ? $session->getUser() : null;
+        $canAddTags = $user !== null && $user->isConfirmed();
+        $this->assign('can_add_tags', $canAddTags);
+        if (!$canAddTags) {
+            return;
+        }
+        $strict = !empty($tag['tag_img_strict']);
+        $translator = $session->translator;
+        $this->assign('tag_hint_lead', $translator->get('Add a place to this map?'));
+        $this->assign('tag_hint_pre', $translator->get(
+            $strict ? 'Tag place (and image) with' : 'Tag place with'));
+        $this->assign('tag_pill_label', $pillLabel);
     }
 
     private function representativeImage(int $tagId): ?string

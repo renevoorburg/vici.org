@@ -226,6 +226,40 @@ class TagRepository
     }
 
     /**
+     * Images attached to sites carrying the tag but not carrying it
+     * themselves — the candidates for linkAllSiteImages().
+     */
+    public function countSiteImagesWithoutTag(int $tagId): int
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(DISTINCT l.pil_img) FROM pnt_img_lnk l
+             JOIN pnt_tag_lnk p ON p.ptl_pnt = l.pil_pnt AND p.ptl_tag = :tag
+             LEFT JOIN img_tag_lnk it ON it.itl_img = l.pil_img AND it.itl_tag = :tag2
+             WHERE it.itl_img IS NULL"
+        );
+        $stmt->execute(['tag' => $tagId, 'tag2' => $tagId]);
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * Admin bulk action: gives the tag to every image attached to a
+     * tagged site, as if each image were tagged on its own page.
+     * INSERT IGNORE skips images already carrying the tag. Returns the
+     * number of links added.
+     */
+    public function linkAllSiteImages(int $tagId, int $userId): int
+    {
+        $stmt = $this->db->prepare(
+            "INSERT IGNORE INTO img_tag_lnk (itl_tag, itl_img, itl_user)
+             SELECT DISTINCT :tag, l.pil_img, :user
+             FROM pnt_img_lnk l
+             JOIN pnt_tag_lnk p ON p.ptl_pnt = l.pil_pnt AND p.ptl_tag = :tag2"
+        );
+        $stmt->execute(['tag' => $tagId, 'user' => $userId, 'tag2' => $tagId]);
+        return $stmt->rowCount();
+    }
+
+    /**
      * Tags linked to a site, for the pills on the detail page.
      */
     public function getForSite(int $pntId, array $langChain): array
@@ -261,13 +295,13 @@ class TagRepository
         $stmt = $this->db->prepare(
             "SELECT l.$tagCol AS tag_id, tl.tl_label AS label, tl.tl_slug AS slug,
                     tl.tl_lang AS label_lang,
-                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL) AS has_text
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL AND tl.tl_slug <> '') AS has_text
              FROM $linkTable l
              JOIN tag_labels tl ON tl.tl_tag = l.$tagCol
              WHERE l.$entityCol = ?
-             ORDER BY l.$tagCol, FIELD(tl.tl_lang, $placeholders)"
+             ORDER BY l.$tagCol, FIELD(tl.tl_lang, $placeholders) = 0, FIELD(tl.tl_lang, $placeholders), tl.tl_label"
         );
-        $stmt->execute(array_merge([$entityId], $langChain));
+        $stmt->execute(array_merge([$entityId], $langChain, $langChain));
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         // per tag, the first row along the preference chain gives the
         // label; the link target is the most preferred language version
@@ -318,7 +352,7 @@ class TagRepository
             "SELECT tl.tl_tag, tl.tl_label, tl.tl_lang, tl.tl_slug, tl.tl_descr, tl.tl_title,
                     (tl.tl_label LIKE ?) AS matched,
                     (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1
-                        AND tl.tl_slug IS NOT NULL) AS has_page
+                        AND tl.tl_slug IS NOT NULL AND tl.tl_slug <> '') AS has_page
              FROM tag_labels tl
              WHERE tl.tl_tag IN (
                  SELECT tl_tag FROM tag_labels WHERE tl_label LIKE ?
@@ -446,7 +480,7 @@ class TagRepository
         $stmt = $this->db->prepare(
             "SELECT tl_lang, tl_slug FROM tag_labels
              WHERE tl_tag = :tag AND tl_text IS NOT NULL AND tl_text <> '' AND TRIM(tl_text) <> '' AND tl_enabled = 1
-               AND tl_slug IS NOT NULL"
+               AND tl_slug IS NOT NULL AND tl_slug <> ''"
         );
         $stmt->execute(['tag' => $tagId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -507,7 +541,7 @@ class TagRepository
         $stmt = $this->db->query(
             "SELECT tl_slug, DATE(tl_modified) AS lastmod
              FROM tag_labels WHERE tl_text IS NOT NULL AND tl_text <> '' AND TRIM(tl_text) <> '' AND tl_enabled = 1
-               AND tl_slug IS NOT NULL
+               AND tl_slug IS NOT NULL AND tl_slug <> ''
              ORDER BY tl_slug"
         );
         return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
@@ -540,7 +574,7 @@ class TagRepository
     public function getTag(int $tagId): ?array
     {
         $stmt = $this->db->prepare(
-            "SELECT tag_id, tag_predicate, tag_object, tag_img_strict FROM tags WHERE tag_id = :id"
+            "SELECT tag_id, tag_predicate, tag_object, tag_img_strict, tag_promo FROM tags WHERE tag_id = :id"
         );
         $stmt->execute(['id' => $tagId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -562,6 +596,73 @@ class TagRepository
     {
         $this->db->prepare("UPDATE tags SET tag_img_strict = :strict WHERE tag_id = :id")
             ->execute(['strict' => $strict ? 1 : 0, 'id' => $tagId]);
+    }
+
+    /**
+     * Homepage promo box (tags.tag_promo): the tag rotates in the box
+     * between the selection and the highlights. Off by default.
+     */
+    public function setPromo(int $tagId, bool $promo): void
+    {
+        $this->db->prepare("UPDATE tags SET tag_promo = :promo WHERE tag_id = :id")
+            ->execute(['promo' => $promo ? 1 : 0, 'id' => $tagId]);
+    }
+
+    /**
+     * Promoted tags for the homepage promo box, ordered by tag id for a
+     * stable rotation. Per tag the display title and link follow the most
+     * preferred language version that actually has a theme page (same
+     * resolution as searchThemePages); without any theme page the promo
+     * links to /tag/{id} under the preferred label. img is the
+     * representative image (tag_img_strict aware).
+     */
+    public function getPromoTags(array $langChain): array
+    {
+        if ($langChain === []) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($langChain), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT t.tag_id, tl.tl_label, tl.tl_slug, tl.tl_title,
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> ''
+                        AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL AND tl.tl_slug <> '') AS has_text
+             FROM tags t
+             JOIN tag_labels tl ON tl.tl_tag = t.tag_id
+             WHERE t.tag_promo = 1
+             ORDER BY t.tag_id, FIELD(tl.tl_lang, $placeholders) = 0, FIELD(tl.tl_lang, $placeholders), tl.tl_label"
+        );
+        $stmt->execute(array_merge($langChain, $langChain));
+        $byTag = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $tagId = (int)$row['tag_id'];
+            if (!isset($byTag[$tagId])) {
+                $byTag[$tagId] = [
+                    'tag_id' => $tagId,
+                    'title' => $row['tl_label'],
+                    'page_url' => '/tag/' . $tagId,
+                ];
+            }
+            // a page title is shown even when that language's theme page
+            // is off — the /tag/{id} fallback url keeps working
+            if (!isset($byTag[$tagId]['hasTitle']) && trim((string)$row['tl_title']) !== '') {
+                $byTag[$tagId]['hasTitle'] = true;
+                $byTag[$tagId]['title'] = $row['tl_title'];
+            }
+            if ($row['has_text'] && !isset($byTag[$tagId]['themed'])) {
+                $byTag[$tagId]['themed'] = true;
+                $byTag[$tagId]['page_url'] = '/tag/' . rawurlencode($row['tl_slug']);
+            }
+        }
+        $promos = [];
+        foreach ($byTag as $tagId => $p) {
+            $promos[] = [
+                'tag_id' => $tagId,
+                'title' => $p['title'],
+                'page_url' => $p['page_url'],
+                'img' => $this->getRepresentativeImage($tagId),
+            ];
+        }
+        return $promos;
     }
 
     public function getLabels(int $tagId): array
@@ -598,6 +699,22 @@ class TagRepository
         $stmt->execute(['tag' => $tagId]);
         $row = $this->preferredRow($stmt->fetchAll(PDO::FETCH_ASSOC), $langChain);
         return $row !== null ? (string)$row['tl_descr'] : null;
+    }
+
+    /**
+     * Preferred page title for the automatic /tag/{id} page: an admin-set
+     * tl_title is shown there too — the enabled flag only switches between
+     * the tagged-points listing and the authored HTML below the intro.
+     */
+    public function getPreferredTitle(int $tagId, array $langChain): ?string
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tl_lang, tl_title FROM tag_labels
+             WHERE tl_tag = :tag AND tl_title IS NOT NULL AND tl_title <> ''"
+        );
+        $stmt->execute(['tag' => $tagId]);
+        $row = $this->preferredRow($stmt->fetchAll(PDO::FETCH_ASSOC), $langChain);
+        return $row !== null ? (string)$row['tl_title'] : null;
     }
 
     public function getUseCount(int $tagId): int

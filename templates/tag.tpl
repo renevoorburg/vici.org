@@ -40,11 +40,20 @@
 {block name=main}
     <main class="tagpage-home">
         <div class="tagpage-leftcol">
-            <div class="tagpage-intro">
-                <h1>{if $tag_is_auto}{if $tag_prefix|default:''}{$tag_prefix|escape} {/if}<span class="tag-heading-pill">{$tag_title|escape}</span>{else}{$tag_title|escape}{/if}</h1>
-                {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
+            <div class="tagpage-intro{if $tag_banner_img} tagpage-intro--img{/if}">
+                {if $tag_banner_img}
+                <img class="tagpage-intro-img" src="https://images.vici.org/crop/w900xh160{$tag_banner_img|escape}" alt="">
+                <div class="promo-shade"></div>
+                {/if}
+                <div class="tagpage-intro-inner">
+                    <h1>{if $tag_is_auto && $tag_prefix|default:''}{$tag_prefix|escape} <span class="tag-heading-pill">{$tag_title|escape}</span>{else}{$tag_title|escape}{/if}</h1>
+                    {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
+                </div>
             </div>
             <div id="map"></div>
+            {if $can_add_tags}
+            <p class="tag-hint"><strong>{$tag_hint_lead|escape}</strong> <span class="tag-hint-pencil" aria-hidden="true">✎</span> {$tag_hint_pre|escape} <span class="tag-hint-pill">{$tag_pill_label|escape}</span></p>
+            {/if}
             {if $tag_is_auto}
             <div class="tagpage-results">
                 {if $tag_sites->count() > 0}
@@ -72,13 +81,13 @@
                     <!-- dynamic selection -->
                 </div>
                 <div class="highlights-content">
-                    <h2>{$highlights_title|default:"Highlights"}:</h2>
+                    <h2>{$highlights_title|default:"On this map"}:</h2>
                     <div id="highlights-items" class="space-y-3">
                         {* server-rendered for crawlers / no-JS; updateHighlightsBox
                            replaces this with the interactive version once loaded *}
                         {foreach $tag_highlights|default:[] as $hl}
                         <div class="highlight-box">
-                            {if $hl.img}<a href="/vici/{$hl.id}"><img src="https://images.vici.org/crop/w440xh248{$hl.img}" width="440" height="248" loading="lazy" class="highlight-image" alt="{$hl.title|escape}" /></a>{/if}
+                            {if $hl.img}<a href="/vici/{$hl.id}"><img src="https://images.vici.org/crop/w440xh248{$hl.img|escape}" width="440" height="248" loading="lazy" class="highlight-image" alt="{$hl.title|escape}" /></a>{/if}
                             <div class="highlight-info">
                                 <div class="highlight-content">
                                     <div class="font-semibold"><a href="/vici/{$hl.id}">{$hl.title|escape}</a></div>

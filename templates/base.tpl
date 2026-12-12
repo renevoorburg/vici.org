@@ -21,7 +21,7 @@
     {block name=headscripts}{/block}
 </head>
 
-<body>
+<body{if isset($template) && $template == 'home.tpl'} class="page-home"{/if}>
 <header>
     <div><a href="/"><span class="vici-mark">vici</span><span class="vici-tld">.org</span></a>{block name=sitesubtitle}<span class="subtitle">:: <span class="subtitle-compact">{$sitesubtitle|default:"archaeological atlas"}</span><span class="subtitle-full">{$sitesubtitle_full|default:"archaeological atlas of antiquity"}</span></span>{/block}</div>
     <button id="menu-button">&#9776;</button>

@@ -16,6 +16,7 @@ return [
 
     // defaults from home.tpl:
     'Highlights' => 'Uitgelicht',
+    'On this map' => 'Op deze kaart',
 
     // 
     'more' => 'meer',
@@ -421,6 +422,18 @@ return [
     'only show images carrying this tag' => 'toon alleen afbeeldingen met deze tag',
     'When on, the tag page only shows images that carry the tag themselves — in the highlights, the look-around slideshow and the marker image. When off, images of any tagged place may appear.' => 'Als dit aan staat, toont de tagpagina alleen afbeeldingen die zelf de tag dragen — in de highlights, de kijk-hier-rond-slideshow en de markerafbeelding. Als het uit staat, kunnen afbeeldingen van elke getagde plaats verschijnen.',
     'Save images' => 'Afbeeldingen opslaan',
+    'Give all images this tag' => 'Geef alle afbeeldingen deze tag',
+    'Adds this tag to every image attached to a tagged place — as if you tagged each image on its own page. There is no bulk undo.' => 'Geeft deze tag aan elke afbeelding die aan een getagde plaats hangt — alsof je elke afbeelding op de eigen pagina tagde. Er is geen bulk-ongedaan-maken.',
+    'Give this tag to all images of tagged places?' => 'Deze tag aan alle afbeeldingen van getagde plaatsen geven?',
+    'Linked data' => 'Linked data',
+    'Predicate (managed vocabulary)' => 'Predicaat (beheerde vocabulaire)',
+    'Object (http(s) URI)' => 'Object (http(s)-URI)',
+    'Save linked data' => 'Linked data opslaan',
+    'Merge into another tag' => 'Samenvoegen met een andere tag',
+    'Merge' => 'Samenvoegen',
+    'Merge this tag into the target and delete it?' => 'Deze tag samenvoegen met de doel-tag en verwijderen?',
+    'Delete tag' => 'Verwijder tag',
+    'Delete this tag and all its links?' => 'Deze tag en al zijn koppelingen verwijderen?',
     'You can only link existing tags here. Manage tags via the “Tags” menu.' => 'Je kunt hier alleen bestaande tags koppelen. Beheer tags via het “Tags” menu.',
     'These tags do not exist: %s — remove them or choose existing tags.' => 'Deze tags bestaan niet: %s — verwijder ze of kies bestaande tags.',
     'These tags do not exist: %s — remove them or choose existing tags. You can create new tags via the “Tags” menu.' => 'Deze tags bestaan niet: %s — verwijder ze of kies bestaande tags. Je kunt nieuwe tags aanmaken via het “Tags” menu.',
@@ -428,6 +441,12 @@ return [
     'language' => 'taal',
     'Create tag' => 'Tag aanmaken',
     'An empty label removes that language version.' => 'Een leeg label verwijdert die taalversie.',
+    'Homepage' => 'Startpagina',
+    'promote this tag on the homepage' => 'promoot deze tag op de startpagina',
+    'When on, this tag rotates in the promo box on the homepage between the selection and the highlights, linking to its theme page.' => 'Als dit aan staat, roteert deze tag in de promobox op de startpagina tussen de selectie en de highlights, gelinkt naar de themapagina.',
+    'Save promotion' => 'Promotie opslaan',
+    'previous' => 'vorige',
+    'next' => 'volgende',
 
     // identifier types admin (IDENTIFIERS.md):
     'Identifier types' => 'Identifiertypes',
@@ -458,6 +477,9 @@ return [
     'Places with this tag' => 'Plaatsen met deze tag',
     'The map below shows the places carrying this tag.' => 'Op de kaart hieronder staan de plaatsen met deze tag.',
     'No published places carry this tag.' => 'Er zijn geen gepubliceerde plaatsen met deze tag.',
+    'Add a place to this map?' => 'Plaats toevoegen aan deze kaart?',
+    'Tag place with' => 'Tag plaats met',
+    'Tag place (and image) with' => 'Tag plaats (en afbeelding) met',
     'Found places' => 'Gevonden plaatsen',
     'Edit this text' => 'Deze tekst bewerken',
     'There is no text in this language yet.' => 'Er is nog geen tekst in deze taal.',

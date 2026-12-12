@@ -77,7 +77,20 @@ class ImageUploader
         // user-supplied filename decides only the base name, never the
         // extension (prevents e.g. an image stored as ".php" or ".html")
         $base = trim(preg_replace('/\.[a-z0-9]+$/i', '', $filename), '.');
-        $filename = ($base === '' ? 'image' : $base) . image_type_to_extension($size[2], true);
+        $ext = image_type_to_extension($size[2], true);
+
+        $maxBase = 255 - strlen($md5sum) - 1 - strlen($ext);
+        if ($maxBase < 1) {
+            $maxBase = 1;
+        }
+        if (strlen($base) > $maxBase) {
+            $base = rtrim(substr($base, 0, $maxBase), '.');
+            if ($base === '') {
+                $base = 'image';
+            }
+        }
+
+        $filename = ($base === '' ? 'image' : $base) . $ext;
 
         $storage = $this->storage();
         if ($storage->exists($filename)) {
