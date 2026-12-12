@@ -392,24 +392,14 @@ main.homepage {
     line-height: 1.15;
 }
 
-/* backstop for long titles: real two-line clamp with ellipsis. The
-   clamp lives on an inner span so the › stays in the text flow (as a
-   direct box child it would stack onto its own line) */
+/* backstop for long titles: real two-line clamp with ellipsis on an
+   inner span */
 .promo-title-text {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-}
-
-.promo-arrow {
-    font-size: 1.3em;
-    font-weight: 400;
-    /* the bigger glyph must not grow or overflow its line box, or the
-       last line of a clamped title gets clipped at the bottom */
-    line-height: 0;
-    vertical-align: top;
 }
 
 /* click affordance: the whole slide answers hover — shade lightens
