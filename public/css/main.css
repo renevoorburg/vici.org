@@ -390,9 +390,15 @@ main.homepage {
     font-weight: 600;
     text-align: center;
     line-height: 1.15;
-    /* backstop for very long titles: hard cap at two lines (a
-       -webkit-box line-clamp would drop the › onto its own line) */
-    max-height: 2.3em;
+}
+
+/* backstop for long titles: real two-line clamp with ellipsis. The
+   clamp lives on an inner span so the › stays in the text flow (as a
+   direct box child it would stack onto its own line) */
+.promo-title-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
 }
 

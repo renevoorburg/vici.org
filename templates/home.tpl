@@ -35,7 +35,7 @@
                             <img src="https://images.vici.org/crop/w440xh248{$pt.img|escape}" width="440" height="248" {if $pt@first}loading="eager"{else}loading="lazy"{/if} class="highlight-image" alt="{$pt.title|escape}">
                             <div class="promo-shade"></div>
                             {/if}
-                            <div class="promo-title">{$pt.title|escape} <span class="promo-arrow" aria-hidden="true">›</span></div>
+                            <div class="promo-title"><span class="promo-title-text">{$pt.title|escape} <span class="promo-arrow" aria-hidden="true">›</span></span></div>
                         </a>
                         {/foreach}
                         {if $promo_tags|@count > 1}
