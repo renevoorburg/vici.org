@@ -46,7 +46,7 @@
                 <div class="promo-shade"></div>
                 {/if}
                 <div class="tagpage-intro-inner">
-                    <h1>{if $tag_is_auto}{if $tag_prefix|default:''}{$tag_prefix|escape} {/if}<span class="tag-heading-pill">{$tag_title|escape}</span>{else}{$tag_title|escape}{/if}</h1>
+                    <h1>{if $tag_is_auto && $tag_prefix|default:''}{$tag_prefix|escape} <span class="tag-heading-pill">{$tag_title|escape}</span>{else}{$tag_title|escape}{/if}</h1>
                     {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
                 </div>
             </div>

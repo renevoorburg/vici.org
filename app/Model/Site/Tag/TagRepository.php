@@ -701,6 +701,22 @@ class TagRepository
         return $row !== null ? (string)$row['tl_descr'] : null;
     }
 
+    /**
+     * Preferred page title for the automatic /tag/{id} page: an admin-set
+     * tl_title is shown there too — the enabled flag only switches between
+     * the tagged-points listing and the authored HTML below the intro.
+     */
+    public function getPreferredTitle(int $tagId, array $langChain): ?string
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tl_lang, tl_title FROM tag_labels
+             WHERE tl_tag = :tag AND tl_title IS NOT NULL AND tl_title <> ''"
+        );
+        $stmt->execute(['tag' => $tagId]);
+        $row = $this->preferredRow($stmt->fetchAll(PDO::FETCH_ASSOC), $langChain);
+        return $row !== null ? (string)$row['tl_title'] : null;
+    }
+
     public function getUseCount(int $tagId): int
     {
         $stmt = $this->db->prepare(

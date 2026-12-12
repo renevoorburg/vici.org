@@ -176,12 +176,17 @@ class TagThemePage extends PageRenderer
         $langChain = $session->getLanguageChain();
         $label = $this->tagRepo->getPreferredLabel($tagId, $langChain);
         $labelText = trim((string)($label['tl_label'] ?? ''));
-        $tagTitle = $labelText !== '' ? $labelText : 'Tag ' . $tagId;
-        $this->assignContribHint($session, $tag, $tagTitle);
+        $pillLabel = $labelText !== '' ? $labelText : 'Tag ' . $tagId;
+        $this->assignContribHint($session, $tag, $pillLabel);
         // lowercase prefix — except German, where nouns are capitalized
         $tagWord = $session->translator->get('Tag');
         $tagPrefix = ($lang === 'de' ? $tagWord : mb_strtolower($tagWord)) . ':';
-        $pageTitle = $labelText !== '' ? $tagPrefix . ' ' . $labelText : $tagTitle;
+        // an admin-set title becomes the page heading (plain, no pill);
+        // the enabled flag only switches the body between the tagged-points
+        // listing and the authored HTML
+        $displayTitle = $this->tagRepo->getPreferredTitle($tagId, $langChain);
+        $tagTitle = $displayTitle ?? $pillLabel;
+        $pageTitle = $displayTitle ?? ($labelText !== '' ? $tagPrefix . ' ' . $labelText : $pillLabel);
         // show the tag's own description when any language version has one,
         // even when it is not in the session language
         $intro = $this->tagRepo->getPreferredDescr($tagId, $langChain)
@@ -230,7 +235,7 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_is_auto', true);
         $this->assign('title', $pageTitle);
         $this->assign('tag_title', $tagTitle);
-        if ($labelText !== '') {
+        if ($displayTitle === null && $labelText !== '') {
             $this->assign('tag_prefix', $tagPrefix);
         }
         $this->assign('tag_descr', $intro);
