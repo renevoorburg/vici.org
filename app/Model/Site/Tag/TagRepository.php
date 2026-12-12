@@ -642,12 +642,15 @@ class TagRepository
                     'page_url' => '/tag/' . $tagId,
                 ];
             }
+            // a page title is shown even when that language's theme page
+            // is off — the /tag/{id} fallback url keeps working
+            if (!isset($byTag[$tagId]['hasTitle']) && trim((string)$row['tl_title']) !== '') {
+                $byTag[$tagId]['hasTitle'] = true;
+                $byTag[$tagId]['title'] = $row['tl_title'];
+            }
             if ($row['has_text'] && !isset($byTag[$tagId]['themed'])) {
                 $byTag[$tagId]['themed'] = true;
                 $byTag[$tagId]['page_url'] = '/tag/' . rawurlencode($row['tl_slug']);
-                if (trim((string)$row['tl_title']) !== '') {
-                    $byTag[$tagId]['title'] = $row['tl_title'];
-                }
             }
         }
         $promos = [];
