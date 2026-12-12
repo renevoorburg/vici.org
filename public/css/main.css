@@ -32,15 +32,15 @@ body {
 
 header {
     height: auto;
-    min-height: 2.8125rem;
+    min-height: 2.25rem;
     flex-shrink: 0;
     background-color: white;
     padding-left: 0.5rem;
     padding-right: 0.85rem;
     /* keeps the header below the iOS standalone status bar and
        fills that area with the header's white background */
-    padding-top: calc(0.5rem + env(safe-area-inset-top));
-    padding-bottom: 0.5rem;
+    padding-top: calc(0.1rem + env(safe-area-inset-top));
+    padding-bottom: 0.3rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -265,7 +265,7 @@ header .subtitle.subtitle--full .subtitle-full {
 main.homepage {
     display: flex;
     flex: none;
-    height: calc(100dvh - 5.625rem);
+    height: calc(100dvh - 5.05rem);
     /* the map gets the same 0.5rem edge gap as the column content */
     padding-left: 0.5rem;
 }
@@ -301,6 +301,8 @@ main.homepage {
 
 .highlights-scroll h2 {
     margin-top: 0;
+    font-size: 1.1rem;
+    line-height: 1.5rem;
 }
 
 #selectionbox-content {
@@ -375,6 +377,7 @@ main.homepage {
     transform: translateY(calc(-50% + 0.3rem));
     padding: 0 2.2rem;
     color: #fff;
+    font-size: 1.1rem;
     font-weight: 600;
     text-align: center;
     line-height: 1.15;
@@ -1891,7 +1894,7 @@ a.hover:hover {
    and the highlights column spans that whole height. */
 main.tagpage-home {
     display: flex;
-    min-height: calc(100dvh - 5.625rem);
+    min-height: calc(100dvh - 5.05rem);
     /* intro banner and map get the same 0.5rem edge gap as the column */
     padding-left: 0.5rem;
 }
