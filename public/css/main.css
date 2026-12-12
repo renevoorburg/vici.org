@@ -881,7 +881,7 @@ footer {
     width: 100%;
     margin-left: auto;
     margin-right: auto;
-    margin-top: 0.5rem;
+    margin-top: 0.3rem;
     padding-left: 0.5rem;
     padding-right: 0.5rem;
 }
@@ -900,6 +900,7 @@ body.page-home .footerbox {
 #footerhead {
     text-align: center;
     font-weight: 600;
+    font-size: 1rem;
     padding-bottom: 0.3125rem;
     cursor: pointer;
 }
