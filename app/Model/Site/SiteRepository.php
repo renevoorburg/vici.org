@@ -326,7 +326,7 @@ class SiteRepository
                    AND pl.pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = :tagi)
                  ORDER BY pl.pil_dflt DESC, pl.pil_img LIMIT 1) AS img_path"
             : "(SELECT i.img_path FROM pnt_img_lnk pl
-                 JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0
+                 JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 AND i.img_path <> ''
                  WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1
                  ORDER BY pl.pil_img LIMIT 1) AS img_path";
         $stmt = $this->db->prepare(

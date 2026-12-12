@@ -441,6 +441,12 @@ return [
     'language' => 'taal',
     'Create tag' => 'Tag aanmaken',
     'An empty label removes that language version.' => 'Een leeg label verwijdert die taalversie.',
+    'Homepage' => 'Startpagina',
+    'promote this tag on the homepage' => 'promoot deze tag op de startpagina',
+    'When on, this tag rotates in the promo box on the homepage between the selection and the highlights, linking to its theme page.' => 'Als dit aan staat, roteert deze tag in de promobox op de startpagina tussen de selectie en de highlights, gelinkt naar de themapagina.',
+    'Save promotion' => 'Promotie opslaan',
+    'previous' => 'vorige',
+    'next' => 'volgende',
 
     // identifier types admin (IDENTIFIERS.md):
     'Identifier types' => 'Identifiertypes',

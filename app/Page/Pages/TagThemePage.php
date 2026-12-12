@@ -41,7 +41,7 @@ class TagThemePage extends PageRenderer
         }
 
         $tagId = (int)$row['tl_tag'];
-        if (trim((string)($row['tl_text'] ?? '')) === '' || empty($row['tl_enabled'])) {
+        if (trim((string)($row['tl_text'] ?? '')) === '' || (int)$row['tl_enabled'] !== 1) {
             $version = $this->tagRepo->getPreferredTextVersion($tagId, $session->getLanguageChain());
             $this->redirect('/tag/' . ($version !== null ? rawurlencode($version['tl_slug']) : $tagId));
         }

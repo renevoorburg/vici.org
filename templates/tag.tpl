@@ -87,7 +87,7 @@
                            replaces this with the interactive version once loaded *}
                         {foreach $tag_highlights|default:[] as $hl}
                         <div class="highlight-box">
-                            {if $hl.img}<a href="/vici/{$hl.id}"><img src="https://images.vici.org/crop/w440xh248{$hl.img}" width="440" height="248" loading="lazy" class="highlight-image" alt="{$hl.title|escape}" /></a>{/if}
+                            {if $hl.img}<a href="/vici/{$hl.id}"><img src="https://images.vici.org/crop/w440xh248{$hl.img|escape}" width="440" height="248" loading="lazy" class="highlight-image" alt="{$hl.title|escape}" /></a>{/if}
                             <div class="highlight-info">
                                 <div class="highlight-content">
                                     <div class="font-semibold"><a href="/vici/{$hl.id}">{$hl.title|escape}</a></div>

@@ -32,7 +32,7 @@
                         {foreach $promo_tags as $pt}
                         <a class="promo-slide{if $pt@first} promo-active{/if}{if !$pt.img} promo-slide--flat{/if}" href="{$pt.page_url|escape}">
                             {if $pt.img}
-                            <img src="https://images.vici.org/crop/w440xh120{$pt.img|escape}" width="440" height="120" loading="lazy" class="highlight-image" alt="{$pt.title|escape}">
+                            <img src="https://images.vici.org/crop/w440xh120{$pt.img|escape}" width="440" height="120" {if $pt@first}loading="eager"{else}loading="lazy"{/if} class="highlight-image" alt="{$pt.title|escape}">
                             <div class="promo-shade"></div>
                             {/if}
                             <div class="promo-title">{$pt.title|escape} <span class="promo-arrow" aria-hidden="true">›</span></div>

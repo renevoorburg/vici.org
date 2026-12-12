@@ -295,7 +295,7 @@ class TagRepository
         $stmt = $this->db->prepare(
             "SELECT l.$tagCol AS tag_id, tl.tl_label AS label, tl.tl_slug AS slug,
                     tl.tl_lang AS label_lang,
-                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL) AS has_text
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL AND tl.tl_slug <> '') AS has_text
              FROM $linkTable l
              JOIN tag_labels tl ON tl.tl_tag = l.$tagCol
              WHERE l.$entityCol = ?
@@ -352,7 +352,7 @@ class TagRepository
             "SELECT tl.tl_tag, tl.tl_label, tl.tl_lang, tl.tl_slug, tl.tl_descr, tl.tl_title,
                     (tl.tl_label LIKE ?) AS matched,
                     (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1
-                        AND tl.tl_slug IS NOT NULL) AS has_page
+                        AND tl.tl_slug IS NOT NULL AND tl.tl_slug <> '') AS has_page
              FROM tag_labels tl
              WHERE tl.tl_tag IN (
                  SELECT tl_tag FROM tag_labels WHERE tl_label LIKE ?
@@ -480,7 +480,7 @@ class TagRepository
         $stmt = $this->db->prepare(
             "SELECT tl_lang, tl_slug FROM tag_labels
              WHERE tl_tag = :tag AND tl_text IS NOT NULL AND tl_text <> '' AND TRIM(tl_text) <> '' AND tl_enabled = 1
-               AND tl_slug IS NOT NULL"
+               AND tl_slug IS NOT NULL AND tl_slug <> ''"
         );
         $stmt->execute(['tag' => $tagId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -541,7 +541,7 @@ class TagRepository
         $stmt = $this->db->query(
             "SELECT tl_slug, DATE(tl_modified) AS lastmod
              FROM tag_labels WHERE tl_text IS NOT NULL AND tl_text <> '' AND TRIM(tl_text) <> '' AND tl_enabled = 1
-               AND tl_slug IS NOT NULL
+               AND tl_slug IS NOT NULL AND tl_slug <> ''
              ORDER BY tl_slug"
         );
         return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
@@ -625,7 +625,7 @@ class TagRepository
         $stmt = $this->db->prepare(
             "SELECT t.tag_id, tl.tl_label, tl.tl_slug, tl.tl_title,
                     (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> ''
-                        AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL) AS has_text
+                        AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL AND tl.tl_slug <> '') AS has_text
              FROM tags t
              JOIN tag_labels tl ON tl.tl_tag = t.tag_id
              WHERE t.tag_promo = 1

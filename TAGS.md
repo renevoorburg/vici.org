@@ -117,7 +117,7 @@ klikbaar:
   getagde plaats. De box linkt naar de meest passende themapagina of,
   als die ontbreekt, naar `/tag/{id}`.
 - Bij meerdere gepromote tags krijgt de box pijltjes links/rechts en
-  roteert automatisch elke 15 seconden; een handmatige klik herstart de
+  roteert automatisch elke 25 seconden; een handmatige klik herstart de
   timer.
 
 ## Zoekfunctie

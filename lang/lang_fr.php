@@ -434,6 +434,12 @@ return [
     'language' => 'langue',
     'Create tag' => 'Créer le tag',
     'An empty label removes that language version.' => 'Un label vide supprime cette version linguistique.',
+    'Homepage' => 'Page d’accueil',
+    'promote this tag on the homepage' => 'promouvoir ce tag sur la page d’accueil',
+    'When on, this tag rotates in the promo box on the homepage between the selection and the highlights, linking to its theme page.' => 'Si activé, ce tag tourne dans la boîte promo de la page d’accueil entre la sélection et les highlights, lié à sa page thématique.',
+    'Save promotion' => 'Enregistrer la promotion',
+    'previous' => 'précédent',
+    'next' => 'suivant',
 
     // identifier types admin (IDENTIFIERS.md):
     'Identifier types' => 'Types d’identifiants',

@@ -434,6 +434,12 @@ return [
     'language' => 'Sprache',
     'Create tag' => 'Tag erstellen',
     'An empty label removes that language version.' => 'Ein leeres Label entfernt diese Sprachversion.',
+    'Homepage' => 'Startseite',
+    'promote this tag on the homepage' => 'dieses Tag auf der Startseite bewerben',
+    'When on, this tag rotates in the promo box on the homepage between the selection and the highlights, linking to its theme page.' => 'Wenn aktiv, rotiert dieses Tag in der Promo-Box auf der Startseite zwischen der Auswahl und den Highlights, verlinkt auf seine Themenseite.',
+    'Save promotion' => 'Promotion speichern',
+    'previous' => 'zurück',
+    'next' => 'weiter',
 
     // identifier types admin (IDENTIFIERS.md):
     'Identifier types' => 'Identifiertypen',
