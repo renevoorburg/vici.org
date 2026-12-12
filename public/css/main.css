@@ -39,7 +39,7 @@ header {
     padding-right: 0.85rem;
     /* keeps the header below the iOS standalone status bar and
        fills that area with the header's white background */
-    padding-top: calc(0.1rem + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
     padding-bottom: 0.3rem;
     display: flex;
     align-items: center;
@@ -265,7 +265,7 @@ header .subtitle.subtitle--full .subtitle-full {
 main.homepage {
     display: flex;
     flex: none;
-    height: calc(100dvh - 5.05rem);
+    height: calc(100dvh - 4.45rem);
     /* the map gets the same 0.5rem edge gap as the column content */
     padding-left: 0.5rem;
 }
@@ -889,6 +889,12 @@ footer {
 .footerbox {
     border-top: 1px solid rgb(209, 213, 219);
     padding-top: 0.25rem;
+}
+/* on the homepage the map reaches the viewport edge — the footer head
+   divider would only cost it a few pixels */
+body.page-home .footerbox {
+    border-top: none;
+    padding-top: 0;
 }
 
 #footerhead {
@@ -1894,7 +1900,7 @@ a.hover:hover {
    and the highlights column spans that whole height. */
 main.tagpage-home {
     display: flex;
-    min-height: calc(100dvh - 5.05rem);
+    min-height: calc(100dvh - 4.75rem);
     /* intro banner and map get the same 0.5rem edge gap as the column */
     padding-left: 0.5rem;
 }
