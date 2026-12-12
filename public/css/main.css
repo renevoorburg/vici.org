@@ -339,6 +339,9 @@ main.homepage {
        would shrink too far; overflow clips the image corners */
     min-height: 4.5rem;
     aspect-ratio: 440 / 120;
+    /* explicit width: with an auto width the min-height is transferred
+       through the aspect ratio and the slide outgrows the column */
+    width: 100%;
     border-radius: 0.25rem;
     overflow: hidden;
 }
