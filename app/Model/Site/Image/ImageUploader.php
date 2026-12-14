@@ -13,6 +13,7 @@ class ImageUploader
     public const DEFAULT_LICENSE = 18; // CC BY-SA 4.0
 
     private string $errorMessage = '';
+    private ?int $duplicateImageId = null;
 
     private function storage(): ImageStorage
     {
@@ -60,8 +61,9 @@ class ImageUploader
 
         $stmt = $db->prepare("SELECT imgd_imgid FROM img_data WHERE imgd_md5sum = :md5 AND imgd_uploader = :uid");
         $stmt->execute(['md5' => $md5sum, 'uid' => $userId]);
-        if ($stmt->fetch()) {
-            $this->errorMessage = 'Duplicate image, already uploaded using this account.';
+        if ($existingId = $stmt->fetchColumn()) {
+            $this->duplicateImageId = (int)$existingId;
+            $this->errorMessage = 'Duplicate image, already uploaded using this account (image %d).';
             return false;
         }
 
@@ -186,5 +188,10 @@ class ImageUploader
     public function getErrorMessage(): string
     {
         return $this->errorMessage;
+    }
+
+    public function getDuplicateImageId(): ?int
+    {
+        return $this->duplicateImageId;
     }
 }
