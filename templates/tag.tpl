@@ -42,7 +42,7 @@
         <div class="tagpage-leftcol">
             <div class="tagpage-intro{if $tag_banner_img} tagpage-intro--img{/if}">
                 {if $tag_banner_img}
-                <img class="tagpage-intro-img" src="https://images.vici.org/crop/w900xh160{$tag_banner_img|escape}" alt="">
+                <img class="tagpage-intro-img" src="https://images.vici.org/size/w1600{$tag_banner_img|escape}" alt="">
                 <div class="promo-shade"></div>
                 {/if}
                 <div class="tagpage-intro-inner">
