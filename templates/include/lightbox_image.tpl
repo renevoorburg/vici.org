@@ -1,6 +1,7 @@
-<a href="//images.vici.org/auto{$image->filepath|escape:'html'}"
-data-pswp-width="{$image->width|default:1200}"
-data-pswp-height="{$image->height|default:900}"
+{assign var=lb value=$image->lightboxSize()}
+<a href="//images.vici.org/size/w{$lb[0]}{$image->filepath|escape:'html'}"
+data-pswp-width="{$lb[0]}"
+data-pswp-height="{$lb[1]}"
 target="_blank"
 title="{$image->title|escape:'html'}">
     <figure>

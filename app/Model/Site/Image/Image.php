@@ -36,4 +36,16 @@ class Image
         return preg_match('#^https?://#i', $this->source) ? $this->source : '';
     }
 
+    /**
+     * Fixed lightbox size: always 1600px wide. One URL shape keeps
+     * the image server's cache whitelist trivial; upscaling a smaller
+     * original is harmless once the resize is cached.
+     *
+     * @return array{0: int, 1: int} [width, height]
+     */
+    public function lightboxSize(): array
+    {
+        return [1600, $this->width > 0 ? (int)round($this->height * 1600 / $this->width) : 900];
+    }
+
 }
