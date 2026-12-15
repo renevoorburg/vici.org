@@ -86,6 +86,19 @@ class UserApiController
             return;
         }
 
+        // Blocked maildomains silently "succeed": 201 response, but no
+        // account is created and no confirmation mail is sent
+        $blockedDomains = array_map('strtolower', array_filter(array_map('trim',
+            explode(',', $_ENV['BLOCKED_EMAIL_DOMAINS'] ?? ''))));
+        $emailDomain = (string)substr((string)strrchr($emailTrim, '@'), 1);
+        foreach ($blockedDomains as $blockedDomain) {
+            if ($emailDomain === $blockedDomain || str_ends_with($emailDomain, '.' . $blockedDomain)) {
+                http_response_code(201);
+                echo json_encode(['id' => 0, 'createdAt' => gmdate('c')]);
+                return;
+            }
+        }
+
         // Hand over to domain handler
         $repo = new UserRepository($this->session->getDBConnector());
         $handler = new RegisterUserHandler($repo, $this->session);

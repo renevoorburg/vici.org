@@ -245,7 +245,7 @@ return [
     'Invalid form token. Please reload the page and try again.' => 'Ungültiges Formular-Token. Bitte laden Sie die Seite neu und versuchen Sie es erneut.',
     'Image uploaded successfully.' => 'Bild erfolgreich hochgeladen.',
     'Lines were processed successfully. Any previous lines for this place were replaced.' => 'Die Linien wurden verarbeitet. Bestehende Linien dieses Ortes wurden ersetzt.',
-    'Duplicate image, already uploaded using this account.' => 'Doppeltes Bild, bereits mit diesem Konto hochgeladen.',
+    'Duplicate image, already uploaded using this account (image %d).' => 'Doppeltes Bild, bereits mit diesem Konto hochgeladen (Bild %d).',
     'Error: could not parse KML file.' => 'Fehler: KML-Datei konnte nicht verarbeitet werden.',
     'Error: could not read file.' => 'Fehler: Datei konnte nicht gelesen werden.',
     'Error: could not save image data.' => 'Fehler: Bilddaten konnten nicht gespeichert werden.',

@@ -199,7 +199,7 @@
                 <div id="my-gallery">
                     {foreach from=$mainSite->images item=image}
                         <div class="img-brick">
-                            {include file="include/lightbox_image.tpl" image=$image imageSizeUrlPrefix="cover/w440xh248"}
+                            {include file="include/lightbox_image.tpl" image=$image imageSizeUrlPrefix="size/w800"}
                             <a class="img-info" href="/image/{$image->id|escape}" title="{if $image->license}{$image->license->shortName|escape:'html'}{else}{$image_info_label|default:"Image info"}{/if}" aria-label="{if $image->license}{$image->license->shortName|escape:'html'}{else}{$image_info_label|default:"Image info"}{/if}"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="8.5" fill="rgba(0,0,0,0.45)"/><path d="M9 8.5v4M9 5.5v.01" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></a>
                         </div>
                     {/foreach}
@@ -209,7 +209,7 @@
                 <div class="edit-menu hidden-images-box">
                     <span>{$hidden_images_label|default:"Hidden images"}:</span>
                     {foreach from=$hidden_images item=himg}
-                        <a href="/image/{$himg.img_id}" title="{$himg.imgd_title|escape:'html'}"><img src="https://images.vici.org/crop/w120xh80{$himg.img_path|escape:'html'}" alt="{$himg.imgd_title|escape:'html'}"></a>
+                        <a href="/image/{$himg.img_id}" title="{$himg.imgd_title|escape:'html'}"><img src="https://images.vici.org/crop/w220xh124{$himg.img_path|escape:'html'}" width="120" alt="{$himg.imgd_title|escape:'html'}"></a>
                     {/foreach}
                 </div>
                 {/if}

@@ -240,6 +240,11 @@ class EditPage extends PageRenderer
             $siteRepo = new SiteRepository($this->session->getDBConnector());
             $siteRepo->touchEditStamp($site->id, $this->session->getUser()->getId());
             $this->message = 'Image uploaded successfully.';
+        } elseif ($uploader->getDuplicateImageId() !== null) {
+            $this->errors[] = sprintf(
+                $this->session->translator->get($uploader->getErrorMessage()),
+                $uploader->getDuplicateImageId()
+            );
         } else {
             $this->errors[] = $uploader->getErrorMessage();
         }

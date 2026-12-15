@@ -166,7 +166,7 @@ class ItemPage extends PageRenderer
 
         $ogImage = null;
         if ($site->images->count() > 0) {
-            $ogImage = 'https://images.vici.org/auto' . $site->images[0]->filepath;
+            $ogImage = 'https://images.vici.org/crop/w1200xh630' . $site->images[0]->filepath;
         }
 
         $sameAs = [];

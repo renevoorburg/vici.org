@@ -318,13 +318,14 @@ main.homepage {
 
 .promo-slides {
     position: relative;
+    container-type: inline-size;
 }
 
 /* small white label on the photo itself, inset past the prev bar */
 .promo-label {
     position: absolute;
     top: 0.4rem;
-    left: 2.2rem;
+    left: 1.9rem;
     z-index: 2;
     font-size: 0.8rem;
     font-weight: 600;
@@ -334,6 +335,15 @@ main.homepage {
 .promo-slide {
     display: none;
     position: relative;
+    /* keeps a usable text area when the column (and thus the image)
+       would shrink too far; overflow clips the image corners */
+    min-height: 4.5rem;
+    aspect-ratio: 440 / 120;
+    /* explicit width: with an auto width the min-height is transferred
+       through the aspect ratio and the slide outgrows the column */
+    width: 100%;
+    border-radius: 0.25rem;
+    overflow: hidden;
 }
 
 .promo-slide.promo-active {
@@ -346,8 +356,15 @@ main.homepage {
     to { opacity: 1; }
 }
 
+/* the photo fills the slide box instead of sizing it, so min-height
+   can hold the box open at narrow widths (same pattern as
+   .tagpage-intro-img); the source crop stays a fixed cached size */
 .promo-slide .highlight-image {
-    border-radius: 0.25rem;
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0;
 }
 
 /* the photo is only a backdrop: a translucent dark layer over the
@@ -356,14 +373,11 @@ main.homepage {
 .promo-shade {
     position: absolute;
     inset: 0;
-    border-radius: 0.25rem;
     background: rgba(0, 0, 0, 0.30);
 }
 
 /* no photo: flat dark panel so the white text still reads */
 .promo-slide--flat {
-    min-height: 4rem;
-    border-radius: 0.25rem;
     background: #1e3a8a;
 }
 
@@ -372,10 +386,8 @@ main.homepage {
     top: 50%;
     left: 0;
     right: 0;
-    /* slightly below optical center so a wrapped first line clears
-       the promo-label at the top */
-    transform: translateY(calc(-50% + 0.3rem));
-    padding: 0 2.2rem;
+    transform: translateY(-50%);
+    padding: 0 1.9rem;
     color: #fff;
     font-size: 1.1rem;
     font-weight: 600;
@@ -383,9 +395,14 @@ main.homepage {
     line-height: 1.15;
 }
 
-.promo-arrow {
-    font-size: 1.3em;
-    font-weight: 400;
+/* backstop for long titles: real two-line clamp with ellipsis on an
+   inner span */
+.promo-title-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 /* click affordance: the whole slide answers hover — shade lightens
@@ -419,11 +436,11 @@ main.homepage {
 }
 
 .promo-prev {
-    left: 0.4rem;
+    left: 0.15rem;
 }
 
 .promo-next {
-    right: 0.4rem;
+    right: 0.15rem;
 }
 
 .promo-nav svg {
@@ -433,6 +450,31 @@ main.homepage {
 
 .promo-nav:hover {
     background: rgba(0, 0, 0, 0.65);
+}
+
+/* narrow columns: the label gives way and the title gets the room
+   back */
+@container (max-width: 300px) {
+    .promo-label {
+        display: none;
+    }
+    .promo-title {
+        padding: 0 1.5rem;
+        font-size: 1rem;
+    }
+}
+
+/* fallback without container queries (Safari < 16): the highlights
+   column is ~25% of the viewport, so <1200px approximates a <300px
+   box; the stacked mobile column is wide and needs no treatment */
+@media (min-width: 769px) and (max-width: 1200px) {
+    .promo-label {
+        display: none;
+    }
+    .promo-title {
+        padding: 0 1.5rem;
+        font-size: 1rem;
+    }
 }
 
 .selection-header {
@@ -881,7 +923,7 @@ footer {
     width: 100%;
     margin-left: auto;
     margin-right: auto;
-    margin-top: 0.5rem;
+    margin-top: 0.3rem;
     padding-left: 0.5rem;
     padding-right: 0.5rem;
 }
@@ -900,6 +942,7 @@ body.page-home .footerbox {
 #footerhead {
     text-align: center;
     font-weight: 600;
+    font-size: 1rem;
     padding-bottom: 0.3125rem;
     cursor: pointer;
 }

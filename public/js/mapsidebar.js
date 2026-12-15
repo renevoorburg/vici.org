@@ -124,10 +124,13 @@ async function openSlideshow(bounds, zoom, filter, lang) {
             .filter(im => im.path)
             .map(im => {
                 const hasDims = im.w > 0 && im.h > 0;
+                // cached 1600px resize i.p.v. the full original:
+                // "auto" streams straight from storage on every view,
+                // "size/w1600" is generated once and cached
                 return {
-                    src: `https://images.vici.org/auto${im.path}`,
-                    width: hasDims ? im.w : 1600,
-                    height: hasDims ? im.h : 1200,
+                    src: `https://images.vici.org/size/w1600${im.path}`,
+                    width: 1600,
+                    height: hasDims ? Math.round(im.h * 1600 / im.w) : 1200,
                     imageId: im.id,
                     siteId: im.siteId,
                     siteTitle: im.siteTitle || '',

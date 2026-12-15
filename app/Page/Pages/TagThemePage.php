@@ -280,7 +280,7 @@ class TagThemePage extends PageRenderer
     private function representativeImage(int $tagId): ?string
     {
         $imagePath = $this->tagRepo->getRepresentativeImage($tagId);
-        return $imagePath !== null ? 'https://images.vici.org/auto' . $imagePath : null;
+        return $imagePath !== null ? 'https://images.vici.org/crop/w1200xh630' . $imagePath : null;
     }
 
     private function ogLocale(string $lang): string

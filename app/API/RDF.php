@@ -354,8 +354,8 @@ class RDF extends APICall
         if ($img->description) {
             echo '  sdo:description ', $this->ttlLiteral($img->description), " ;\n";
         }
-        echo '  sdo:contentUrl <', $this->sanitizeUri('https://images.vici.org/auto' . $img->filepath), '> ;', "\n";
-        echo '  sdo:thumbnailUrl <', $this->sanitizeUri('https://images.vici.org/size/h200' . $img->filepath), '> ;', "\n";
+        echo '  sdo:contentUrl <', $this->sanitizeUri('https://images.vici.org/size/w1600' . $img->filepath), '> ;', "\n";
+        echo '  sdo:thumbnailUrl <', $this->sanitizeUri('https://images.vici.org/size/h124' . $img->filepath), '> ;', "\n";
         $licenseUri = isset($img->license) ? ($img->license->uri ?? null) : null;
         if ($licenseUri) {
             echo '  sdo:license <', $this->sanitizeUri($licenseUri), '> ;', "\n";

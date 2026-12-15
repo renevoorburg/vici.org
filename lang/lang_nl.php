@@ -255,7 +255,7 @@ return [
     'Invalid form token. Please reload the page and try again.' => 'Ongeldig formuliertoken. Herlaad de pagina en probeer het opnieuw.',
     'Image uploaded successfully.' => 'Afbeelding geüpload.',
     'Lines were processed successfully. Any previous lines for this place were replaced.' => 'De lijnen zijn verwerkt. Eventuele eerdere lijnen van deze plaats zijn vervangen.',
-    'Duplicate image, already uploaded using this account.' => 'Dubbele afbeelding, al eerder geüpload met dit account.',
+    'Duplicate image, already uploaded using this account (image %d).' => 'Dubbele afbeelding, al eerder geüpload met dit account (afbeelding %d).',
     'Error: could not parse KML file.' => 'Fout: KML-bestand kon niet worden verwerkt.',
     'Error: could not read file.' => 'Fout: bestand kon niet worden gelezen.',
     'Error: could not save image data.' => 'Fout: afbeeldingsgegevens konden niet worden opgeslagen.',
