@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const box = document.getElementById('tag-add-suggestions');
         const submitBtn = form.querySelector('.tag-add-submit');
         const removeTitle = form.dataset.removeTitle || 'Remove tag';
+        const createLabel = form.dataset.createLabel || '';
         const addLi = document.querySelector('.pill-tag-add');
         const marked = new Set();   // existing tag ids pending removal
         const added = new Set();    // new labels pending addition
@@ -133,6 +134,21 @@ document.addEventListener('DOMContentLoaded', function () {
             }).then(function (r) { return r.json(); }).then(function (items) {
                 if (input.value.trim() !== q) return;
                 box.innerHTML = '';
+                // no matches: offer creating the typed label as a new tag —
+                // picking it makes a normal green pending pill, the create
+                // happens server-side on save
+                if (items.length === 0 && q.length > 2 && createLabel !== '') {
+                    const row = document.createElement('div');
+                    row.className = 'tag-suggestion tag-suggestion--create';
+                    row.setAttribute('role', 'option');
+                    row.dataset.label = q;
+                    row.textContent = '＋ ' + createLabel;
+                    row.addEventListener('mousedown', function (e) {
+                        e.preventDefault();
+                        addPill(q);
+                    });
+                    box.appendChild(row);
+                }
                 items.forEach(function (item) {
                     const row = document.createElement('div');
                     row.className = 'tag-suggestion';

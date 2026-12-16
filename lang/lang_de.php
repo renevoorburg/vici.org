@@ -404,6 +404,7 @@ return [
     'Unknown tag' => 'Unbekannter Tag',
     'Remove tag' => 'Tag entfernen',
     'Search tag' => 'Tag suchen',
+    'Create new tag' => 'Neuen Tag erstellen',
     'descriptions' => 'Beschreibungen',
     'edit' => 'bearbeiten',
     'theme page' => 'Themenseite',
