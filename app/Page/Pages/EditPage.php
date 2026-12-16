@@ -8,7 +8,6 @@ use Vici\Model\Site\SiteRepository;
 use Vici\Model\Site\SiteTypeRepository;
 use Vici\Model\Site\Edit\SiteFormData;
 use Vici\Model\Site\Image\ImageUploader;
-use Vici\Model\Site\Tag\TagRepository;
 use Vici\Model\Site\Line\KmlImporter;
 use Vici\Model\License\LicenseRepository;
 use Vici\Identifiers\IdentifierTypeRepository;
@@ -101,28 +100,6 @@ class EditPage extends PageRenderer
             return;
         }
 
-        // tags are never created here — only existing ones can be linked;
-        // new tags are managed on the /tags page (trusted users)
-        $tagRepo = new TagRepository($this->session->getDBConnector());
-        $unknown = [];
-        foreach (explode(',', (string)($_POST['frm_tags'] ?? '')) as $label) {
-            $label = mb_substr(trim($label), 0, 63);
-            if (mb_strlen($label) >= 2 && $tagRepo->findTagByLabel($label) === null) {
-                $unknown[] = $label;
-            }
-        }
-        if ($unknown !== []) {
-            // the pointer to the Tags page is only actionable for trusted users
-            $key = $this->session->getUser()->isTrusted()
-                ? 'These tags do not exist: %s — remove them or choose existing tags. You can create new tags via the “Tags” menu.'
-                : 'These tags do not exist: %s — remove them or choose existing tags.';
-            $this->errors[] = sprintf(
-                $this->session->translator->get($key),
-                implode(', ', $unknown)
-            );
-            return;
-        }
-
         $userId = $this->session->getUser()->getId();
         try {
             $newId = $siteRepo->save($data, $userId, $this->session->getLanguage());
@@ -132,41 +109,8 @@ class EditPage extends PageRenderer
             $this->errors[] = $e->getMessage();
             return;
         }
-        $this->processTags($newId, $userId);
         header('Location: /vici/' . $newId);
         exit;
-    }
-
-    /**
-     * Link/unlink tags posted with the site form. Only existing tags are
-     * linked — unknown labels are rejected before the save.
-     */
-    private function processTags(int $siteId, int $userId): void
-    {
-        $tagRepo = new TagRepository($this->session->getDBConnector());
-        $changed = false;
-
-        foreach ((array)($_POST['remove_tags'] ?? []) as $tagId) {
-            $tagRepo->unlink((int)$tagId, $siteId);
-            $changed = true;
-        }
-
-        foreach (explode(',', (string)($_POST['frm_tags'] ?? '')) as $label) {
-            $label = mb_substr(trim($label), 0, 63);
-            if (mb_strlen($label) < 2) {
-                continue;
-            }
-            $tagId = $tagRepo->findTagByLabel($label);
-            if ($tagId !== null) {
-                $tagRepo->link($tagId, $siteId, $userId);
-                $changed = true;
-            }
-        }
-
-        if ($changed) {
-            $siteRepo = new SiteRepository($this->session->getDBConnector());
-            $siteRepo->touchEditStamp($siteId, $userId);
-        }
     }
 
     // the posted license must be selectable by this user: uploadable
@@ -381,10 +325,6 @@ class EditPage extends PageRenderer
         $this->assign('f_end', $posted ? ($_POST['end_yr'] ?? '') : (!$isNew ? $this->endYearDisplay($site) : ''));
         $this->assign('ext_ids', $extIds);
         $this->assign('extid_types', $extidTypes);
-
-        $tagRepo = new TagRepository($db);
-        $this->assign('site_tags', !$isNew ? $tagRepo->getForSite($site->id, $this->session->getLanguageChain()) : []);
-        $this->assign('f_tags', $posted ? ($_POST['frm_tags'] ?? '') : '');
 
         $this->assign('form_errors', array_map(
             fn($e) => $this->session->translator->get($e),

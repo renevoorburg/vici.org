@@ -1407,14 +1407,6 @@ altcha-widget {
 .vici-error:empty {
     display: none;
 }
-.vici-extid-field {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-.vici-extid-field .vici-input {
-    flex: 1;
-}
 .vici-extids-help {
     font-size: 0.85rem;
 }
@@ -1486,8 +1478,7 @@ altcha-widget {
     padding: 0.1em 0.5em;
     margin: 0;
 }
-/* a row added this session looks pending until the form is saved —
-   same convention as tag-pill--new */
+/* a row added this session looks pending until the form is saved */
 .extid-row--new {
     background: #c6f6d5;
 }
@@ -2282,7 +2273,7 @@ main.tagsadmin .stats-table td:nth-child(5) {
     display: none;
 }
 
-/* clickable suggestions under the tag input on the edit form */
+/* clickable suggestions under the tag input */
 .tag-suggestion {
     cursor: pointer;
     padding: 0.1em 0.4em;
@@ -2297,49 +2288,6 @@ main.tagsadmin .stats-table td:nth-child(5) {
     border-radius: 0.5em;
     color: #1e3a8a;
 }
-/* the linked/new tags above the input wrap as a tidy pill row */
-.tag-current {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25em 0.3em;
-}
-.tag-current:not(:empty) {
-    margin-bottom: 0.25rem;
-}
-.tag-current .tag-pill--edit {
-    background: #dce9f5;
-    border-radius: 0.5em;
-    padding: 0.1em 0.5em;
-    white-space: nowrap;
-    cursor: pointer;
-}
-/* picked through the picker, pending addition until the form is saved */
-.tag-current .tag-pill--new {
-    background: #d6f5dc;
-}
-/* the checkbox is the no-JS carrier for the unlink mark — visually the
-   pill itself with its × is the control */
-.tag-pill--edit input[type="checkbox"] {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
-}
-.tag-pill-x {
-    color: #1e3a8a;
-    font-weight: 600;
-    margin-left: 0.35em;
-}
-.tag-pill--edit:has(input[type="checkbox"]:checked) {
-    background: #f5dcdc;
-    text-decoration: line-through;
-    opacity: 0.75;
-}
-.tag-pill--edit:has(input[type="checkbox"]:focus-visible) {
-    outline: 2px solid #1e3a8a;
-    outline-offset: 1px;
-}
-
 .vici-btn--link {
     background: none;
     color: #1e3a8a;
