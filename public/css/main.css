@@ -1351,6 +1351,10 @@ altcha-widget {
     align-self: start;
     padding-top: 0.55rem;
 }
+.vici-label--block {
+    display: block;
+    margin-bottom: 0.35rem;
+}
 .vici-input,
 .vici-select,
 .vici-textarea {
@@ -1550,6 +1554,11 @@ altcha-widget {
 }
 .vici-full-row {
     grid-column: 1 / -1;
+}
+/* pulls this row a bit closer to the previous one than the uniform
+   form-grid gap — used for the description under the summary */
+.vici-full-row--tight {
+    margin-top: -0.4rem;
 }
 .vici-panel {
     background-color: #f8f9fa;
