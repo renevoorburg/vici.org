@@ -45,8 +45,8 @@ class ImagePage extends PageRenderer
         }
 
         // inline tag editing, same rights as on /vici/{id}: confirmed users
-        // may add or remove tag links (unknown labels are skipped — the
-        // picker only offers existing tags anyway)
+        // may add or remove tag links; labels unknown to the tag set become
+        // new tags in the current UI language
         $tagRepo = new \Vici\Model\Site\Tag\TagRepository($db);
         $canAddTags = $user !== null && $user->isConfirmed();
         if ($image !== null && $canAddTags && $_SERVER['REQUEST_METHOD'] === 'POST'
@@ -62,7 +62,8 @@ class ImagePage extends PageRenderer
                 if (mb_strlen($label) < 2) {
                     continue;
                 }
-                $tagId = $tagRepo->findTagByLabel($label);
+                $tagId = $tagRepo->findTagByLabel($label)
+                    ?? $tagRepo->createTag($label, $session->getLanguage());
                 if ($tagId !== null) {
                     $tagRepo->linkToImage($tagId, $image->id, $user->getId());
                     $changed = true;

@@ -51,8 +51,8 @@ class ItemPage extends PageRenderer
 
         // inline tag editing for confirmed users (level >= confirmed):
         // pills marked with × and newly picked tags are applied together,
-        // only when the user explicitly saves. Unknown labels are skipped
-        // — the picker only offers existing tags anyway.
+        // only when the user explicitly saves. Labels unknown to the tag
+        // set become new tags in the current UI language.
         $tagRepo = new \Vici\Model\Site\Tag\TagRepository($db);
         $user = $session->hasUser() ? $session->getUser() : null;
         $canAddTags = $user !== null && $user->isConfirmed();
@@ -69,7 +69,8 @@ class ItemPage extends PageRenderer
                 if (mb_strlen($label) < 2) {
                     continue;
                 }
-                $tagId = $tagRepo->findTagByLabel($label);
+                $tagId = $tagRepo->findTagByLabel($label)
+                    ?? $tagRepo->createTag($label, $session->getLanguage());
                 if ($tagId !== null) {
                     $tagRepo->link($tagId, $site->id, $user->getId());
                     $changed = true;

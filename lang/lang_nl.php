@@ -411,6 +411,7 @@ return [
     'Unknown tag' => 'Onbekende tag',
     'Remove tag' => 'Tag verwijderen',
     'Search tag' => 'Tag zoeken',
+    'Create new tag' => 'Nieuwe tag aanmaken',
     'descriptions' => 'beschrijvingen',
     'edit' => 'bewerk',
     'theme page' => 'themapagina',
