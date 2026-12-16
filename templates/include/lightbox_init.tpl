@@ -17,7 +17,7 @@ const captionPlugin = new PhotoSwipeDynamicCaption(lightbox, {
         const el = slide.data.element.querySelector('img')
         let html = el.getAttribute('alt') + '<br>'
         html += el.getAttribute('data-caption-creator') + ', ' + el.getAttribute('data-caption-license') + '<br>'
-        html += '[ <a href="' + el.getAttribute('data-caption-link') + '">{$more_info_label|default:"more info"}</a> ]'
+        html += '[ <a href="' + el.getAttribute('data-caption-link') + '">' + {$more_info_label|default:"more info"|@json_encode} + '</a> ]'
         return html;
     }
 });
