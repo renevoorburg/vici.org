@@ -7,6 +7,7 @@ use Vici\Session\Session;
 use Vici\Security\AccessControl;
 use Vici\DB\DBConnector;
 use Vici\Model\Site\Tag\TagRepository;
+use Vici\Model\Site\Tag\RelatedTags;
 
 /**
  * Management page for tags (TAGS.md). Trusted users manage labels and
@@ -39,16 +40,26 @@ class TagsAdminPage extends PageRenderer
                 $error = $this->handlePost($repo, $session->getDBConnector(), $session->getAvailableLanguages(), $session->getUser()->getId());
                 if ($error === null) {
                     // PRG: reload detail (or list after merge/delete)
+                    $action = (string)($_POST['action'] ?? '');
                     $target = (int)($_POST['tag_id'] ?? 0);
-                    if (in_array($_POST['action'] ?? '', ['merge', 'delete'], true)) {
+                    if (in_array($action, ['merge', 'delete'], true)) {
                         $target = (int)($_POST['merge_into'] ?? 0);
                     }
-                    header('Location: /tags' . ($target > 0 && ($_POST['action'] ?? '') !== 'delete' ? '?id=' . $target : ''));
+                    $query = '';
+                    if ($target > 0 && $action !== 'delete') {
+                        $query = '?id=' . $target;
+                    } elseif ($action === 'clear_related_cache') {
+                        $query = '?cache_cleared=1';
+                    }
+                    header('Location: /tags' . $query);
                     exit;
                 }
             }
         }
 
+        if (($_GET['cache_cleared'] ?? '') === '1') {
+            $message = $session->translator->get('Related-tag caches cleared.');
+        }
         $this->assign('admin_message', $message);
         $this->assign('admin_error', $error);
 
@@ -106,6 +117,14 @@ class TagsAdminPage extends PageRenderer
                 return sprintf('Label "%s" is already in use.', $label);
             }
             $_POST['tag_id'] = $newId;
+            return null;
+        }
+
+        if (($_POST['action'] ?? '') === 'clear_related_cache') {
+            if (!$isAdmin) {
+                return 'Only admins can rebuild caches.';
+            }
+            (new RelatedTags($repo))->clearCache();
             return null;
         }
 

@@ -147,6 +147,18 @@
                 <div class="vici-grid-field"><input type="submit" class="vici-btn" value="{$tagsadmin_create_btn|default:"Create tag"}"></div>
             </form>
 
+            {if $is_admin}
+            <section class="tagsadmin-section">
+                <h3>{$tagsadmin_cache|default:"Related tags"}</h3>
+                <form method="post" action="/tags">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="action" value="clear_related_cache">
+                    <input type="submit" class="vici-btn vici-btn--compact" value="{$tagsadmin_cache_btn|default:"Rebuild related-tag caches"}">
+                    <span class="vici-hint">{$tagsadmin_cache_hint|default:"Related tags on /tag pages are file-cached; this clears the cache so they regenerate on the next view."}</span>
+                </form>
+            </section>
+            {/if}
+
             <div class="table-scroll">
             <table class="stats-table">
                 <thead>

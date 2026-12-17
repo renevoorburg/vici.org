@@ -302,11 +302,20 @@ class TagRepository
              ORDER BY l.$tagCol, FIELD(tl.tl_lang, $placeholders) = 0, FIELD(tl.tl_lang, $placeholders), tl.tl_label"
         );
         $stmt->execute(array_merge([$entityId], $langChain, $langChain));
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        // per tag, the first row along the preference chain gives the
-        // label; the link target is the most preferred language version
-        // that actually has a theme page — regardless of the label's
-        // language. Without any theme page the pill links to /tag/{id}.
+        $result = array_values($this->pillsByTag($stmt->fetchAll(PDO::FETCH_ASSOC)));
+        usort($result, fn($a, $b) => strcasecmp($a['label'], $b['label']));
+        return $result;
+    }
+
+    /**
+     * Reduce label rows (ordered per tag along the preference chain) to one
+     * pill entry per tag: the first row gives the label; the link target is
+     * the most preferred language version that actually has a theme page —
+     * regardless of the label's language. Without any theme page the pill
+     * links to /tag/{id}.
+     */
+    private function pillsByTag(array $rows): array
+    {
         $byTag = [];
         foreach ($rows as $row) {
             $tagId = (int)$row['tag_id'];
@@ -326,9 +335,62 @@ class TagRepository
                 $byTag[$tagId]['page_url'] = '/tag/' . rawurlencode($row['slug']);
             }
         }
-        $result = array_values($byTag);
-        usort($result, fn($a, $b) => strcasecmp($a['label'], $b['label']));
-        return $result;
+        return $byTag;
+    }
+
+    /**
+     * Pill data (label + page url) for an arbitrary set of tags, along the
+     * language preference chain. Keyed by tag id; same shape as getForSite.
+     */
+    public function getPillsForTags(array $tagIds, array $langChain): array
+    {
+        if ($tagIds === [] || $langChain === []) {
+            return [];
+        }
+        $idPh = implode(',', array_fill(0, count($tagIds), '?'));
+        $langPh = implode(',', array_fill(0, count($langChain), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT tl.tl_tag AS tag_id, tl.tl_label AS label, tl.tl_slug AS slug,
+                    tl.tl_lang AS label_lang,
+                    (tl.tl_text IS NOT NULL AND tl.tl_text <> '' AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1 AND tl.tl_slug IS NOT NULL AND tl.tl_slug <> '') AS has_text
+             FROM tag_labels tl
+             WHERE tl.tl_tag IN ($idPh)
+             ORDER BY tl.tl_tag, FIELD(tl.tl_lang, $langPh) = 0, FIELD(tl.tl_lang, $langPh), tl.tl_label"
+        );
+        $stmt->execute(array_merge(array_map('intval', $tagIds), $langChain, $langChain));
+        return $this->pillsByTag($stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
+     * Co-occurrence on published points: [other_tag => shared site count]
+     * for the "related tags" block on /tag pages (see RelatedTags).
+     */
+    public function getCoOccurrences(int $tagId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT l2.ptl_tag, COUNT(*) AS co
+             FROM pnt_tag_lnk l1
+             JOIN pnt_tag_lnk l2 ON l2.ptl_pnt = l1.ptl_pnt AND l2.ptl_tag <> l1.ptl_tag
+             JOIN points p ON p.pnt_id = l1.ptl_pnt AND p.pnt_hide = 0
+             WHERE l1.ptl_tag = :tag
+             GROUP BY l2.ptl_tag"
+        );
+        $stmt->execute(['tag' => $tagId]);
+        return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+
+    /**
+     * Published sites carrying each tag, [tag => count] — the denominator
+     * for relative co-occurrence scoring.
+     */
+    public function getUseCounts(): array
+    {
+        return $this->db->query(
+            "SELECT l.ptl_tag, COUNT(*) AS c
+             FROM pnt_tag_lnk l
+             JOIN points p ON p.pnt_id = l.ptl_pnt AND p.pnt_hide = 0
+             GROUP BY l.ptl_tag"
+        )->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
     /**

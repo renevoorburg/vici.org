@@ -2163,6 +2163,17 @@ main.tagsadmin .stats-table td:nth-child(5) {
     font-weight: normal;
 }
 
+/* "related tags" block at the bottom of /tag pages: same horizontal
+   inset as .tagpage-text/.tagpage-results above it so the heading and
+   pills line up with the text */
+.tag-related {
+    margin-top: 1.5rem;
+    padding: 0 1.5rem 1.5rem;
+}
+.tag-related h2 {
+    margin-bottom: 0.75rem;
+}
+
 /* tag pills: same shape as identifier pills, but a distinct blue tint and
    regular font — tags navigate within vici.org, identifiers point out */
 .identifier-list li.pill-tag {
