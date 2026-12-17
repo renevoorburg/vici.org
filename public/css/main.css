@@ -2167,8 +2167,13 @@ main.tagsadmin .stats-table td:nth-child(5) {
    inset as .tagpage-text/.tagpage-results above it so the heading and
    pills line up with the text */
 .tag-related {
-    margin-top: 0.5rem;
+    margin-top: 0;
     padding: 0 1.5rem 1.5rem;
+}
+/* the results/text box above keeps its own bottom padding; the last
+   list item's bottom margin only adds dead space before this block */
+.tagpage-results .sitelist li:last-child {
+    margin-bottom: 0;
 }
 .tag-related h2 {
     margin-bottom: 0.75rem;
