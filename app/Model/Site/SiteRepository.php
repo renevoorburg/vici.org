@@ -192,10 +192,11 @@ class SiteRepository
     }
 
     /**
-     * $skipTag excludes places already carrying that tag — used to find
-     * matches that still need tagging (/search?q=…&skiptag={id}).
+     * Optional tag filters for the tagging workflow: $onlyTag limits to
+     * places carrying that tag, $skipTag excludes places carrying it
+     * (/search?q=…&tag={id}&skiptag={id}).
      */
-    public function search(string $query, ?int $skipTag = null): SiteCollection
+    public function search(string $query, ?int $onlyTag = null, ?int $skipTag = null): SiteCollection
     {
         // UNION of fulltext searches plus a place-name (toponym) match:
         // each leg uses its own fulltext index instead of evaluating
@@ -254,6 +255,9 @@ class SiteRepository
                 GROUP BY pnt_id
             ) rs ON p.pnt_id = rs.pnt_id
             WHERE pnt_hide = 0
+            " . ($onlyTag !== null
+                ? "AND p.pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ?)"
+                : "") . "
             " . ($skipTag !== null
                 ? "AND p.pnt_id NOT IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ?)"
                 : "") . "
@@ -261,7 +265,7 @@ class SiteRepository
             LIMIT 500
         ";
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([$query, $query, $query, $query, $query, $query, $query, $query, $query, $query, ...$placeParams, ...($skipTag !== null ? [$skipTag] : [])]);
+        $stmt->execute([$query, $query, $query, $query, $query, $query, $query, $query, $query, $query, ...$placeParams, ...($onlyTag !== null ? [$onlyTag] : []), ...($skipTag !== null ? [$skipTag] : [])]);
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $sites = [];
         foreach ($result as $row) {

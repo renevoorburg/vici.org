@@ -2170,6 +2170,12 @@ main.tagsadmin .stats-table td:nth-child(5) {
     margin-top: 0;
     padding: 0 1.5rem 1.5rem;
 }
+/* collapse the bottom padding of the box above when this block follows
+   it directly — otherwise list padding + this padding stack too much */
+.tagpage-results:has(+ .tag-related),
+.tagpage-text:has(+ .tag-related) {
+    padding-bottom: 0;
+}
 /* the results/text box above keeps its own bottom padding; the last
    list item's bottom margin only adds dead space before this block */
 .tagpage-results .sitelist li:last-child {

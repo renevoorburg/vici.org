@@ -468,5 +468,6 @@ return [
     'Related tags on /tag pages are file-cached; this clears the cache so they regenerate on the next view.' => 'Verwandte Tags auf /tag-Seiten werden in Dateien gecacht; dies leert den Cache, sodass sie bei der nächsten Anzeige neu berechnet werden.',
     'Related-tag caches cleared (%d files).' => 'Caches für verwandte Tags geleert (%d Dateien).',
     'excluding tag' => 'ohne Tag',
+    'with tag' => 'mit Tag',
     'show all' => 'alle anzeigen',
 ];
