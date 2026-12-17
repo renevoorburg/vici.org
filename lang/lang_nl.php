@@ -489,4 +489,9 @@ return [
     'You are editing the text of this language version only.' => 'Je bewerkt alleen de tekst van deze taalversie.',
     'Full text' => 'Volledige tekst',
     'The full text may not be empty.' => 'De volledige tekst mag niet leeg zijn.',
+    'Related tags' => 'Verwante tags',
+    'on %d%% of places with this tag' => 'op %d%% van de plaatsen met deze tag',
+    'Rebuild related-tag caches' => 'Caches voor verwante tags opnieuw opbouwen',
+    'Related tags on /tag pages are file-cached; this clears the cache so they regenerate on the next view.' => 'Verwante tags op /tag-pagina’s worden in bestanden gecached; dit leegt de cache zodat ze bij de volgende weergave opnieuw berekend worden.',
+    'Related-tag caches cleared (%d files).' => 'Caches voor verwante tags geleegd (%d bestanden).',
 ];

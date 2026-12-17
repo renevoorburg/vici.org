@@ -462,4 +462,9 @@ return [
     'You are editing the text of this language version only.' => 'Vous modifiez uniquement le texte de cette version linguistique.',
     'Full text' => 'Texte intégral',
     'The full text may not be empty.' => 'Le texte intégral ne peut pas être vide.',
+    'Related tags' => 'Tags associés',
+    'on %d%% of places with this tag' => 'sur %d %% des lieux avec ce tag',
+    'Rebuild related-tag caches' => 'Reconstruire les caches de tags associés',
+    'Related tags on /tag pages are file-cached; this clears the cache so they regenerate on the next view.' => 'Les tags associés sur les pages /tag sont mis en cache dans des fichiers ; ceci vide le cache pour qu’ils soient régénérés à la prochaine visite.',
+    'Related-tag caches cleared (%d files).' => 'Caches de tags associés vidés (%d fichiers).',
 ];

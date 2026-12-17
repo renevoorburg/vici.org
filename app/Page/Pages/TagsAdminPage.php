@@ -18,6 +18,7 @@ use Vici\Model\Site\Tag\RelatedTags;
 class TagsAdminPage extends PageRenderer
 {
     private string $template = 'tagsadmin.tpl';
+    private int $cacheCleared = 0;
 
     public function __construct(Session $session)
     {
@@ -49,7 +50,7 @@ class TagsAdminPage extends PageRenderer
                     if ($target > 0 && $action !== 'delete') {
                         $query = '?id=' . $target;
                     } elseif ($action === 'clear_related_cache') {
-                        $query = '?cache_cleared=1';
+                        $query = '?cache_cleared=' . $this->cacheCleared;
                     }
                     header('Location: /tags' . $query);
                     exit;
@@ -57,8 +58,11 @@ class TagsAdminPage extends PageRenderer
             }
         }
 
-        if (($_GET['cache_cleared'] ?? '') === '1') {
-            $message = $session->translator->get('Related-tag caches cleared.');
+        if (isset($_GET['cache_cleared'])) {
+            $message = sprintf(
+                $session->translator->get('Related-tag caches cleared (%d files).'),
+                (int)$_GET['cache_cleared']
+            );
         }
         $this->assign('admin_message', $message);
         $this->assign('admin_error', $error);
@@ -124,7 +128,7 @@ class TagsAdminPage extends PageRenderer
             if (!$isAdmin) {
                 return 'Only admins can rebuild caches.';
             }
-            (new RelatedTags($repo))->clearCache();
+            $this->cacheCleared = (new RelatedTags($repo))->clearCache();
             return null;
         }
 
