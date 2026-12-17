@@ -15,7 +15,7 @@ class RelatedTags
     private const COUNTS_TTL = 86400;  // global counts change even slower
     private const MIN_CO = 3;          // below this, co-occurrence is noise
     private const MAX_RESULTS = 10;
-    public const MIN_RESULTS = 2;      // don't render a thinner section than this
+    public const MIN_RESULTS = 1;      // even a single strong relation is worth showing
 
     private TagRepository $repo;
     private string $dir;
