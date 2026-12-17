@@ -14,8 +14,8 @@ class RelatedTags
     private const CACHE_TTL = 21600;   // related-tag caches live 6 hours
     private const COUNTS_TTL = 86400;  // global counts change even slower
     private const MIN_CO = 3;          // below this, co-occurrence is noise
-    private const MIN_RESULTS = 3;     // don't render a thin section
     private const MAX_RESULTS = 10;
+    public const MIN_RESULTS = 2;      // don't render a thinner section than this
 
     private TagRepository $repo;
     private string $dir;

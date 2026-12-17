@@ -283,7 +283,7 @@ class TagThemePage extends PageRenderer
             );
             $related[] = $pill;
         }
-        if (count($related) >= 3) {
+        if (count($related) >= RelatedTags::MIN_RESULTS) {
             $this->assign('related_tags', $related);
         }
     }
