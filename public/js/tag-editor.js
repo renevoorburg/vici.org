@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const createLabel = form.dataset.createLabel || '';
         const addLi = document.querySelector('.pill-tag-add');
         const marked = new Set();   // existing tag ids pending removal
-        const added = new Set();    // new labels pending addition
+        const added = new Map();    // lowercased label → typed label, pending addition
         let timer = null;
 
         // saving makes sense only once something is pending
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 input.focus();
                 return;
             }
-            added.add(label.toLowerCase());
+            added.set(label.toLowerCase(), label);
             const li = document.createElement('li');
             li.className = 'pill-tag pill-tag--new';
             li.appendChild(document.createTextNode(label));
