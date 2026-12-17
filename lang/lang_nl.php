@@ -494,4 +494,6 @@ return [
     'Rebuild related-tag caches' => 'Caches voor verwante tags opnieuw opbouwen',
     'Related tags on /tag pages are file-cached; this clears the cache so they regenerate on the next view.' => 'Verwante tags op /tag-pagina’s worden in bestanden gecached; dit leegt de cache zodat ze bij de volgende weergave opnieuw berekend worden.',
     'Related-tag caches cleared (%d files).' => 'Caches voor verwante tags geleegd (%d bestanden).',
+    'excluding tag' => 'zonder tag',
+    'show all' => 'alles tonen',
 ];

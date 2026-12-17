@@ -6,6 +6,11 @@
     <div class="hr"></div>
     <main class="margin">
 
+    {if $skip_tag_label|default:''}
+        <p class="vici-hint">{$search_skiptag|default:"excluding tag"} <strong>{$skip_tag_label|escape}</strong>
+            — <a href="/search?q={$query|escape:'url'}">{$search_skiptag_clear|default:"show all"}</a></p>
+    {/if}
+
     {if !empty($tag_pages)}
         <div class="sitelist">
             <h2>{$search_tagpages_label|default:"Theme pages"}</h2>

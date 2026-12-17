@@ -467,4 +467,6 @@ return [
     'Rebuild related-tag caches' => 'Reconstruire les caches de tags associés',
     'Related tags on /tag pages are file-cached; this clears the cache so they regenerate on the next view.' => 'Les tags associés sur les pages /tag sont mis en cache dans des fichiers ; ceci vide le cache pour qu’ils soient régénérés à la prochaine visite.',
     'Related-tag caches cleared (%d files).' => 'Caches de tags associés vidés (%d fichiers).',
+    'excluding tag' => 'sans le tag',
+    'show all' => 'tout afficher',
 ];
