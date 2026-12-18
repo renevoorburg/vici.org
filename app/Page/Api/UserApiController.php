@@ -64,10 +64,10 @@ class UserApiController
         $passwordStr = (string)$password;
         $passwordConfirmStr = (string)$passwordConfirm;
 
-        if (mb_strlen(preg_replace('/\s+/', '', $accountNameTrim)) < 4 || $accountNameTrim !== trim($accountNameTrim)) {
+        if (mb_strlen((string)preg_replace('/\s+/', '', $accountNameTrim)) < 4) {
             $errors['accountName'] = 'user.account_min_length';
         }
-        if (mb_strlen(preg_replace('/\s+/', ' ', $realNameTrim)) < 4 || $realNameTrim !== trim($realNameTrim)) {
+        if (mb_strlen((string)preg_replace('/\s+/', ' ', $realNameTrim)) < 4) {
             $errors['realName'] = 'user.realname_min_length';
         }
         if (!filter_var($emailTrim, FILTER_VALIDATE_EMAIL)) {

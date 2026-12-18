@@ -1351,6 +1351,10 @@ altcha-widget {
     align-self: start;
     padding-top: 0.55rem;
 }
+.vici-label--block {
+    display: block;
+    margin-bottom: 0.35rem;
+}
 .vici-input,
 .vici-select,
 .vici-textarea {
@@ -1406,14 +1410,6 @@ altcha-widget {
 }
 .vici-error:empty {
     display: none;
-}
-.vici-extid-field {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-.vici-extid-field .vici-input {
-    flex: 1;
 }
 .vici-extids-help {
     font-size: 0.85rem;
@@ -1486,8 +1482,7 @@ altcha-widget {
     padding: 0.1em 0.5em;
     margin: 0;
 }
-/* a row added this session looks pending until the form is saved —
-   same convention as tag-pill--new */
+/* a row added this session looks pending until the form is saved */
 .extid-row--new {
     background: #c6f6d5;
 }
@@ -1560,6 +1555,11 @@ altcha-widget {
 .vici-full-row {
     grid-column: 1 / -1;
 }
+/* pulls this row a bit closer to the previous one than the uniform
+   form-grid gap — used for the description under the summary */
+.vici-full-row--tight {
+    margin-top: -0.4rem;
+}
 .vici-panel {
     background-color: #f8f9fa;
     border: 1px solid #dee2e6;
@@ -1594,6 +1594,7 @@ altcha-widget {
 .edit-menu {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem;
     margin: 1.5rem 0 1rem;
     padding: 0.5rem 0.75rem;
@@ -1613,6 +1614,27 @@ altcha-widget {
 .edit-menu a:hover {
     background: #dce9f5;
     border-color: #1e3a8a;
+}
+/* a button variant of the edit-menu link pill */
+.edit-menu .edit-menu-btn {
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #1e3a8a;
+    text-decoration: none;
+    border: 1px dashed #9cb3d9;
+    border-radius: 0.5em;
+    padding: 0.25rem 0.75rem;
+    background: #fff;
+    cursor: pointer;
+}
+.edit-menu .edit-menu-btn:hover {
+    background: #dce9f5;
+    border-color: #1e3a8a;
+}
+.edit-menu .edit-menu-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 /* admin-only actions sit at the far right of the edit menu */
 .edit-menu-form {
@@ -2114,34 +2136,150 @@ main.tagsadmin .tagsadmin-section {
     margin-top: 1.5rem;
     padding-top: 0.5rem;
 }
+/* create form in the same light frame as the per-language blocks */
+main.tagsadmin .tagsadmin-create {
+    border: 1px solid #e2e8f0;
+    background: #f1f5f9;
+    border-radius: 0.25rem;
+    padding: 0.75rem 1rem;
+}
+main.tagsadmin .tagsadmin-create h3 {
+    margin-top: 0;
+}
+/* inline delete affordance on rows of unused tags: a small dashed
+   pill in the danger colour, matching .edit-menu-danger on /vici/{} */
+main.tagsadmin .tag-del-form {
+    display: inline;
+    margin-left: 0.4em;
+}
+main.tagsadmin .tag-del-btn {
+    background: none;
+    border: 1px dashed #fca5a5;
+    border-radius: 0.5em;
+    padding: calc(0.125em - 1px) 0.5em;
+    cursor: pointer;
+    color: #b91c1c;
+    vertical-align: middle;
+    line-height: 1;
+}
+main.tagsadmin .tag-del-btn:hover {
+    background: #fee2e2;
+    border-color: #b91c1c;
+}
+main.tagsadmin .tag-del-btn svg {
+    display: block;
+}
 main.tagsadmin .tagsadmin-section form + form {
+    margin-top: 0.75rem;
+}
+/* submits sit slightly lower than the fields they conclude */
+main.tagsadmin input[type="submit"].vici-btn {
+    margin-top: 0.75rem;
+}
+/* a label directly below a control needs a bit of air */
+main.tagsadmin .vici-input + .vici-label,
+main.tagsadmin .vici-select + .vici-label {
+    display: block;
     margin-top: 0.75rem;
 }
 .vici-btn:disabled {
     opacity: 0.5;
     cursor: default;
 }
-/* the tags overview has six columns incl. long predicate/object URIs —
-   wider than the default stats-table cap, narrow columns never wrap,
-   URIs wrap anywhere (a table never shrinks below its min-content) */
+/* Keep counts and actions compact; labels and admin URIs can wrap. */
 main.tagsadmin .stats-table {
     max-width: 52rem;
 }
 main.tagsadmin .stats-table th {
     white-space: nowrap;
 }
-main.tagsadmin .stats-table td:first-child,
-main.tagsadmin .stats-table td:nth-child(4),
+main.tagsadmin .stats-table td {
+    overflow-wrap: anywhere;
+}
+main.tagsadmin .stats-table .tag-uses,
 main.tagsadmin .stats-table td:last-child {
     white-space: nowrap;
 }
-main.tagsadmin .stats-table td:nth-child(5) {
-    overflow-wrap: anywhere;
+/* keep descr, uses and actions on the first line when the language
+   disclosure expands the row */
+.tags-overview td {
+    vertical-align: top;
+}
+/* one row per (tag, language): the label as a pill next to a muted
+   language code — inline-flex keeps pill and code on one line */
+.tags-overview td .identifier-list {
+    display: inline-flex;
+    vertical-align: middle;
+}
+.tags-overview .tag-lang {
+    color: #718096;
+    font-size: 0.8em;
+    margin-left: 0.4em;
+}
+/* the row shows the label in the user's own language; other language
+   versions fold open via a native details disclosure */
+.tags-overview .tag-langs-more {
+    margin-top: 0.35rem;
+}
+.tags-overview .tag-langs-more summary {
+    cursor: pointer;
+    color: #718096;
+    font-size: 0.8em;
+}
+.tags-overview .tag-langs-more summary:hover {
+    color: #1e3a8a;
+}
+.tags-overview .tag-lang-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin-top: 0.35rem;
+    margin-left: 0.9em;
+}
+.tags-overview .tag-lang-descr {
+    color: #718096;
+    font-size: 0.85em;
+}
+@media (max-width: 768px) {
+    .tags-overview thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tags-overview,
+    .tags-overview tbody {
+        display: block;
+    }
+    .tags-overview tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 0.25rem 0.75rem;
+        align-items: center;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    .stats-table.tags-overview td {
+        padding: 0;
+        border: 0;
+    }
+    .tags-overview td:nth-child(2) {
+        grid-area: 2 / 1 / 3 / -1;
+    }
+    .tags-overview td:nth-child(2):empty {
+        display: none;
+    }
+    .tags-overview .tag-uses::after {
+        content: "\00d7";
+    }
 }
 
 /* per-language blocks on the tag admin page */
 .taglang-block {
     border: 1px solid #e2e8f0;
+    background: #f1f5f9;
     border-radius: 0.25rem;
     padding: 0.75rem 1rem;
     margin-bottom: 1rem;
@@ -2151,16 +2289,43 @@ main.tagsadmin .stats-table td:nth-child(5) {
     padding: 0 0.3em;
 }
 .taglang-fields {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 0.75rem;
     margin-bottom: 0.5rem;
 }
-.taglang-fields > div {
-    flex: 1 1 12em;
+@media (max-width: 640px) {
+    .taglang-fields {
+        grid-template-columns: 1fr;
+    }
+}
+.taglang-toggle {
+    grid-column: 1 / -1;
 }
 .taglang-toggle label {
     font-weight: normal;
+}
+
+/* "related tags" block at the bottom of /tag pages: same horizontal
+   inset as .tagpage-text/.tagpage-results above it so the heading and
+   pills line up with the text */
+.tag-related {
+    margin-top: 0;
+    padding: 0 1.5rem 1.5rem;
+}
+/* collapse the bottom padding of the box above when this block follows
+   it directly — otherwise list padding + this padding stack too much */
+.tagpage-results:has(+ .tag-related),
+.tagpage-text:has(+ .tag-related) {
+    padding-bottom: 0;
+}
+/* the results/text box above keeps its own bottom padding; the last
+   list item's bottom margin only adds dead space before this block */
+.tagpage-results .sitelist li:last-child {
+    margin-bottom: 0;
+}
+.tag-related h2 {
+    margin-bottom: 0.75rem;
 }
 
 /* tag pills: same shape as identifier pills, but a distinct blue tint and
@@ -2282,7 +2447,7 @@ main.tagsadmin .stats-table td:nth-child(5) {
     display: none;
 }
 
-/* clickable suggestions under the tag input on the edit form */
+/* clickable suggestions under the tag input */
 .tag-suggestion {
     cursor: pointer;
     padding: 0.1em 0.4em;
@@ -2297,49 +2462,6 @@ main.tagsadmin .stats-table td:nth-child(5) {
     border-radius: 0.5em;
     color: #1e3a8a;
 }
-/* the linked/new tags above the input wrap as a tidy pill row */
-.tag-current {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25em 0.3em;
-}
-.tag-current:not(:empty) {
-    margin-bottom: 0.25rem;
-}
-.tag-current .tag-pill--edit {
-    background: #dce9f5;
-    border-radius: 0.5em;
-    padding: 0.1em 0.5em;
-    white-space: nowrap;
-    cursor: pointer;
-}
-/* picked through the picker, pending addition until the form is saved */
-.tag-current .tag-pill--new {
-    background: #d6f5dc;
-}
-/* the checkbox is the no-JS carrier for the unlink mark — visually the
-   pill itself with its × is the control */
-.tag-pill--edit input[type="checkbox"] {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
-}
-.tag-pill-x {
-    color: #1e3a8a;
-    font-weight: 600;
-    margin-left: 0.35em;
-}
-.tag-pill--edit:has(input[type="checkbox"]:checked) {
-    background: #f5dcdc;
-    text-decoration: line-through;
-    opacity: 0.75;
-}
-.tag-pill--edit:has(input[type="checkbox"]:focus-visible) {
-    outline: 2px solid #1e3a8a;
-    outline-offset: 1px;
-}
-
 .vici-btn--link {
     background: none;
     color: #1e3a8a;

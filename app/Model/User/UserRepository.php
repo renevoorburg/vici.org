@@ -62,7 +62,7 @@ class UserRepository
 
     public function isAccountNameTaken(string $accountName): bool
     {
-        $query = "SELECT COUNT(*) FROM accounts WHERE acc_name = :account_name";
+        $query = "SELECT COUNT(*) FROM accounts WHERE LOWER(acc_name) = LOWER(:account_name)";
         $stmt = $this->db->prepare($query);
         $stmt->execute([
             'account_name' => $accountName

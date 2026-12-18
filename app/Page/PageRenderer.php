@@ -62,6 +62,8 @@ class PageRenderer extends Smarty
             $this->session->hasUser() && $this->session->getUser()->isAdmin());
         $this->assign('is_trusted',
             $this->session->hasUser() && $this->session->getUser()->isTrusted());
+        $this->assign('is_confirmed',
+            $this->session->hasUser() && $this->session->getUser()->isConfirmed());
         if ($this->session->hasUser()) {
             $user = $this->session->getUser();
             $this->assign('username', $user->getName());

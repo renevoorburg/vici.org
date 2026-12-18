@@ -6,6 +6,20 @@
     <div class="hr"></div>
     <main class="margin">
 
+    {if $with_tag_label|default:'' or $skip_tag_label|default:''}
+        <p class="vici-hint">
+        {if $with_tag_label|default:''}
+            {$search_withtag|default:"with tag"} <strong>{$with_tag_label|escape}</strong>
+            <a href="{$clear_tag_url|escape}">&times;</a>
+        {/if}
+        {if $with_tag_label|default:'' and $skip_tag_label|default:''}, {/if}
+        {if $skip_tag_label|default:''}
+            {$search_skiptag|default:"excluding tag"} <strong>{$skip_tag_label|escape}</strong>
+            <a href="{$clear_skiptag_url|escape}">&times;</a>
+        {/if}
+        </p>
+    {/if}
+
     {if !empty($tag_pages)}
         <div class="sitelist">
             <h2>{$search_tagpages_label|default:"Theme pages"}</h2>

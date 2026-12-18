@@ -7,6 +7,7 @@ use Vici\Page\PageRenderer;
 use Vici\Session\Session;
 use Vici\Model\Site\SiteRepository;
 use Vici\Model\Site\Tag\TagRepository;
+use Vici\Model\Site\Tag\RelatedTags;
 
 /**
  * Tag landing page (see TAGS.md): curated theme texts live on /tag/{slug};
@@ -147,6 +148,7 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_text', self::sanitizeRichHtml($row['tl_text']));   // admin-authored HTML, sanitized
         $this->assign('tag_id', $tagId);
         $this->assign('tag_sites', $sites);
+        $this->assignRelatedTags($session, $tagId);
         $this->assign('tag_sites_heading', (new Translator($row['tl_lang']))->get('Places with this tag'));
         $this->assign('tag_highlights', $this->siteRepo->getTagHighlights($tagId, $row['tl_lang']));
         $this->assign('tag_banner_img', $this->tagRepo->getRepresentativeImage($tagId));
@@ -241,6 +243,7 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_descr', $intro);
         $this->assign('tag_id', $tagId);
         $this->assign('tag_sites', $sites);
+        $this->assignRelatedTags($session, $tagId);
         $this->assign('tag_sites_heading', $session->translator->get('Places with this tag'));
         $this->assign('tag_no_sites', $session->translator->get('No published places carry this tag.'));
         $this->assign('tag_highlights', $this->siteRepo->getTagHighlights($tagId, $lang));
@@ -254,6 +257,35 @@ class TagThemePage extends PageRenderer
         $this->assign('og_locale', $this->ogLocale($lang));
         $this->assign('article_modified', null);
         $this->assign('jsonld', $this->encodeJsonLd($jsonLd));
+    }
+
+    /**
+     * "Related tags" at the bottom of the page: tags occurring relatively
+     * often alongside this one (RelatedTags scores and caches the picks);
+     * labels/urls resolve along the session language chain.
+     */
+    private function assignRelatedTags(Session $session, int $tagId): void
+    {
+        $scored = (new RelatedTags($this->tagRepo))->forTag($tagId);
+        if ($scored === []) {
+            return;
+        }
+        $pills = $this->tagRepo->getPillsForTags(array_column($scored, 'tag'), $session->getLanguageChain());
+        $related = [];
+        foreach ($scored as $row) {
+            $pill = $pills[$row['tag']] ?? null;
+            if ($pill === null) {
+                continue;
+            }
+            $pill['share_title'] = sprintf(
+                $session->translator->get('on %d%% of places with this tag'),
+                (int)round(100 * $row['share'])
+            );
+            $related[] = $pill;
+        }
+        if (count($related) >= RelatedTags::MIN_RESULTS) {
+            $this->assign('related_tags', $related);
+        }
     }
 
     /**

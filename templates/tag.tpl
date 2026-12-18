@@ -74,6 +74,16 @@
                 {$tag_text}
             </div>
             {/if}
+            {if $related_tags}
+            <div class="tag-related">
+                <h2>{$tag_related_heading|default:"Related tags"}</h2>
+                <ul class="identifier-list">
+                    {foreach $related_tags as $rt}
+                    <li class="pill-tag"><a class="tag-pill" href="{$rt.page_url|escape}" title="{$rt.share_title|escape}">{$rt.label|escape}</a></li>
+                    {/foreach}
+                </ul>
+            </div>
+            {/if}
         </div>
         <div class="highlights-column">
             <div class="highlights-scroll">

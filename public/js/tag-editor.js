@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const createLabel = form.dataset.createLabel || '';
         const addLi = document.querySelector('.pill-tag-add');
         const marked = new Set();   // existing tag ids pending removal
-        const added = new Set();    // new labels pending addition
+        const added = new Map();    // lowercased label → typed label, pending addition
         let timer = null;
 
         // saving makes sense only once something is pending
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 input.focus();
                 return;
             }
-            added.add(label.toLowerCase());
+            added.set(label.toLowerCase(), label);
             const li = document.createElement('li');
             li.className = 'pill-tag pill-tag--new';
             li.appendChild(document.createTextNode(label));
@@ -134,21 +134,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }).then(function (r) { return r.json(); }).then(function (items) {
                 if (input.value.trim() !== q) return;
                 box.innerHTML = '';
-                // no matches: offer creating the typed label as a new tag —
-                // picking it makes a normal green pending pill, the create
-                // happens server-side on save
-                if (items.length === 0 && q.length > 2 && createLabel !== '') {
-                    const row = document.createElement('div');
-                    row.className = 'tag-suggestion tag-suggestion--create';
-                    row.setAttribute('role', 'option');
-                    row.dataset.label = q;
-                    row.textContent = '＋ ' + createLabel;
-                    row.addEventListener('mousedown', function (e) {
-                        e.preventDefault();
-                        addPill(q);
-                    });
-                    box.appendChild(row);
-                }
                 items.forEach(function (item) {
                     const row = document.createElement('div');
                     row.className = 'tag-suggestion';
@@ -164,6 +149,26 @@ document.addEventListener('DOMContentLoaded', function () {
                     });
                     box.appendChild(row);
                 });
+                // offer creating the typed label as a new tag — also when
+                // other labels are suggested, unless one matches exactly
+                // (labels are globally unique; "creating" that label would
+                // just link the existing tag anyway). Picking it makes a
+                // normal green pending pill; the create happens server-side.
+                const exact = items.some(function (item) {
+                    return item.tl_label.toLowerCase() === q.toLowerCase();
+                });
+                if (!exact && q.length > 2 && createLabel !== '') {
+                    const row = document.createElement('div');
+                    row.className = 'tag-suggestion tag-suggestion--create';
+                    row.setAttribute('role', 'option');
+                    row.dataset.label = q;
+                    row.textContent = '＋ ' + createLabel + ' "' + q + '"';
+                    row.addEventListener('mousedown', function (e) {
+                        e.preventDefault();
+                        addPill(q);
+                    });
+                    box.appendChild(row);
+                }
             }).catch(function () {});
         }
 

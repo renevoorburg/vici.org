@@ -5,9 +5,10 @@ For licensing, see LICENSE.html or http://ckeditor.com/license
 
 body
 {
-	/* Font */
-	font-family: Arial, Verdana, sans-serif;
-	font-size: 12px;
+	/* same body font as the site (main.css body): sans-serif 16px */
+	font-family: sans-serif;
+	font-size: 16px;
+	line-height: 1.5;
 
 	/* Text color */
 	color: #222;
@@ -26,6 +27,9 @@ ol,ul,dl
 
 .reference {background-color:yellow;}
 
-blockquote { text-transform: uppercase;  font-family: Times, 'Times New Roman', serif; font-style: normal}
+/* matches main.item article blockquote on the /vici pages */
+blockquote { font-variant: small-caps; font-family: 'Times New Roman', Times, serif; font-style: normal}
 
-h2 {margin-bottom: 0px; font-size:1.4em; font-weight: normal; border-bottom: 1px solid #AAA}
+/* same h2/h3 as main.css: blue, semibold, no underline border */
+h2 { font-weight: 600; font-size: 1.25em; line-height: 1.75; margin: 0; color: #1e3a8a }
+h3 { font-weight: 500; font-size: 1.125em; line-height: 1.75; margin: 0; color: #1e3a8a }

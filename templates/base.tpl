@@ -29,7 +29,7 @@
         <form action="/search" method="get" class="search-form">
             <input type="text" name="q"
                 value="{$query|default:''|escape:'html'}"
-                placeholder="{$search_placeholder|default:"search"}..." 
+                placeholder="{$search_placeholder|default:"search"|escape:'html'}..." 
             />
         </form>
         <a href="/add">{$add_menu_item|default:"Add"}</a>
@@ -40,7 +40,7 @@
                     {$username|escape}
                 </button>
                 <div class="user-menu-dropdown">
-                    <a href="/user/{$user_id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> {$publicpage_menu_item|default:"Public page"}</a>
+                    <a href="/user/{$user_id|escape}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> {$publicpage_menu_item|default:"Public page"}</a>
                     {if $can_create_profile}
                     <a href="/profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> {$profile_menu_item|default:"Edit profile"}</a>
                     {/if}
@@ -49,7 +49,7 @@
                     <a href="/accesscontrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> {$accesscontrol_menu_item|default:"Access control"}</a>
                     <a href="/extids"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> {$extids_menu_item|default:"Identifier types"}</a>
                     {/if}
-                    {if $is_trusted}
+                    {if $is_confirmed}
                     <a href="/tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> {$tags_menu_item|default:"Tags"}</a>
                     {/if}
                     <a href="/logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> {$logout_menu_item|default:"Logout"}</a>
@@ -64,7 +64,7 @@
 <div id="mobile-menu">
     <a href="/add">{$add_menu_item|default:"Add"}</a>
     {if isset($username)}
-        <a href="/user/{$user_id}">{$publicpage_menu_item|default:"Public page"}</a>
+        <a href="/user/{$user_id|escape}">{$publicpage_menu_item|default:"Public page"}</a>
         {if $can_create_profile}
         <a href="/profile">{$profile_menu_item|default:"Edit profile"}</a>
         {/if}
@@ -73,7 +73,7 @@
         <a href="/accesscontrol">{$accesscontrol_menu_item|default:"Access control"}</a>
         <a href="/extids">{$extids_menu_item|default:"Identifier types"}</a>
         {/if}
-        {if $is_trusted}
+        {if $is_confirmed}
         <a href="/tags">{$tags_menu_item|default:"Tags"}</a>
         {/if}
         <a href="/logout">{$logout_menu_item|default:"Logout"}</a>
@@ -83,7 +83,7 @@
     <form action="/search" method="get" class="search-form">
         <input type="text" name="q"
             value="{$query|default:''|escape:'html'}"
-            placeholder="{$search_placeholder|default:"search"}..."
+            placeholder="{$search_placeholder|default:"search"|escape:'html'}..."
         />
     </form>
 </div>
@@ -118,7 +118,7 @@
             </div>
             <div class="languageselector space-x-4">
                 {foreach $language_urls as $l}
-                <a href="{$l.url|escape:'html'}">{$l.code}</a>
+                <a href="{$l.url|escape:'html'}">{$l.code|escape}</a>
                 {/foreach}
             </div>
         </div>
