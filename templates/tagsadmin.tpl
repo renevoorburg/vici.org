@@ -11,7 +11,7 @@
             <p><a href="/tags">← {$tagsadmin_back|default:"all tags"}</a></p>
 
             <h2>{$tagsadmin_create|default:"New tag"}</h2>
-            <form method="post" action="/tags" class="vici-form-grid tagsadmin-create">
+            <form method="post" action="/tags?new=1" class="vici-form-grid tagsadmin-create">
                 <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                 <input type="hidden" name="action" value="create">
                 <label class="vici-label" for="create_label">{$tagsadmin_label|default:"label"}</label>
@@ -33,13 +33,13 @@
 
             {if $is_admin}
             <nav class="edit-menu">
-                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_tag_all_images_confirm|default:"Give this tag to all images of tagged places?"|escape:'javascript'}');">
+                <form method="post" action="/tags?id={$tag_id|escape}" onsubmit="return confirm('{$tagsadmin_tag_all_images_confirm|default:"Give this tag to all images of tagged places?"|escape:'javascript'|escape:'html'}');">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                     <input type="hidden" name="action" value="tag_all_images">
                     <button type="submit" class="edit-menu-btn" title="{$tagsadmin_tag_all_images_hint|default:"Adds this tag to every image attached to a tagged place — as if you tagged each image on its own page. There is no bulk undo."|escape:'html'}"{if !$taggable_images} disabled{/if}>{$tagsadmin_tag_all_images|default:"Copy to images"} ({$taggable_images|default:0})</button>
                 </form>
-                <form method="post" action="/tags" class="edit-menu-form" onsubmit="return confirm('{$tagsadmin_delete_confirm|default:"Delete this tag and all its links?"|escape:'javascript'}');">
+                <form method="post" action="/tags?id={$tag_id|escape}" class="edit-menu-form" onsubmit="return confirm('{$tagsadmin_delete_confirm|default:"Delete this tag and all its links?"|escape:'javascript'|escape:'html'}');">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                     <input type="hidden" name="action" value="delete">
@@ -48,7 +48,7 @@
             </nav>
             {/if}
 
-            <form method="post" action="/tags">
+            <form method="post" action="/tags?id={$tag_id|escape}">
                 <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                 <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                 <input type="hidden" name="action" value="save_labels">
@@ -95,7 +95,7 @@
             {if $is_trusted}
             <section class="tagsadmin-section">
                 <h3>{$tagsadmin_images|default:"Images"}</h3>
-                <form method="post" action="/tags">
+                <form method="post" action="/tags?id={$tag_id|escape}">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                     <input type="hidden" name="action" value="save_images">
@@ -109,7 +109,7 @@
             {if $is_admin}
             <section class="tagsadmin-section">
                 <h3>{$tagsadmin_promo|default:"Homepage"}</h3>
-                <form method="post" action="/tags">
+                <form method="post" action="/tags?id={$tag_id|escape}">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                     <input type="hidden" name="action" value="save_promo">
@@ -121,7 +121,7 @@
 
             <section class="tagsadmin-section">
                 <h3>{$tagsadmin_ld|default:"Linked data export"}</h3>
-                <form method="post" action="/tags">
+                <form method="post" action="/tags?id={$tag_id|escape}">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                     <input type="hidden" name="action" value="save_predicate">
@@ -140,7 +140,7 @@
 
             <section class="tagsadmin-section">
                 <h3>{$tagsadmin_merge|default:"Merge into another tag"}</h3>
-                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_merge_confirm|default:"Merge this tag into the target and delete it?"|escape:'javascript'}');">
+                <form method="post" action="/tags?id={$tag_id|escape}" onsubmit="return confirm('{$tagsadmin_merge_confirm|default:"Merge this tag into the target and delete it?"|escape:'javascript'|escape:'html'}');">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                     <input type="hidden" name="action" value="merge">
@@ -152,7 +152,7 @@
             {if !$is_admin && $use_count == 0}
             <section class="tagsadmin-section">
                 <h3>{$tagsadmin_delete|default:"Delete tag"}</h3>
-                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_delete_confirm_unused|default:"Delete this tag?"|escape:'javascript'}');">
+                <form method="post" action="/tags?id={$tag_id|escape}" onsubmit="return confirm('{$tagsadmin_delete_confirm_unused|default:"Delete this tag?"|escape:'javascript'|escape:'html'}');">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                     <input type="hidden" name="action" value="delete">
@@ -205,9 +205,9 @@
                         <td>{$t.main.tl_descr|default:''|escape}</td>
                         <td class="tag-uses">{$t.use_count|escape}</td>
                         <td>
-                            <a class="tag-add-toggle tag-edit-pill" href="/tags?id={$t.tag_id|escape}" title="{$tagsadmin_edit|default:"edit"|escape}" aria-label="{$tagsadmin_edit|default:"edit"|escape}">✎</a>
+                            <a class="tag-add-toggle" href="/tags?id={$t.tag_id|escape}" title="{$tagsadmin_edit|default:"edit"|escape}" aria-label="{$tagsadmin_edit|default:"edit"|escape}">✎</a>
                             {if $t.use_count == 0}
-                            <form method="post" action="/tags" class="tag-del-form" onsubmit="return confirm('{$tagsadmin_delete_confirm_unused|default:"Delete this tag?"|escape:'javascript'}');">
+                            <form method="post" action="/tags" class="tag-del-form" onsubmit="return confirm('{$tagsadmin_delete_confirm_unused|default:"Delete this tag?"|escape:'javascript'|escape:'html'}');">
                                 <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                                 <input type="hidden" name="tag_id" value="{$t.tag_id|escape}">
                                 <input type="hidden" name="action" value="delete">

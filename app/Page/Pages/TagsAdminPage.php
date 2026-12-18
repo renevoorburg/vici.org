@@ -27,7 +27,10 @@ class TagsAdminPage extends PageRenderer
     public function __construct(Session $session)
     {
         $user = $session->hasUser() ? $session->getUser() : null;
-        if ($user === null || !$user->isConfirmed()) {
+        if ($user === null) {
+            AccessControl::enforceUserAuthentication();
+        }
+        if (!$user->isConfirmed()) {
             AccessControl::denyAccess();
         }
         $this->translator = $session->translator;
@@ -77,8 +80,8 @@ class TagsAdminPage extends PageRenderer
         $this->assign('admin_message', $message);
         $this->assign('admin_error', $error);
 
-        $tagId = (int)($_GET['id'] ?? $_POST['tag_id'] ?? 0);
-        if (isset($_GET['new'])) {
+        $tagId = (int)($_GET['id'] ?? 0);
+        if (!empty($_GET['new'])) {
             // dedicated create page — the list page only links here
             $this->assign('tag_id', -1);
             $this->assign('create_langs', $session->getAvailableLanguages());
@@ -86,6 +89,7 @@ class TagsAdminPage extends PageRenderer
             $tag = $repo->getTag($tagId);
             if ($tag === null) {
                 http_response_code(404);
+                $this->assign('title', $session->translator->get('Tags'));
                 $this->assign('tag_id', 0);
                 $this->assign('tags', $this->listForList($session, $repo));
                 return;
@@ -224,6 +228,9 @@ class TagsAdminPage extends PageRenderer
                     if ($predicate === '' && $object !== '') {
                         return $this->translator->get('An object without a predicate is meaningless.');
                     }
+                    if ($predicate !== '' && $object === '') {
+                        return $this->translator->get('A predicate without an object is meaningless.');
+                    }
                     $repo->setPredicateObject($tagId, $predicate !== '' ? $predicate : null, $object !== '' ? $object : null);
                     return null;
 
@@ -281,7 +288,7 @@ class TagsAdminPage extends PageRenderer
     private function translateRepoError(string $msg): string
     {
         foreach (['Label', 'Slug'] as $field) {
-            if (preg_match('/^' . $field . ' "(.+?)" is already used by tag (\d+) \((\S+)\)\.$/', $msg, $m)) {
+            if (preg_match('/^' . $field . ' "(.*)" is already used by tag (\d+) \((\S+)\)\.$/', $msg, $m)) {
                 return sprintf(
                     $this->translator->get($field . ' "%s" is already used by tag %d (%s).'),
                     $m[1], (int)$m[2], $m[3]
@@ -334,7 +341,7 @@ class TagsAdminPage extends PageRenderer
                     $repo->deleteLabel($tagId, $lang);
                     continue;
                 }
-                $descr = trim((string)($_POST['descr_' . $lang] ?? ''));
+                $descr = mb_substr(trim((string)($_POST['descr_' . $lang] ?? '')), 0, 255);
                 if ($isAdmin) {
                     $slug = mb_substr(trim((string)($_POST['slug_' . $lang] ?? '')), 0, 63);
                     $title = mb_substr(trim((string)($_POST['title_' . $lang] ?? '')), 0, 255);

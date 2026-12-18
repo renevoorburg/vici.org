@@ -40,7 +40,7 @@ class TagRepository
     private static function slugBaseForLabel(string $label): string
     {
         $base = self::normalizeSlug($label);
-        if ($base === '') {
+        if ($base === '' || !preg_match('/[\p{L}\p{N}]/u', $base)) {
             throw new \RuntimeException('The label does not produce a usable slug.');
         }
         return ctype_digit($base) ? mb_substr('tag-' . $base, 0, 63) : $base;
@@ -623,10 +623,18 @@ class TagRepository
             "SELECT t.tag_id, tl.tl_lang, tl.tl_label, tl.tl_descr, tl.tl_slug,
                     (tl.tl_text IS NOT NULL AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1
                      AND tl.tl_slug IS NOT NULL AND tl.tl_slug <> '') AS has_theme,
-                    (SELECT COUNT(DISTINCT l.ptl_pnt) FROM pnt_tag_lnk l WHERE l.ptl_tag = t.tag_id)
-                  + (SELECT COUNT(DISTINCT i.itl_img) FROM img_tag_lnk i WHERE i.itl_tag = t.tag_id) AS use_count
+                    COALESCE(u.use_count, 0) AS use_count
              FROM tags t
              LEFT JOIN tag_labels tl ON tl.tl_tag = t.tag_id
+             LEFT JOIN (
+                 SELECT tag_id, SUM(c) AS use_count FROM (
+                     SELECT ptl_tag AS tag_id, COUNT(DISTINCT ptl_pnt) AS c
+                     FROM pnt_tag_lnk GROUP BY ptl_tag
+                     UNION ALL
+                     SELECT itl_tag, COUNT(DISTINCT itl_img) AS c
+                     FROM img_tag_lnk GROUP BY itl_tag
+                 ) counts GROUP BY tag_id
+             ) u ON u.tag_id = t.tag_id
              ORDER BY use_count DESC, t.tag_id, tl.tl_lang"
         );
         $rows = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
@@ -815,7 +823,7 @@ class TagRepository
             }
         } else {
             $slug = self::normalizeSlug($slug);
-            if ($slug === '') {
+            if ($slug === '' || !preg_match('/[\p{L}\p{N}]/u', $slug)) {
                 throw new \RuntimeException('The slug must contain at least one letter or number.');
             }
             if (ctype_digit($slug)) {
@@ -914,7 +922,8 @@ class TagRepository
     /**
      * Merge $fromId into $intoId: move links and labels, drop the source tag.
      * Conflicting labels (same language in both) keep the target's version.
-     * Linked-data metadata the target lacks is carried over from the source.
+     * Linked-data metadata the target lacks is carried over from the source;
+     * tag_img_strict and tag_promo are not — the target's own settings win.
      */
     public function merge(int $fromId, int $intoId): void
     {

@@ -494,6 +494,7 @@ return [
     'Predicate is not in the managed vocabulary.' => 'Le prédicat n’est pas dans le vocabulaire géré.',
     'Object must be a valid http(s) URI.' => 'L’objet doit être une URI http(s) valide.',
     'An object without a predicate is meaningless.' => 'Un objet sans prédicat n’a pas de sens.',
+    'A predicate without an object is meaningless.' => 'Un prédicat sans objet n’a pas de sens.',
     'Only trusted users manage tag images.' => 'Seuls les utilisateurs de confiance gèrent les images de tags.',
     'Only admins manage homepage promotion.' => 'Seuls les administrateurs gèrent la promotion sur la page d’accueil.',
     'Only admins can tag all images.' => 'Seuls les administrateurs peuvent taguer toutes les images.',
