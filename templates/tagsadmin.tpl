@@ -178,7 +178,7 @@
                 <thead>
                     <tr>
                         <th>{$tagsadmin_tag|default:"Tag"}</th>
-                        <th>{$tagsadmin_descr_col|default:"descriptions"}</th>
+                        <th>{$tagsadmin_descr_col|default:"short description (subtitle)"}</th>
                         <th>{$tagsadmin_uses|default:"uses"}</th>
                         <th></th>
                     </tr>
