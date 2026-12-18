@@ -1594,6 +1594,7 @@ altcha-widget {
 .edit-menu {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem;
     margin: 1.5rem 0 1rem;
     padding: 0.5rem 0.75rem;
@@ -1613,6 +1614,27 @@ altcha-widget {
 .edit-menu a:hover {
     background: #dce9f5;
     border-color: #1e3a8a;
+}
+/* a button variant of the edit-menu link pill */
+.edit-menu .edit-menu-btn {
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #1e3a8a;
+    text-decoration: none;
+    border: 1px dashed #9cb3d9;
+    border-radius: 0.5em;
+    padding: 0.25rem 0.75rem;
+    background: #fff;
+    cursor: pointer;
+}
+.edit-menu .edit-menu-btn:hover {
+    background: #dce9f5;
+    border-color: #1e3a8a;
+}
+.edit-menu .edit-menu-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 /* admin-only actions sit at the far right of the edit menu */
 .edit-menu-form {
@@ -2150,6 +2172,16 @@ main.tagsadmin .tag-del-btn svg {
 main.tagsadmin .tagsadmin-section form + form {
     margin-top: 0.75rem;
 }
+/* submits sit slightly lower than the fields they conclude */
+main.tagsadmin input[type="submit"].vici-btn {
+    margin-top: 0.75rem;
+}
+/* a label directly below a control needs a bit of air */
+main.tagsadmin .vici-input + .vici-label,
+main.tagsadmin .vici-select + .vici-label {
+    display: block;
+    margin-top: 0.75rem;
+}
 .vici-btn:disabled {
     opacity: 0.5;
     cursor: default;
@@ -2167,6 +2199,11 @@ main.tagsadmin .stats-table td {
 main.tagsadmin .stats-table .tag-uses,
 main.tagsadmin .stats-table td:last-child {
     white-space: nowrap;
+}
+/* keep descr, uses and actions on the first line when the language
+   disclosure expands the row */
+.tags-overview td {
+    vertical-align: top;
 }
 /* one row per (tag, language): the label as a pill next to a muted
    language code — inline-flex keeps pill and code on one line */
@@ -2198,6 +2235,7 @@ main.tagsadmin .stats-table td:last-child {
     flex-wrap: wrap;
     gap: 0.4em;
     margin-top: 0.35rem;
+    margin-left: 0.9em;
 }
 .tags-overview .tag-lang-descr {
     color: #718096;
@@ -2251,13 +2289,18 @@ main.tagsadmin .stats-table td:last-child {
     padding: 0 0.3em;
 }
 .taglang-fields {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 0.75rem;
     margin-bottom: 0.5rem;
 }
-.taglang-fields > div {
-    flex: 1 1 12em;
+@media (max-width: 640px) {
+    .taglang-fields {
+        grid-template-columns: 1fr;
+    }
+}
+.taglang-toggle {
+    grid-column: 1 / -1;
 }
 .taglang-toggle label {
     font-weight: normal;

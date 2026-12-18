@@ -31,6 +31,23 @@
 
             <p class="vici-hint">{$tagsadmin_labels_intro|default:"A label is not needed in every language. Fields left empty fall back to the value shown in grey. The short description defines the tag; it appears under the title on the tag page."}</p>
 
+            {if $is_admin}
+            <nav class="edit-menu">
+                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_tag_all_images_confirm|default:"Give this tag to all images of tagged places?"|escape:'javascript'}');">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                    <input type="hidden" name="action" value="tag_all_images">
+                    <button type="submit" class="edit-menu-btn" title="{$tagsadmin_tag_all_images_hint|default:"Adds this tag to every image attached to a tagged place — as if you tagged each image on its own page. There is no bulk undo."|escape:'html'}"{if !$taggable_images} disabled{/if}>{$tagsadmin_tag_all_images|default:"Copy to images"} ({$taggable_images|default:0})</button>
+                </form>
+                <form method="post" action="/tags" class="edit-menu-form" onsubmit="return confirm('{$tagsadmin_delete_confirm|default:"Delete this tag and all its links?"|escape:'javascript'}');">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                    <input type="hidden" name="action" value="delete">
+                    <button type="submit" class="edit-menu-danger">{$tagsadmin_delete|default:"Delete tag"}</button>
+                </form>
+            </nav>
+            {/if}
+
             <form method="post" action="/tags">
                 <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                 <input type="hidden" name="tag_id" value="{$tag_id|escape}">
@@ -44,6 +61,10 @@
                             <label class="vici-label" for="label_{$l.lang}">{$tagsadmin_label|default:"label"}</label>
                             <input class="vici-input vici-input--compact" type="text" id="label_{$l.lang}" name="label_{$l.lang}" value="{$l.row.tl_label|default:''|escape}" placeholder="{$l.display.tl_label|default:''|escape}" maxlength="63">
                         </div>
+                        <div>
+                            <label class="vici-label" for="descr_{$l.lang}">{$tagsadmin_descr|default:"short description (subtitle)"}</label>
+                            <input class="vici-input vici-input--compact" type="text" id="descr_{$l.lang}" name="descr_{$l.lang}" value="{$l.row.tl_descr|default:''|escape}" placeholder="{$l.display.tl_descr|default:''|escape}" maxlength="255">
+                        </div>
                         {if $is_admin}
                         <div>
                             <label class="vici-label" for="slug_{$l.lang}">{$tagsadmin_slug|default:"slug"}</label>
@@ -53,12 +74,6 @@
                             <label class="vici-label" for="title_{$l.lang}">{$tagsadmin_pagetitle|default:"page title"}</label>
                             <input class="vici-input vici-input--compact" type="text" id="title_{$l.lang}" name="title_{$l.lang}" value="{$l.row.tl_title|default:''|escape}" maxlength="255" placeholder="{$l.row.tl_label|default:''|escape}">
                         </div>
-                        {/if}
-                        <div>
-                            <label class="vici-label" for="descr_{$l.lang}">{$tagsadmin_descr|default:"short description"}</label>
-                            <input class="vici-input vici-input--compact" type="text" id="descr_{$l.lang}" name="descr_{$l.lang}" value="{$l.row.tl_descr|default:''|escape}" placeholder="{$l.display.tl_descr|default:''|escape}" maxlength="255">
-                        </div>
-                        {if $is_admin}
                         <div class="taglang-toggle">
                             <label class="vici-label" for="enabled_{$l.lang}">{$tagsadmin_enabled|default:"theme page"}</label>
                             <label><input type="checkbox" id="enabled_{$l.lang}" name="enabled_{$l.lang}" {if $l.row && $l.row.tl_enabled}checked{/if}> {$tagsadmin_enabled_label|default:"show /tag page"}</label>
@@ -69,7 +84,6 @@
                         {/if}
                     </div>
                     {if $is_admin}
-                    <label class="vici-label" for="text_{$l.lang}">{$tagsadmin_text|default:"theme page text"}</label>
                     <textarea class="vici-input tag-editor" id="text_{$l.lang}" name="text_{$l.lang}" rows="8">{$l.row.tl_text|default:''|escape}</textarea>
                     {/if}
                 </fieldset>
@@ -89,15 +103,6 @@
                     <p class="vici-hint">{$tagsadmin_img_strict_hint|default:"When on, the tag page only shows images that carry the tag themselves — in the highlights, the look-around slideshow and the marker image. When off, images of any tagged place may appear."}</p>
                     <input type="submit" class="vici-btn" value="{$tagsadmin_save_images|default:"Save images"}">
                 </form>
-                {if $is_admin}
-                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_tag_all_images_confirm|default:"Give this tag to all images of tagged places?"|escape:'html'}');">
-                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
-                    <input type="hidden" name="action" value="tag_all_images">
-                    <p class="vici-hint">{$tagsadmin_tag_all_images_hint|default:"Adds this tag to every image attached to a tagged place — as if you tagged each image on its own page. There is no bulk undo."}</p>
-                    <input type="submit" class="vici-btn vici-btn--danger" value="{$tagsadmin_tag_all_images|default:"Give all images this tag"} ({$taggable_images|default:0})"{if !$taggable_images} disabled{/if}>
-                </form>
-                {/if}
             </section>
             {/if}
 
@@ -115,7 +120,7 @@
             </section>
 
             <section class="tagsadmin-section">
-                <h3>{$tagsadmin_ld|default:"Linked data"}</h3>
+                <h3>{$tagsadmin_ld|default:"Linked data export"}</h3>
                 <form method="post" action="/tags">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
@@ -135,25 +140,19 @@
 
             <section class="tagsadmin-section">
                 <h3>{$tagsadmin_merge|default:"Merge into another tag"}</h3>
-                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_merge_confirm|default:"Merge this tag into the target and delete it?"|escape:'html'}');">
+                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_merge_confirm|default:"Merge this tag into the target and delete it?"|escape:'javascript'}');">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                     <input type="hidden" name="action" value="merge">
                     <input class="vici-input vici-input--compact" type="number" name="merge_into" min="1" placeholder="tag id">
                     <input type="submit" class="vici-btn" value="{$tagsadmin_merge_btn|default:"Merge"}">
                 </form>
-                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_delete_confirm|default:"Delete this tag and all its links?"|escape:'html'}');">
-                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
-                    <input type="hidden" name="action" value="delete">
-                    <input type="submit" class="vici-btn vici-btn--danger" value="{$tagsadmin_delete|default:"Delete tag"}">
-                </form>
             </section>
             {/if}
             {if !$is_admin && $use_count == 0}
             <section class="tagsadmin-section">
                 <h3>{$tagsadmin_delete|default:"Delete tag"}</h3>
-                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_delete_confirm_unused|default:"Delete this tag?"|escape:'html'}');">
+                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_delete_confirm_unused|default:"Delete this tag?"|escape:'javascript'}');">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                     <input type="hidden" name="action" value="delete">
@@ -162,40 +161,31 @@
             </section>
             {/if}
         {else}
-            <nav class="edit-menu"><a href="/tags?new=1">{$tagsadmin_create|default:"New tag"}</a></nav>
-
-            {if $is_admin}
-            <section class="tagsadmin-section">
-                <h3>{$tagsadmin_cache|default:"Related tags"}</h3>
-                <form method="post" action="/tags">
+            <nav class="edit-menu">
+                <a href="/tags?new=1">{$tagsadmin_create|default:"New tag"}</a>
+                {if $is_admin}
+                <span class="edit-menu-status">{$tagsadmin_cache_label|default:"Related tags list:"}</span>
+                <form method="post" action="/tags" class="edit-menu-form">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="action" value="clear_related_cache">
-                    <input type="submit" class="vici-btn vici-btn--compact" value="{$tagsadmin_cache_btn|default:"Rebuild related-tag caches"}">
-                    <span class="vici-hint">{$tagsadmin_cache_hint|default:"Related tags on /tag pages are file-cached; this clears the cache so they regenerate on the next view."}</span>
+                    <button type="submit" class="edit-menu-btn" title="{$tagsadmin_cache_hint|default:"Related tags on /tag pages are file-cached; this clears the cache so they regenerate on the next view."|escape:'html'}">{$tagsadmin_cache_btn|default:"Clear cache"}</button>
                 </form>
-            </section>
-            {/if}
+                {/if}
+            </nav>
 
             <div class="table-scroll">
-            <table class="stats-table{if !$is_admin} tags-overview{/if}">
+            <table class="stats-table tags-overview">
                 <thead>
                     <tr>
-                        {if $is_admin}<th>id</th>{/if}
                         <th>{$tagsadmin_tag|default:"Tag"}</th>
                         <th>{$tagsadmin_descr_col|default:"descriptions"}</th>
-                        {if $is_admin}<th>{$tagsadmin_titles_col|default:"titles"}</th>{/if}
                         <th>{$tagsadmin_uses|default:"uses"}</th>
-                        {if $is_admin}<th>predicate → object</th>{/if}
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
                 {foreach $tags as $t}
                     <tr>
-                        {if $is_admin}
-                        <td><a href="/tag/{$t.tag_id|escape}" title="{$tagsadmin_view_tag|default:"view tag page"}">{$t.tag_id|escape}</a></td>
-                        <td>{$t.labels|default:''|escape}</td>
-                        {else}
                         <td>
                             <ul class="identifier-list"><li class="pill-tag"><a class="tag-pill" href="{$t.page_url|escape}">{if $t.main.tl_label}{$t.main.tl_label|escape}{else}#{$t.tag_id|escape}{/if}</a></li></ul>
                             {if $t.main.tl_lang}<span class="tag-lang">{$t.main.tl_lang|escape}</span>{/if}
@@ -212,15 +202,12 @@
                             </details>
                             {/if}
                         </td>
-                        {/if}
-                        {if $is_admin}<td>{$t.descriptions|default:''|escape}</td>{else}<td>{$t.main.tl_descr|default:''|escape}</td>{/if}
-                        {if $is_admin}<td>{$t.titles|default:''|escape}</td>{/if}
+                        <td>{$t.main.tl_descr|default:''|escape}</td>
                         <td class="tag-uses">{$t.use_count|escape}</td>
-                        {if $is_admin}<td>{if $t.tag_predicate}{$t.tag_predicate|escape} → {$t.tag_object|escape}{/if}</td>{/if}
                         <td>
                             <a class="tag-add-toggle tag-edit-pill" href="/tags?id={$t.tag_id|escape}" title="{$tagsadmin_edit|default:"edit"|escape}" aria-label="{$tagsadmin_edit|default:"edit"|escape}">✎</a>
                             {if $t.use_count == 0}
-                            <form method="post" action="/tags" class="tag-del-form" onsubmit="return confirm('{$tagsadmin_delete_confirm_unused|default:"Delete this tag?"|escape:'html'}');">
+                            <form method="post" action="/tags" class="tag-del-form" onsubmit="return confirm('{$tagsadmin_delete_confirm_unused|default:"Delete this tag?"|escape:'javascript'}');">
                                 <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                                 <input type="hidden" name="tag_id" value="{$t.tag_id|escape}">
                                 <input type="hidden" name="action" value="delete">

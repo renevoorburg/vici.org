@@ -28,21 +28,26 @@ zelf.
 
 ## Invoer
 
-In het bewerkscherm kunnen alleen bestaande tags gekoppeld worden —
-nieuwe tags ontstaan nooit vanuit het bewerkscherm. Invoer van een
-onbekend label geeft een foutmelding. Bij invoer ziet de gebruiker na 2
-of meer tekens welke tags al bestaan met die begintekens en hoe vaak ze
-gebruikt zijn (populairste boven).
+In het bewerkscherm worden tags gekoppeld aan een plaats of afbeelding.
+Invoer van een bestaand label (in welke taal dan ook) koppelt die tag;
+een onbekend label maakt een nieuwe tag aan in de actieve taal. Bij
+invoer ziet de gebruiker na 2 of meer tekens welke tags al bestaan met
+die begintekens en hoe vaak ze gebruikt zijn (populairste boven).
 
 Alleen gebruikers met een bevestigd account kunnen tags koppelen.
 
 ## Beheer
 
 Tagbeheer gebeurt op de `/tags`-pagina, zichtbaar in het menu voor
-vertrouwde (trusted) gebruikers. Vertrouwde gebruikers kunnen:
+bevestigde gebruikers. Bevestigde gebruikers kunnen:
 
 - nieuwe tags aanmaken (label + taal);
 - per taal het label en de korte beschrijving aanpassen;
+- tags verwijderen die nergens aan gekoppeld zijn (geen plaatsen en
+  geen afbeeldingen).
+
+Vertrouwde (trusted) gebruikers kunnen daarnaast:
+
 - aangeven dat een tagpagina alleen afbeeldingen toont die zelf de tag dragen (`tag_img_strict`).
 
 Beheerders (admins) kunnen daarnaast:

@@ -611,28 +611,6 @@ class TagRepository
 
     // ---- admin ----
 
-    public function listAll(): array
-    {
-        $stmt = $this->db->query(
-            "SELECT t.tag_id, t.tag_predicate, t.tag_object,
-                    COUNT(DISTINCT l.ptl_pnt) + COUNT(DISTINCT i.itl_img) AS use_count,
-                    GROUP_CONCAT(DISTINCT CONCAT(tl.tl_label, ' (', tl.tl_lang, ')') ORDER BY tl.tl_lang SEPARATOR ', ') AS labels,
-                    GROUP_CONCAT(DISTINCT IF(tl.tl_descr IS NOT NULL AND tl.tl_descr <> '',
-                        CONCAT(tl.tl_descr, ' (', tl.tl_lang, ')'), NULL)
-                        ORDER BY tl.tl_lang SEPARATOR ', ') AS descriptions,
-                    GROUP_CONCAT(DISTINCT IF(tl.tl_title IS NOT NULL AND tl.tl_title <> '',
-                        CONCAT(tl.tl_title, ' (', tl.tl_lang, ')'), NULL)
-                        ORDER BY tl.tl_lang SEPARATOR ', ') AS titles
-             FROM tags t
-             LEFT JOIN pnt_tag_lnk l ON l.ptl_tag = t.tag_id
-             LEFT JOIN img_tag_lnk i ON i.itl_tag = t.tag_id
-             LEFT JOIN tag_labels tl ON tl.tl_tag = t.tag_id
-             GROUP BY t.tag_id
-             ORDER BY use_count DESC, t.tag_id"
-        );
-        return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
-    }
-
     /**
      * One row per (tag, label-language) for the simplified tag list shown
      * to confirmed editors. Tags without any label get a single row with

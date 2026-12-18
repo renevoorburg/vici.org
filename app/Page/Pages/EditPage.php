@@ -138,7 +138,7 @@ class EditPage extends PageRenderer
         }
 
         $title = trim($_POST['frm_title'] ?? '');
-        if (strlen($title) < 3) {
+        if (mb_strlen($title) < 3) {
             $this->errors[] = 'The title is too short.';
         }
 

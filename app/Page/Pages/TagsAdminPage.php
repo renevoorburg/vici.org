@@ -8,17 +8,21 @@ use Vici\Security\AccessControl;
 use Vici\DB\DBConnector;
 use Vici\Model\Site\Tag\TagRepository;
 use Vici\Model\Site\Tag\RelatedTags;
+use Vici\I18n\Translator;
 
 /**
- * Management page for tags (TAGS.md). Trusted users manage labels and
- * descriptions in all languages and create new tags. Admins additionally
- * manage slugs, theme texts, the visibility toggle, predicate/object,
+ * Management page for tags (TAGS.md). Confirmed users create tags and
+ * manage labels and descriptions in all languages; they may delete tags
+ * that have no links. Trusted users additionally manage the image-only
+ * toggle (tag_img_strict). Admins additionally manage slugs, theme
+ * texts, the visibility toggle, predicate/object, homepage promotion,
  * bulk image tagging, merge and delete.
  */
 class TagsAdminPage extends PageRenderer
 {
     private string $template = 'tagsadmin.tpl';
     private int $cacheCleared = 0;
+    private Translator $translator;
 
     public function __construct(Session $session)
     {
@@ -26,6 +30,7 @@ class TagsAdminPage extends PageRenderer
         if ($user === null || !$user->isConfirmed()) {
             AccessControl::denyAccess();
         }
+        $this->translator = $session->translator;
 
         parent::__construct($this->template, $session);
         $this->assignTranslatedTemplateVars($this->template);
@@ -36,7 +41,7 @@ class TagsAdminPage extends PageRenderer
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$session->isCsrfTokenValid($_POST['csrf_token'] ?? null)) {
-                $error = 'Invalid form token. Please reload the page and try again.';
+                $error = $this->translator->get('Invalid form token. Please reload the page and try again.');
             } else {
                 $error = $this->handlePost($repo, $session->getDBConnector(), $session->getAvailableLanguages(), $session->getUser()->getId());
                 if ($error === null) {
@@ -82,7 +87,7 @@ class TagsAdminPage extends PageRenderer
             if ($tag === null) {
                 http_response_code(404);
                 $this->assign('tag_id', 0);
-                $this->assign('tags', $repo->listAll());
+                $this->assign('tags', $this->listForList($session, $repo));
                 return;
             }
             $labelsByLang = [];
@@ -116,42 +121,46 @@ class TagsAdminPage extends PageRenderer
             }
         } else {
             $this->assign('tag_id', 0);
-            if ($this->getTemplateVars('is_admin')) {
-                $this->assign('tags', $repo->listAll());
-            } else {
-                // one row per tag: the label the user would see (first in
-                // the language chain) plus the other language versions
-                $rank = array_flip($session->getLanguageChain());
-                $byTag = [];
-                foreach ($repo->listByLang() as $row) {
-                    $byTag[$row['tag_id']][] = $row;
-                }
-                $tags = [];
-                foreach ($byTag as $tagId => $langRows) {
-                    usort($langRows, function ($a, $b) use ($rank) {
-                        return ($rank[$a['tl_lang']] ?? PHP_INT_MAX) <=> ($rank[$b['tl_lang']] ?? PHP_INT_MAX)
-                            ?: strcmp((string)$a['tl_lang'], (string)$b['tl_lang']);
-                    });
-                    $pageUrl = '/tag/' . $tagId;
-                    foreach ($langRows as $r) {
-                        if ($r['has_theme']) {
-                            $pageUrl = $r['page_url'];
-                            break;
-                        }
-                    }
-                    $tags[] = [
-                        'tag_id' => $tagId,
-                        'use_count' => $langRows[0]['use_count'],
-                        'page_url' => $pageUrl,
-                        'main' => $langRows[0],
-                        'others' => array_slice($langRows, 1),
-                    ];
-                }
-                $this->assign('tags', $tags);
-            }
+            $this->assign('tags', $this->listForList($session, $repo));
             $this->assign('create_langs', $session->getAvailableLanguages());
         }
         $this->assign('title', $session->translator->get('Tags'));
+    }
+
+    /**
+     * Simplified tag list for all roles: one row per tag with the label
+     * the user would see (first in the language chain) plus the other
+     * language versions under a disclosure.
+     */
+    private function listForList(Session $session, TagRepository $repo): array
+    {
+        $rank = array_flip($session->getLanguageChain());
+        $byTag = [];
+        foreach ($repo->listByLang() as $row) {
+            $byTag[$row['tag_id']][] = $row;
+        }
+        $tags = [];
+        foreach ($byTag as $tagId => $langRows) {
+            usort($langRows, function ($a, $b) use ($rank) {
+                return ($rank[$a['tl_lang']] ?? PHP_INT_MAX) <=> ($rank[$b['tl_lang']] ?? PHP_INT_MAX)
+                    ?: strcmp((string)$a['tl_lang'], (string)$b['tl_lang']);
+            });
+            $pageUrl = '/tag/' . $tagId;
+            foreach ($langRows as $r) {
+                if ($r['has_theme']) {
+                    $pageUrl = $r['page_url'];
+                    break;
+                }
+            }
+            $tags[] = [
+                'tag_id' => $tagId,
+                'use_count' => $langRows[0]['use_count'],
+                'page_url' => $pageUrl,
+                'main' => $langRows[0],
+                'others' => array_slice($langRows, 1),
+            ];
+        }
+        return $tags;
     }
 
     private function handlePost(TagRepository $repo, DBConnector $db, array $languages, int $userId): ?string
@@ -163,17 +172,17 @@ class TagsAdminPage extends PageRenderer
             $lang = trim((string)($_POST['create_lang'] ?? ''));
             $label = mb_substr(trim((string)($_POST['create_label'] ?? '')), 0, 63);
             if (!in_array($lang, $languages, true) || mb_strlen($label) < 2) {
-                return 'A new tag needs a label of at least two characters and a language.';
+                return $this->translator->get('A new tag needs a label of at least two characters and a language.');
             }
             try {
                 $newId = $repo->createTag($label, $lang);
             } catch (\RuntimeException $e) {
-                return $e->getMessage();
+                return $this->translateRepoError($e->getMessage());
             } catch (\Throwable $e) {
-                return 'Could not create the tag.';
+                return $this->translator->get('Could not create the tag.');
             }
             if ($newId === null) {
-                return sprintf('Label "%s" is already in use.', $label);
+                return sprintf($this->translator->get('Label "%s" is already in use.'), $label);
             }
             $_POST['tag_id'] = $newId;
             return null;
@@ -181,7 +190,7 @@ class TagsAdminPage extends PageRenderer
 
         if (($_POST['action'] ?? '') === 'clear_related_cache') {
             if (!$isAdmin) {
-                return 'Only admins can rebuild caches.';
+                return $this->translator->get('Only admins can rebuild caches.');
             }
             $this->cacheCleared = (new RelatedTags($repo))->clearCache();
             return null;
@@ -189,7 +198,7 @@ class TagsAdminPage extends PageRenderer
 
         $tagId = (int)($_POST['tag_id'] ?? 0);
         if ($tagId <= 0 || $repo->getTag($tagId) === null) {
-            return 'Unknown tag.';
+            return $this->translator->get('Unknown tag.');
         }
 
         try {
@@ -199,70 +208,87 @@ class TagsAdminPage extends PageRenderer
 
                 case 'save_predicate':
                     if (!$isAdmin) {
-                        return 'Only admins manage linked data.';
+                        return $this->translator->get('Only admins manage linked data.');
                     }
                     $predicate = trim((string)($_POST['predicate'] ?? ''));
                     $object = trim((string)($_POST['object'] ?? ''));
                     if ($predicate !== '') {
                         $valid = array_column($repo->getPredicates(), 'tp_predicate');
                         if (!in_array($predicate, $valid, true)) {
-                            return 'Predicate is not in the managed vocabulary.';
+                            return $this->translator->get('Predicate is not in the managed vocabulary.');
                         }
                     }
                     if ($object !== '' && !preg_match('#^https?://\S+$#i', $object)) {
-                        return 'Object must be a valid http(s) URI.';
+                        return $this->translator->get('Object must be a valid http(s) URI.');
                     }
                     if ($predicate === '' && $object !== '') {
-                        return 'An object without a predicate is meaningless.';
+                        return $this->translator->get('An object without a predicate is meaningless.');
                     }
                     $repo->setPredicateObject($tagId, $predicate !== '' ? $predicate : null, $object !== '' ? $object : null);
                     return null;
 
                 case 'save_images':
                     if (!$isTrusted) {
-                        return 'Only trusted users manage tag images.';
+                        return $this->translator->get('Only trusted users manage tag images.');
                     }
                     $repo->setImgStrict($tagId, isset($_POST['img_strict']));
                     return null;
 
                 case 'save_promo':
                     if (!$isAdmin) {
-                        return 'Only admins manage homepage promotion.';
+                        return $this->translator->get('Only admins manage homepage promotion.');
                     }
                     $repo->setPromo($tagId, isset($_POST['tag_promo']));
                     return null;
 
                 case 'tag_all_images':
                     if (!$isAdmin) {
-                        return 'Only admins can tag all images.';
+                        return $this->translator->get('Only admins can tag all images.');
                     }
                     $repo->linkAllSiteImages($tagId, $userId);
                     return null;
 
                 case 'merge':
                     if (!$isAdmin) {
-                        return 'Only admins can merge tags.';
+                        return $this->translator->get('Only admins can merge tags.');
                     }
                     $into = (int)($_POST['merge_into'] ?? 0);
                     if ($into <= 0 || $into === $tagId || $repo->getTag($into) === null) {
-                        return 'Unknown target tag for merge.';
+                        return $this->translator->get('Unknown target tag for merge.');
                     }
                     $repo->merge($tagId, $into);
                     return null;
 
                 case 'delete':
                     if (!$isAdmin && $repo->getUseCount($tagId) > 0) {
-                        return 'Only tags without any links can be deleted.';
+                        return $this->translator->get('Only tags without any links can be deleted.');
                     }
                     $repo->delete($tagId);
                     return null;
             }
         } catch (\RuntimeException $e) {
-            return $e->getMessage();
+            return $this->translateRepoError($e->getMessage());
         } catch (\Throwable $e) {
-            return 'The operation failed. Please try again.';
+            return $this->translator->get('The operation failed. Please try again.');
         }
-        return 'Unknown action.';
+        return $this->translator->get('Unknown action.');
+    }
+
+    /**
+     * Repository errors are sprintf'd English patterns; map them back to
+     * a translation key where the message embeds values.
+     */
+    private function translateRepoError(string $msg): string
+    {
+        foreach (['Label', 'Slug'] as $field) {
+            if (preg_match('/^' . $field . ' "(.+?)" is already used by tag (\d+) \((\S+)\)\.$/', $msg, $m)) {
+                return sprintf(
+                    $this->translator->get($field . ' "%s" is already used by tag %d (%s).'),
+                    $m[1], (int)$m[2], $m[3]
+                );
+            }
+        }
+        return $this->translator->get($msg);
     }
 
     private function saveLabels(TagRepository $repo, DBConnector $db, int $tagId, array $languages, bool $isAdmin): ?string
@@ -279,7 +305,7 @@ class TagsAdminPage extends PageRenderer
             }
             $owner = $repo->findTagByLabel($label);
             if ($owner !== null && $owner !== $tagId) {
-                return sprintf('Label "%s" is already in use by tag %d.', $label, $owner);
+                return sprintf($this->translator->get('Label "%s" is already used by tag %d.'), $label, $owner);
             }
         }
 
@@ -295,7 +321,7 @@ class TagsAdminPage extends PageRenderer
             foreach ($languages as $lang) {
                 $label = mb_substr(trim((string)($_POST['label_' . $lang] ?? '')), 0, 63);
                 if ($label === '' && isset($themeLangs[$lang])) {
-                    return 'A language version with theme text can only be removed by an admin.';
+                    return $this->translator->get('A language version with theme text can only be removed by an admin.');
                 }
             }
         }

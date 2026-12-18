@@ -41,7 +41,7 @@ class RelatedTags
         $total = $totals[$tagId] ?? 0;
         $scored = [];
         foreach ($counts as $other => $co) {
-            $otherTotal = $totals[$other] ?? $co;
+            $otherTotal = max($totals[$other] ?? 0, $co);
             $scored[] = [
                 'tag' => $other,
                 'co' => $co,
