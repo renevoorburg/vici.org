@@ -633,6 +633,33 @@ class TagRepository
         return $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
     }
 
+    /**
+     * One row per (tag, label-language) for the simplified tag list shown
+     * to confirmed editors. Tags without any label get a single row with
+     * empty language fields. page_url is the language's own theme page
+     * when it exists, otherwise the automatic /tag/{id} page.
+     */
+    public function listByLang(): array
+    {
+        $stmt = $this->db->query(
+            "SELECT t.tag_id, tl.tl_lang, tl.tl_label, tl.tl_descr, tl.tl_slug,
+                    (tl.tl_text IS NOT NULL AND TRIM(tl.tl_text) <> '' AND tl.tl_enabled = 1
+                     AND tl.tl_slug IS NOT NULL AND tl.tl_slug <> '') AS has_theme,
+                    (SELECT COUNT(DISTINCT l.ptl_pnt) FROM pnt_tag_lnk l WHERE l.ptl_tag = t.tag_id)
+                  + (SELECT COUNT(DISTINCT i.itl_img) FROM img_tag_lnk i WHERE i.itl_tag = t.tag_id) AS use_count
+             FROM tags t
+             LEFT JOIN tag_labels tl ON tl.tl_tag = t.tag_id
+             ORDER BY use_count DESC, t.tag_id, tl.tl_lang"
+        );
+        $rows = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+        foreach ($rows as &$row) {
+            $row['page_url'] = $row['has_theme']
+                ? '/tag/' . rawurlencode($row['tl_slug'])
+                : '/tag/' . $row['tag_id'];
+        }
+        return $rows;
+    }
+
     public function getTag(int $tagId): ?array
     {
         $stmt = $this->db->prepare(

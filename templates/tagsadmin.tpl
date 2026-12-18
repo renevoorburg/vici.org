@@ -7,10 +7,29 @@
         {if $admin_error}<div class="vici-error">{$admin_error|escape}</div>{/if}
         {if $admin_message}<div class="vici-message">{$admin_message|escape}</div>{/if}
 
-        {if $tag_id > 0}
+        {if $tag_id == -1}
             <p><a href="/tags">← {$tagsadmin_back|default:"all tags"}</a></p>
 
-            <h2>{$tagsadmin_tag|default:"Tag"} #{$tag_id|escape} — {$use_count|escape}× {$tagsadmin_in_use|default:"in use"}</h2>
+            <h2>{$tagsadmin_create|default:"New tag"}</h2>
+            <form method="post" action="/tags" class="vici-form-grid tagsadmin-create">
+                <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                <input type="hidden" name="action" value="create">
+                <label class="vici-label" for="create_label">{$tagsadmin_label|default:"label"}</label>
+                <input class="vici-input" type="text" id="create_label" name="create_label" maxlength="63" required>
+                <label class="vici-label" for="create_lang">{$tagsadmin_lang|default:"language"}</label>
+                <select class="vici-select" id="create_lang" name="create_lang">
+                    {foreach $create_langs as $cl}
+                    <option value="{$cl|escape}"{if $cl == $lang} selected{/if}>{$cl|escape}</option>
+                    {/foreach}
+                </select>
+                <div class="vici-grid-field"><input type="submit" class="vici-btn" value="{$tagsadmin_create_btn|default:"Create tag"}"></div>
+            </form>
+        {elseif $tag_id > 0}
+            <p><a href="/tags">← {$tagsadmin_back|default:"all tags"}</a></p>
+
+            <h2>{$tagsadmin_tag|default:"Tag"} <a href="/tag/{$tag_id|escape}">#{$tag_id|escape}</a> — {$use_count|escape}× {$tagsadmin_in_use|default:"in use"}</h2>
+
+            <p class="vici-hint">{$tagsadmin_labels_intro|default:"A label is not needed in every language. Fields left empty fall back to the value shown in grey. The short description defines the tag; it appears under the title on the tag page."}</p>
 
             <form method="post" action="/tags">
                 <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
@@ -23,7 +42,7 @@
                     <div class="taglang-fields">
                         <div>
                             <label class="vici-label" for="label_{$l.lang}">{$tagsadmin_label|default:"label"}</label>
-                            <input class="vici-input vici-input--compact" type="text" id="label_{$l.lang}" name="label_{$l.lang}" value="{$l.row.tl_label|default:''|escape}" maxlength="63">
+                            <input class="vici-input vici-input--compact" type="text" id="label_{$l.lang}" name="label_{$l.lang}" value="{$l.row.tl_label|default:''|escape}" placeholder="{$l.display.tl_label|default:''|escape}" maxlength="63">
                         </div>
                         {if $is_admin}
                         <div>
@@ -37,7 +56,7 @@
                         {/if}
                         <div>
                             <label class="vici-label" for="descr_{$l.lang}">{$tagsadmin_descr|default:"short description"}</label>
-                            <input class="vici-input vici-input--compact" type="text" id="descr_{$l.lang}" name="descr_{$l.lang}" value="{$l.row.tl_descr|default:''|escape}" maxlength="255">
+                            <input class="vici-input vici-input--compact" type="text" id="descr_{$l.lang}" name="descr_{$l.lang}" value="{$l.row.tl_descr|default:''|escape}" placeholder="{$l.display.tl_descr|default:''|escape}" maxlength="255">
                         </div>
                         {if $is_admin}
                         <div class="taglang-toggle">
@@ -131,21 +150,19 @@
                 </form>
             </section>
             {/if}
+            {if !$is_admin && $use_count == 0}
+            <section class="tagsadmin-section">
+                <h3>{$tagsadmin_delete|default:"Delete tag"}</h3>
+                <form method="post" action="/tags" onsubmit="return confirm('{$tagsadmin_delete_confirm_unused|default:"Delete this tag?"|escape:'html'}');">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="submit" class="vici-btn vici-btn--danger" value="{$tagsadmin_delete|default:"Delete tag"}">
+                </form>
+            </section>
+            {/if}
         {else}
-            <form method="post" action="/tags" class="vici-form-grid tagsadmin-create">
-                <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-                <input type="hidden" name="action" value="create">
-                <h3 class="vici-full-row">{$tagsadmin_create|default:"New tag"}</h3>
-                <label class="vici-label" for="create_label">{$tagsadmin_label|default:"label"}</label>
-                <input class="vici-input" type="text" id="create_label" name="create_label" maxlength="63" required>
-                <label class="vici-label" for="create_lang">{$tagsadmin_lang|default:"language"}</label>
-                <select class="vici-select" id="create_lang" name="create_lang">
-                    {foreach $create_langs as $cl}
-                    <option value="{$cl|escape}"{if $cl == $lang} selected{/if}>{$cl|escape}</option>
-                    {/foreach}
-                </select>
-                <div class="vici-grid-field"><input type="submit" class="vici-btn" value="{$tagsadmin_create_btn|default:"Create tag"}"></div>
-            </form>
+            <nav class="edit-menu"><a href="/tags?new=1">{$tagsadmin_create|default:"New tag"}</a></nav>
 
             {if $is_admin}
             <section class="tagsadmin-section">
@@ -160,28 +177,57 @@
             {/if}
 
             <div class="table-scroll">
-            <table class="stats-table">
+            <table class="stats-table{if !$is_admin} tags-overview{/if}">
                 <thead>
                     <tr>
-                        <th>id</th>
-                        <th>{$tagsadmin_labels|default:"labels"}</th>
+                        {if $is_admin}<th>id</th>{/if}
+                        <th>{$tagsadmin_tag|default:"Tag"}</th>
                         <th>{$tagsadmin_descr_col|default:"descriptions"}</th>
-                        <th>{$tagsadmin_titles_col|default:"titles"}</th>
+                        {if $is_admin}<th>{$tagsadmin_titles_col|default:"titles"}</th>{/if}
                         <th>{$tagsadmin_uses|default:"uses"}</th>
-                        <th>predicate → object</th>
+                        {if $is_admin}<th>predicate → object</th>{/if}
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
                 {foreach $tags as $t}
                     <tr>
-                        <td>{$t.tag_id|escape}</td>
+                        {if $is_admin}
+                        <td><a href="/tag/{$t.tag_id|escape}" title="{$tagsadmin_view_tag|default:"view tag page"}">{$t.tag_id|escape}</a></td>
                         <td>{$t.labels|default:''|escape}</td>
-                        <td>{$t.descriptions|default:''|escape}</td>
-                        <td>{$t.titles|default:''|escape}</td>
-                        <td>{$t.use_count|escape}</td>
-                        <td>{if $t.tag_predicate}{$t.tag_predicate|escape} → {$t.tag_object|escape}{/if}</td>
-                        <td><a class="vici-btn vici-btn--compact" href="/tags?id={$t.tag_id|escape}">{$tagsadmin_edit|default:"edit"}</a></td>
+                        {else}
+                        <td>
+                            <ul class="identifier-list"><li class="pill-tag"><a class="tag-pill" href="{$t.page_url|escape}">{if $t.main.tl_label}{$t.main.tl_label|escape}{else}#{$t.tag_id|escape}{/if}</a></li></ul>
+                            {if $t.main.tl_lang}<span class="tag-lang">{$t.main.tl_lang|escape}</span>{/if}
+                            {if $t.others}
+                            <details class="tag-langs-more">
+                                <summary>+{$t.others|@count|escape}</summary>
+                                {foreach $t.others as $o}
+                                <div class="tag-lang-row">
+                                    <ul class="identifier-list"><li class="pill-tag"><a class="tag-pill" href="{$o.page_url|escape}">{$o.tl_label|escape}</a></li></ul>
+                                    <span class="tag-lang">{$o.tl_lang|escape}</span>
+                                    {if $o.tl_descr}<span class="tag-lang-descr">{$o.tl_descr|escape}</span>{/if}
+                                </div>
+                                {/foreach}
+                            </details>
+                            {/if}
+                        </td>
+                        {/if}
+                        {if $is_admin}<td>{$t.descriptions|default:''|escape}</td>{else}<td>{$t.main.tl_descr|default:''|escape}</td>{/if}
+                        {if $is_admin}<td>{$t.titles|default:''|escape}</td>{/if}
+                        <td class="tag-uses">{$t.use_count|escape}</td>
+                        {if $is_admin}<td>{if $t.tag_predicate}{$t.tag_predicate|escape} → {$t.tag_object|escape}{/if}</td>{/if}
+                        <td>
+                            <a class="tag-add-toggle tag-edit-pill" href="/tags?id={$t.tag_id|escape}" title="{$tagsadmin_edit|default:"edit"|escape}" aria-label="{$tagsadmin_edit|default:"edit"|escape}">✎</a>
+                            {if $t.use_count == 0}
+                            <form method="post" action="/tags" class="tag-del-form" onsubmit="return confirm('{$tagsadmin_delete_confirm_unused|default:"Delete this tag?"|escape:'html'}');">
+                                <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                                <input type="hidden" name="tag_id" value="{$t.tag_id|escape}">
+                                <input type="hidden" name="action" value="delete">
+                                <button type="submit" class="tag-del-btn" title="{$tagsadmin_delete|default:"Delete tag"|escape}" aria-label="{$tagsadmin_delete|default:"Delete tag"|escape}"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h12M5.5 4V2.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V4m3 0l-.8 9.1a1 1 0 0 1-1 .9H4.3a1 1 0 0 1-1-.9L2.5 4"/><path d="M6.5 7v4M9.5 7v4"/></svg></button>
+                            </form>
+                            {/if}
+                        </td>
                     </tr>
                 {/foreach}
                 </tbody>

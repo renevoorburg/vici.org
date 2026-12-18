@@ -49,7 +49,7 @@
                     <a href="/accesscontrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> {$accesscontrol_menu_item|default:"Access control"}</a>
                     <a href="/extids"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> {$extids_menu_item|default:"Identifier types"}</a>
                     {/if}
-                    {if $is_trusted}
+                    {if $is_confirmed}
                     <a href="/tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> {$tags_menu_item|default:"Tags"}</a>
                     {/if}
                     <a href="/logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> {$logout_menu_item|default:"Logout"}</a>
@@ -73,7 +73,7 @@
         <a href="/accesscontrol">{$accesscontrol_menu_item|default:"Access control"}</a>
         <a href="/extids">{$extids_menu_item|default:"Identifier types"}</a>
         {/if}
-        {if $is_trusted}
+        {if $is_confirmed}
         <a href="/tags">{$tags_menu_item|default:"Tags"}</a>
         {/if}
         <a href="/logout">{$logout_menu_item|default:"Logout"}</a>

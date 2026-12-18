@@ -2114,6 +2114,39 @@ main.tagsadmin .tagsadmin-section {
     margin-top: 1.5rem;
     padding-top: 0.5rem;
 }
+/* create form in the same light frame as the per-language blocks */
+main.tagsadmin .tagsadmin-create {
+    border: 1px solid #e2e8f0;
+    background: #f1f5f9;
+    border-radius: 0.25rem;
+    padding: 0.75rem 1rem;
+}
+main.tagsadmin .tagsadmin-create h3 {
+    margin-top: 0;
+}
+/* inline delete affordance on rows of unused tags: a small dashed
+   pill in the danger colour, matching .edit-menu-danger on /vici/{} */
+main.tagsadmin .tag-del-form {
+    display: inline;
+    margin-left: 0.4em;
+}
+main.tagsadmin .tag-del-btn {
+    background: none;
+    border: 1px dashed #fca5a5;
+    border-radius: 0.5em;
+    padding: calc(0.125em - 1px) 0.5em;
+    cursor: pointer;
+    color: #b91c1c;
+    vertical-align: middle;
+    line-height: 1;
+}
+main.tagsadmin .tag-del-btn:hover {
+    background: #fee2e2;
+    border-color: #b91c1c;
+}
+main.tagsadmin .tag-del-btn svg {
+    display: block;
+}
 main.tagsadmin .tagsadmin-section form + form {
     margin-top: 0.75rem;
 }
@@ -2121,27 +2154,94 @@ main.tagsadmin .tagsadmin-section form + form {
     opacity: 0.5;
     cursor: default;
 }
-/* the tags overview has six columns incl. long predicate/object URIs —
-   wider than the default stats-table cap, narrow columns never wrap,
-   URIs wrap anywhere (a table never shrinks below its min-content) */
+/* Keep counts and actions compact; labels and admin URIs can wrap. */
 main.tagsadmin .stats-table {
     max-width: 52rem;
 }
 main.tagsadmin .stats-table th {
     white-space: nowrap;
 }
-main.tagsadmin .stats-table td:first-child,
-main.tagsadmin .stats-table td:nth-child(4),
+main.tagsadmin .stats-table td {
+    overflow-wrap: anywhere;
+}
+main.tagsadmin .stats-table .tag-uses,
 main.tagsadmin .stats-table td:last-child {
     white-space: nowrap;
 }
-main.tagsadmin .stats-table td:nth-child(5) {
-    overflow-wrap: anywhere;
+/* one row per (tag, language): the label as a pill next to a muted
+   language code — inline-flex keeps pill and code on one line */
+.tags-overview td .identifier-list {
+    display: inline-flex;
+    vertical-align: middle;
+}
+.tags-overview .tag-lang {
+    color: #718096;
+    font-size: 0.8em;
+    margin-left: 0.4em;
+}
+/* the row shows the label in the user's own language; other language
+   versions fold open via a native details disclosure */
+.tags-overview .tag-langs-more {
+    margin-top: 0.35rem;
+}
+.tags-overview .tag-langs-more summary {
+    cursor: pointer;
+    color: #718096;
+    font-size: 0.8em;
+}
+.tags-overview .tag-langs-more summary:hover {
+    color: #1e3a8a;
+}
+.tags-overview .tag-lang-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin-top: 0.35rem;
+}
+.tags-overview .tag-lang-descr {
+    color: #718096;
+    font-size: 0.85em;
+}
+@media (max-width: 768px) {
+    .tags-overview thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tags-overview,
+    .tags-overview tbody {
+        display: block;
+    }
+    .tags-overview tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 0.25rem 0.75rem;
+        align-items: center;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    .stats-table.tags-overview td {
+        padding: 0;
+        border: 0;
+    }
+    .tags-overview td:nth-child(2) {
+        grid-area: 2 / 1 / 3 / -1;
+    }
+    .tags-overview td:nth-child(2):empty {
+        display: none;
+    }
+    .tags-overview .tag-uses::after {
+        content: "\00d7";
+    }
 }
 
 /* per-language blocks on the tag admin page */
 .taglang-block {
     border: 1px solid #e2e8f0;
+    background: #f1f5f9;
     border-radius: 0.25rem;
     padding: 0.75rem 1rem;
     margin-bottom: 1rem;
