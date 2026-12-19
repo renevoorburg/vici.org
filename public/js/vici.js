@@ -609,9 +609,8 @@ function ViciWidget(element, options) {
             ((session.filter.era === "historicalEra") && (!isContemporary(marker.vici.kind)));
 
         if (visibilityMatch && eraMatch) {
-            // return appropriate icon for zoomlevel (unless large icons
-            // are forced, e.g. on tag theme pages — then markers are
-            // always visible at full size regardless of zoom):
+            // return appropriate icon for zoomlevel (unless the page forces
+            // full-size icons via the alwaysLargeIcons option):
             let zoomlevel = map.getView().getZoom();
             if (mapState.alwaysLargeIcons || zoomlevel >= marker.vici.zoomSmall) {
                 marker.vici.display=true;

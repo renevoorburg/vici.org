@@ -21,7 +21,6 @@ document.addEventListener('DOMContentLoaded', function () {
         model: "flat",
         tagFilter: window.tagFilter,
         identifierFilter: window.identifierFilter,
-        alwaysLargeIcons: true,
         fitToData: true,
         showFilter: false,
         filter: { visibility: "anyVisibility", era: "anyEra" },
