@@ -643,6 +643,14 @@ function ViciWidget(element, options) {
 
     function updateDataLayer() {
 
+        // the flat model serves the whole collection in one call, ignoring
+        // bounds and zoom — after the first successful load every refetch
+        // (including the one triggered by the fitToData view change, and
+        // each later pan/zoom) would download the same payload again
+        if (options.model === 'flat' && mapState.initialized) {
+            return;
+        }
+
         function setFeatures(d) {
 
             function getOLLineGeometry(geometries) {
