@@ -224,6 +224,7 @@ function ViciWidget(element, options) {
             }
         })(),
         tagParam : (options.tagFilter) ? '&tag=' + parseInt(options.tagFilter) : '',
+        identifierParam : (options.identifierFilter) ? '&identifier=' + encodeURIComponent(options.identifierFilter) : '',
         requireParam : (options.focus) ? '&require=' + options.focus : '',
         alwaysLargeIcons : (options.alwaysLargeIcons === true)
     };
@@ -785,7 +786,7 @@ function ViciWidget(element, options) {
         }
         geojsonAbort = new AbortController();
 
-        fetch(baseUrl + "/geojson.php?bounds=" + snappedView.bounds + "&zoom=" + snappedView.zoom + mapState.modelParam + mapState.perspectiveParam + mapState.langReq + mapState.requireParam + mapState.tagParam, {
+        fetch(baseUrl + "/geojson.php?bounds=" + snappedView.bounds + "&zoom=" + snappedView.zoom + mapState.modelParam + mapState.perspectiveParam + mapState.langReq + mapState.requireParam + mapState.tagParam + mapState.identifierParam, {
             headers: {
                 'X-Vici-Token': options.viciToken
             },
@@ -991,7 +992,7 @@ function ViciWidget(element, options) {
             let NE = ol.proj.toLonLat([extent[2], extent[3]]);
             let bounds = SW[1] + "," + SW[0] + "," + NE[1] + "," + NE[0];
 
-            let requrl = baseUrl + "/highlight.php?numeric" + mapState.perspectiveParam + "&bounds=" + bounds + "&zoom=" + zoomlevel + "&n=" + mapState.numHighlights + "&era=" + session.filter.era + "&visibility=" + session.filter.visibility + mapState.langReq + mapState.tagParam;
+            let requrl = baseUrl + "/highlight.php?numeric" + mapState.perspectiveParam + "&bounds=" + bounds + "&zoom=" + zoomlevel + "&n=" + mapState.numHighlights + "&era=" + session.filter.era + "&visibility=" + session.filter.visibility + mapState.langReq + mapState.tagParam + mapState.identifierParam;
             
             if (session.selectedMarkerId && vectorSourceMarkers.getFeatureById(session.selectedMarkerId)) {
                 let extent = ol.proj.toLonLat(vectorSourceMarkers.getFeatureById(session.selectedMarkerId).getGeometry().getExtent());

@@ -98,6 +98,7 @@ Externe identifiers                                    [?]
 - De linked-data-export bevat één generieke verwerking zonder per-type uitzonderingen; de emissievorm volgt direct uit de type-rij:
   - **URI-template aanwezig** → `{rdf_predicate} <afgeleide-uri>` — meestal `skos:exactMatch` voor plaats-hubs als Pleiades, `skos:closeMatch` of `rdfs:seeAlso` voor citeerbare corpora. (Dit verfijnt de huidige export die nu alles als `skos:exactMatch` uitstuurt.) De export gebruikt dezelfde canonieke URI als de pagina.
   - **Geen URI-template** → `sdo:identifier [ a sdo:PropertyValue ; sdo:propertyID "sleutel" ; sdo:value "waarde" ]`. Dat is de schema.org-manier voor niet-URI-identifiers en houdt type en waarde apart queryable, zodat ook "alles met een RIB" op LOD-niveau selecteerbaar blijft.
+- Elk toonbaar type heeft een verzamelpagina op `/identifier/{key}` (bijv. `/identifier/pleiades`), opgebouwd als de automatische `/tag/{id}`-pagina: kaart, plaatsenlijst en highlights beperkt tot punten met dat type. De kaart vraagt `geojson.php`, `highlight.php` en `images.php` met `&identifier={key}`; anders dan bij `perspective` blijven de markerlinks intern (`/vici/{id}`). De paginatitel is de `ext_key`; er zijn geen bewerkte teksten en geen verwante-tags-sectie.
 
 ### 2.5 Beheer
 

@@ -104,6 +104,9 @@ async function openSlideshow(bounds, zoom, filter, lang) {
         if (window.tagFilter) {
             url += `&tag=${encodeURIComponent(window.tagFilter)}`;
         }
+        if (window.identifierFilter) {
+            url += `&identifier=${encodeURIComponent(window.identifierFilter)}`;
+        }
         const res = await fetch(url, {
             headers: { 'X-Vici-Token': window.viciToken }
         });

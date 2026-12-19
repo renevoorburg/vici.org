@@ -90,11 +90,27 @@ class GeoJSON extends APICall
             }
         }
 
+        // identifier collection pages (/identifier/{key}) restrict the map
+        // to points carrying the given identifier type; unlike 'perspective'
+        // the markers keep their internal /vici/ links, so this is a plain
+        // restrict on the value table without a join or URL swap
+        $identifierTypeId = 0;
+        if (isset($_GET['identifier']) && is_string($_GET['identifier'])) {
+            $identifierType = $typeRepo->byKey($_GET['identifier']);
+            if ($identifierType !== null && $identifierType->isDisplayable()) {
+                $identifierTypeId = $identifierType->id;
+            }
+        }
+        $identifierPointRestrictSQL = $identifierTypeId > 0
+            ? " AND pnt_id IN (SELECT pxl_pnt FROM pnt_extid_lnk WHERE pxl_type = $identifierTypeId) " : '';
+        $identifierLineRestrictSQL = $identifierTypeId > 0
+            ? " AND line_pnt_id IN (SELECT pxl_pnt FROM pnt_extid_lnk WHERE pxl_type = $identifierTypeId) " : '';
+
         $showZoomedArea = !isset($_GET['focus']) && isset($_GET['zoom']) && isset($_GET['bounds']);
-        // flat+tag serves a theme page: the tag-filtered set is small, so skip
-        // the bounds restriction to guarantee every tagged point is included
-        // (needed for the initial fit-to-data view)
-        if (isset($_GET['flat']) && $tagId > 0) {
+        // flat+tag (and flat+identifier) serve a collection page: the filtered
+        // set is small, so skip the bounds restriction to guarantee every
+        // matching point is included (needed for the initial fit-to-data view)
+        if (isset($_GET['flat']) && ($tagId > 0 || $identifierTypeId > 0)) {
             $showZoomedArea = false;
         }
 
@@ -116,7 +132,8 @@ class GeoJSON extends APICall
                     . "WHERE pnt_hide=0 AND line_hide=0 AND $zoom >= pldata_fromzoom AND $zoom < pldata_tozoom "
                     . $perspectiveRestrictSQL
                     . $tagLineRestrictSQL
-                    . "AND (($minLat < line_ne_lat) AND ($maxLat > line_sw_lat) AND ($minLng < line_ne_lng) AND ($maxLng > line_sw_lng)) ";            
+                    . $identifierLineRestrictSQL
+                    . "AND (($minLat < line_ne_lat) AND ($maxLat > line_sw_lat) AND ($minLng < line_ne_lng) AND ($maxLng > line_sw_lng)) ";
         } else {
             // line query everything:
             $sql  = "SELECT line_id, line_pnt_id, line_kind, line_note, pldata_tozoom, pldata_points "
@@ -125,7 +142,8 @@ class GeoJSON extends APICall
                     . "LEFT JOIN pline_data ON line_id=pldata_pline_id "
                     . "WHERE pnt_hide=0 AND line_hide=0 AND pldata_tozoom=99 "
                     . $focusLineRestrictSQL
-                    . $tagLineRestrictSQL;
+                    . $tagLineRestrictSQL
+                    . $identifierLineRestrictSQL;
         }
 
         $stmt = $this->db->prepare($sql);
@@ -178,6 +196,7 @@ class GeoJSON extends APICall
                     .$zoomRestrictSQL
                     .$perspectiveRestrictSQL
                     .$tagPointRestrictSQL
+                    .$identifierPointRestrictSQL
                     .$additionalPointsSQL ;
         } else {
             $sql  = "SELECT pnt_id, pnt_name, pnt_kind, pnt_lat, pnt_lng, pnt_visible, pnt_dflt_short, pnt_promote, pkind_low, pkind_high, pkind_zindex, psum_pnt_name, psum_short, " . $imgSelect . ", pmeta_loc_accuracy, "
@@ -190,7 +209,8 @@ class GeoJSON extends APICall
                     . "LEFT JOIN psummaries ON pnt_id=psum_pnt_id AND psum_lang='".$lng."' "
                     . "WHERE pnt_hide=0 "
                     . $focusPointRestrictSQL
-                    . $tagPointRestrictSQL;
+                    . $tagPointRestrictSQL
+                    . $identifierPointRestrictSQL;
         }
 
         $stmt = $this->db->prepare($sql);

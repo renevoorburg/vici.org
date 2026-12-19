@@ -102,6 +102,16 @@ class Highlights extends APICall
             ? " AND EXISTS (SELECT 1 FROM pnt_extid_lnk e JOIN extid_types t ON t.ext_id = e.pxl_type AND t.ext_key = '" . preg_replace('/[^a-z0-9_-]/i', '', $perspective) . "' WHERE e.pxl_pnt = pnt_id) "
             : '';
 
+        // identifier collection pages (/identifier/{key}) restrict to points
+        // carrying the identifier type — same treatment as the tag filter
+        // (markers keep their internal links, zoom restriction dropped)
+        $identifierKey = isset($_GET['identifier']) && is_string($_GET['identifier']) ? $_GET['identifier'] : '';
+        $identifierType = $identifierKey !== '' ? $typeRepo->byKey($identifierKey) : null;
+        if ($identifierType !== null && $identifierType->isDisplayable()) {
+            $extraSQL .= ' AND pnt_id IN (SELECT pxl_pnt FROM pnt_extid_lnk WHERE pxl_type = ' . $identifierType->id . ')';
+            $useZoomRestriction = false;
+        }
+
         // . "(POW($centerLat - pnt_lat, 2) + POW(($centerLng - pnt_lng)*1.6, 2))/(pkind_zindex + 40*pnt_promote) AS distance "
 
         $zoomRestrictSQL = $useZoomRestriction ? "AND (pkind_low <= :zoom) " : '';

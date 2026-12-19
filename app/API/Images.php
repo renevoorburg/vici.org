@@ -5,6 +5,7 @@ namespace Vici\API;
 use PDO;
 use Vici\Session\Session;
 use Vici\DB\DBConnector;
+use Vici\Identifiers\IdentifierTypeRepository;
 use Vici\Service\ReverseGeocoder;
 
 class Images extends APICall
@@ -77,6 +78,16 @@ class Images extends APICall
             $st->execute([$tagId]);
             if ((bool)$st->fetchColumn()) {
                 $filterSQL .= ' AND i2.img_id IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = ' . $tagId . ')';
+            }
+        }
+
+        // identifier collection pages (/identifier/{key}): the slideshow is
+        // likewise limited to points carrying the identifier type
+        if (isset($_GET['identifier']) && is_string($_GET['identifier']) && $_GET['identifier'] !== '') {
+            $identifierType = (new IdentifierTypeRepository($this->db))->byKey($_GET['identifier']);
+            if ($identifierType !== null && $identifierType->isDisplayable()) {
+                $filterSQL .= ' AND p2.pnt_id IN (SELECT pxl_pnt FROM pnt_extid_lnk WHERE pxl_type = ' . $identifierType->id . ')';
+                $useZoomRestriction = false;
             }
         }
         $zoomRestrictSQL = $useZoomRestriction ? ' AND k2.pkind_low <= :zoom' : '';

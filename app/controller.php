@@ -111,6 +111,15 @@ switch ($session->getRequestedAction()) {
         $accessControl->setIsContentPage(true);
         $action = fn() => (new Pages\TagThemePage($session))->display();
         break;
+    case 'identifier':
+        $accessControl->setIsRateLimitedAnonymously(true);
+        $accessControl->setIsContentPage(true);
+        $action = fn() => (new Pages\IdentifierPage($session))->display();
+        break;
+    case 'identifiers':
+        // common typo for /identifier/{key}
+        header('Location: /identifier/' . $session->getRequestedItemRaw(), true, 301);
+        exit;
     case 'search':
         $accessControl->setIsRateLimitedAnonymously(true);
         $action = fn() => (new Pages\SearchPage($session))->display();

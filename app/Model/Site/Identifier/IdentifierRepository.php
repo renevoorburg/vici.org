@@ -47,4 +47,27 @@ class IdentifierRepository
         return new IdentifierCollection($identifiers);
     }
 
+    /**
+     * A representative image for the /identifier/{key} page (og:image,
+     * JSON-LD): the default image of the first published site carrying
+     * the identifier type. Mirrors TagRepository::getRepresentativeImage
+     * — identifiers have no strict-images variant.
+     */
+    public function getRepresentativeImage(int $typeId): ?string
+    {
+        $stmt = $this->db->prepare(
+            "SELECT i.img_path
+             FROM pnt_extid_lnk t
+             JOIN points p ON p.pnt_id = t.pxl_pnt AND p.pnt_hide = 0
+             JOIN pnt_img_lnk l ON l.pil_pnt = t.pxl_pnt AND l.pil_dflt = 1
+             JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
+             WHERE t.pxl_type = :type
+             ORDER BY t.pxl_pnt
+             LIMIT 1"
+        );
+        $stmt->execute(['type' => $typeId]);
+        $path = $stmt->fetchColumn();
+        return $path !== false ? $path : null;
+    }
+
 }
