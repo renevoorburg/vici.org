@@ -191,6 +191,7 @@ function ViciWidget(element, options) {
     // mapState bundles parameters related to the state of the map that should not be stored in session storage:
     let mapState = {
         initialized : false,
+        lastViewKey : null,
         lang: (function(){
             let lang =  (options.lang) ? options.lang : (navigator.language || navigator.userLanguage || 'en').substring(0, 2);
             if (['de', 'en', 'fr', 'nl'].indexOf(lang) < 0) {
@@ -651,6 +652,14 @@ function ViciWidget(element, options) {
             return;
         }
 
+        // identical snapped view as the last successful fetch → same
+        // payload; skip the request (and its JSON parse) entirely
+        let snappedView = getSnappedView();
+        let viewKey = snappedView.bounds + '|' + snappedView.zoom;
+        if (mapState.lastViewKey === viewKey) {
+            return;
+        }
+
         function setFeatures(d) {
 
             function getOLLineGeometry(geometries) {
@@ -785,8 +794,6 @@ function ViciWidget(element, options) {
             updateSlideshowVisibility();
         }
 
-        let snappedView = getSnappedView();
-
         // abort a still-pending request so slow/out-of-order responses on a
         // bad connection cannot overwrite newer marker state
         if (geojsonAbort) {
@@ -806,7 +813,10 @@ function ViciWidget(element, options) {
             }
             return response.json();
         })
-        .then(setFeatures)
+        .then(d => {
+            setFeatures(d);
+            mapState.lastViewKey = viewKey;
+        })
         .catch(err => {
             if (err && err.name === 'AbortError') {
                 return; // superseded by a newer request
