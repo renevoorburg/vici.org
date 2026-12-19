@@ -234,6 +234,13 @@ header .subtitle.subtitle--full .subtitle-full {
     text-decoration: none;
 }
 
+/* thin divider between navigation items and the logout action */
+.menu-separator {
+    border: 0;
+    border-top: 1px solid #e2e8f0;
+    margin: 0.25rem 0;
+}
+
 
 #mobile-menu {
     display: none;

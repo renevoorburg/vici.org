@@ -391,7 +391,7 @@ return [
     'Interactive archaeological atlas of antiquity: explore hundreds of thousands of archaeological places, monuments and finds on an interactive map.' => 'Interactieve archeologische atlas van de oudheid: verken honderdduizenden archeologische plaatsen, monumenten en vondsten op een interactieve kaart.',
 
     // access control page:
-    'Access control' => 'Toegangsbeheer',
+    'IP blocks' => 'IP-blokkades',
     'Blocked subnets' => 'Geblokkeerde subnetten',
     'Subnets' => 'Subnetten',
     'Address' => 'Adres',

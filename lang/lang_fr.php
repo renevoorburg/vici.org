@@ -384,7 +384,7 @@ return [
     'Interactive archaeological atlas of antiquity: explore hundreds of thousands of archaeological places, monuments and finds on an interactive map.' => 'Atlas archéologique interactif de l’antiquité : explorez des centaines de milliers de lieux archéologiques, monuments et découvertes sur une carte interactive.',
 
     // access control page:
-    'Access control' => 'Gestion des accès',
+    'IP blocks' => 'Blocages IP',
     'Blocked subnets' => 'Sous-réseaux bloqués',
     'Subnets' => 'Sous-réseaux',
     'Address' => 'Adresse',
