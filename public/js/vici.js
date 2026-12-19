@@ -1,5 +1,9 @@
 function ViciWidget(element, options) {
 
+    // flat collections at or below this size keep every marker at full
+    // size; larger collections fall back to zoom-scaled icons
+    const FLAT_LARGE_ICONS_LIMIT = 40;
+
     // Globale variabele voor laatst bekende locatie
     let lastLocation = null;
     function updateLastLocation(position) {
@@ -815,6 +819,13 @@ function ViciWidget(element, options) {
         .then(d => {
             setFeatures(d);
             mapState.lastViewKey = viewKey;
+            // flat collections small enough stay readable with every
+            // marker at full size; larger ones use zoom-scaled icons
+            if (options.model === 'flat') {
+                mapState.alwaysLargeIcons =
+                    vectorSourceMarkers.getFeatures().length <= FLAT_LARGE_ICONS_LIMIT;
+                redrawMarkers();
+            }
         })
         .catch(err => {
             if (err && err.name === 'AbortError') {
