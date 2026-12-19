@@ -1,8 +1,10 @@
 function ViciWidget(element, options) {
 
     // flat collections at or below this size keep every marker at full
-    // size; larger collections fall back to zoom-scaled icons
-    const FLAT_LARGE_ICONS_LIMIT = 40;
+    // size; larger collections fall back to zoom-scaled icons.
+    // Overridable per widget via options.flatLargeIconsLimit
+    const FLAT_LARGE_ICONS_LIMIT = (options.flatLargeIconsLimit > 0)
+        ? options.flatLargeIconsLimit : 150;
 
     // Globale variabele voor laatst bekende locatie
     let lastLocation = null;
