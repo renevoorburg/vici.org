@@ -480,6 +480,7 @@ return [
     'Theme page' => 'Themapagina',
     'Nearby places' => 'Plaatsen in de buurt',
     'Places with this tag' => 'Plaatsen met deze tag',
+    'Only the first %d places are listed.' => 'De lijst toont alleen de eerste %d plaatsen.',
     'The map below shows the places carrying this tag.' => 'Op de kaart hieronder staan de plaatsen met deze tag.',
     'No published places carry this tag.' => 'Er zijn geen gepubliceerde plaatsen met deze tag.',
     'Places with this identifier' => 'Plaatsen met deze identifier',

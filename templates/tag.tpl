@@ -58,7 +58,8 @@
             <div class="tagpage-results">
                 {if $tag_sites->count() > 0}
                 <div class="sitelist">
-                    <h2>{$tag_sites_heading|default:"Places with this tag"} ({$tag_sites->count()})</h2>
+                    <h2>{$tag_sites_heading|default:"Places with this tag"} ({$tag_sites->count()}{if !empty($site_list_notice)}+{/if})</h2>
+                    {if !empty($site_list_notice)}<p class="vici-hint">{$site_list_notice|escape}</p>{/if}
                     <ul>
                         {foreach $tag_sites as $site}
                         <li>{include file="include/site_list_item.tpl"}</li>
@@ -113,7 +114,8 @@
                 </div>
                 {if !$tag_is_auto && $tag_sites}
                 <div class="sitelist tagpage-sites">
-                    <h2>{$tag_sites_heading|default:"Places with this tag"} ({$tag_sites|@count})</h2>
+                    <h2>{$tag_sites_heading|default:"Places with this tag"} ({$tag_sites|@count}{if !empty($site_list_notice)}+{/if})</h2>
+                    {if !empty($site_list_notice)}<p class="vici-hint">{$site_list_notice|escape}</p>{/if}
                     <ul>
                         {foreach $tag_sites as $site}
                         <li><a href="/vici/{$site.pnt_id}">{$site.title|escape}</a></li>

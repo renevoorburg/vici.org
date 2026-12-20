@@ -453,6 +453,7 @@ return [
     'Theme page' => 'Themenseite',
     'Nearby places' => 'Orte in der Nähe',
     'Places with this tag' => 'Orte mit diesem Tag',
+    'Only the first %d places are listed.' => 'Die Liste zeigt nur die ersten %d Orte.',
     'The map below shows the places carrying this tag.' => 'Die Karte unten zeigt die Orte mit diesem Tag.',
     'No published places carry this tag.' => 'Es gibt keine veröffentlichten Orte mit diesem Tag.',
     'Places with this identifier' => 'Orte mit diesem Identifikator',

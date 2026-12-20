@@ -27,6 +27,7 @@ class SearchPage extends PageRenderer
             $sites = new \Vici\Model\Site\SiteCollection();
         } else {
             $sites = $siteRepo->search($q, $onlyTag > 0 ? $onlyTag : null, $skipTag > 0 ? $skipTag : null);
+            $this->limitSiteList($sites);
             $tagRepo = new \Vici\Model\Site\Tag\TagRepository($db);
             $tagPages = $tagRepo->searchThemePages($q, $session->getLanguageChain());
             // filtered searches get a hint line naming the filters, with a

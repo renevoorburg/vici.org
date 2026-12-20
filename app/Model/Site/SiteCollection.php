@@ -13,6 +13,10 @@ use Vici\Model\AbstractCollection;
 
 class SiteCollection extends AbstractCollection
 {
+    public const LIST_LIMIT = 200;
+    // One extra row distinguishes a truncated list from exactly 200 matches.
+    public const LIST_FETCH = self::LIST_LIMIT + 1;
+
     public function offsetGet($offset): ?Site
     {
         /** @var Site|null */

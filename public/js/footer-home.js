@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', function () {
         },
 
         viciToken: window.viciToken,
+        light: true,
         showFilter: true,
         highlights: 6,
         lang: window.sessionLanguage,

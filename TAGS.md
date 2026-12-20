@@ -101,9 +101,28 @@ klikbaar:
   `/tag/{id}` of naar een andere actieve taalversie; `/tag/{id}`
   redirect op zijn beurt naar de meest passende slug zodra curated tekst
   bestaat.
-- De pagina toont een kaart met alleen de punten met die tag — "plat",
-  dus alle punten ongeacht zoomniveau (`geojson.php` ondersteunt al
-  `?flat`; er komt een filter op tag bij).
+- De kaart toont alle gepubliceerde punten met de tag, ongeacht het
+  zoomniveau. De lijst en de JSON-LD `ItemList` tonen voorlopig maximaal
+  200 plaatsen, net als bij identifiers. Ook `/search` begrenst de
+  plaatsenlijst op 200. Bij meer resultaten verschijnt een melding.
+- De homepage, tag- en identifierkaarten gebruiken `light: true`.
+  `geojson.php?light` geeft `points` als `[id, kind, lng, lat, flags]` en
+  `kinds` met zoomgrenzen, tekenvolgorde en `contemporary` per type.
+  Bit 0 van `flags` geeft zichtbaarheid aan, bit 1 een onzekere locatie.
+  `&photos` voegt voor de diavoorstelling apart de punt-ID's met foto's
+  toe. `&urls` voegt een URL per punt toe voor directe navigatie
+  (`followFocus`). Met `&flat` en `tag` of `identifier` worden alle
+  punten eenmalig geladen. De homepage laadt per gebied en zoomniveau.
+- `geojson.php?lines&bounds=...&zoom=...` levert apart de lijnen per
+  afgerond kaartbeeld, ook bij flat (na de eerste `fitToData`). De
+  begrenzing van de lijn moet het gebied overlappen; de geometrie wordt
+  niet afgeknipt. Elke lijn heeft een eigen ID en verwijst naar een
+  ankerpunt, zodat ook lijnen met een punt buiten beeld aanklikbaar zijn.
+  `tag`, `identifier` en `perspective` gelden voor beide lagen.
+- `geojson.php?pointsOnly&focus={id}` levert de details voor de selectie
+  zonder de volledige lijn opnieuw te laden. De widget bewaart deze op
+  de marker. Zonder `light`, `lines` of `pointsOnly` blijft de bestaande
+  gecombineerde GeoJSON beschikbaar.
 - `tags.tag_img_strict` (toggle voor tagbeheerders, standaard uit): dan mogen op de
   tagpagina alleen afbeeldingen verschijnen die zélf de tag dragen —
   in de highlights, de Look-around-slideshow, de markerafbeelding en

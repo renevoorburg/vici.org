@@ -180,7 +180,7 @@ class SiteRepository
             self::getBaseSelect() . "
             JOIN pnt_tag_lnk l ON l.ptl_pnt = p.pnt_id
             WHERE l.ptl_tag = :tag AND p.pnt_hide = 0
-            ORDER BY p.pnt_name"
+            ORDER BY p.pnt_name, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
         );
         $stmt->execute(['tag' => $tagId]);
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -203,7 +203,7 @@ class SiteRepository
             self::getBaseSelect() . "
             WHERE p.pnt_hide = 0
               AND p.pnt_id IN (SELECT pxl_pnt FROM pnt_extid_lnk WHERE pxl_type = :type)
-            ORDER BY p.pnt_name"
+            ORDER BY p.pnt_name, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
         );
         $stmt->execute(['type' => $typeId]);
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -284,9 +284,8 @@ class SiteRepository
             " . ($skipTag !== null
                 ? "AND p.pnt_id NOT IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ?)"
                 : "") . "
-            ORDER BY rs.relevance_score DESC
-            LIMIT 500
-        ";
+            ORDER BY rs.relevance_score DESC, p.pnt_id
+            LIMIT " . SiteCollection::LIST_FETCH;
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$query, $query, $query, $query, $query, $query, $query, $query, $query, $query, ...$placeParams, ...($onlyTag !== null ? [$onlyTag] : []), ...($skipTag !== null ? [$skipTag] : [])]);
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);

@@ -57,6 +57,7 @@ class IdentifierPage extends PageRenderer
         $pageTitle = $type->key;
         $intro = $session->translator->get('The map below shows the places carrying this identifier.');
         $sites = $siteRepo->findByIdentifierType($type->id);
+        $this->limitSiteList($sites);
         $metaDescription = mb_strimwidth($pageTitle . ' — ' . $intro, 0, 160, '');
         $imagePath = $identifierRepo->getRepresentativeImage($type->id);
         $ogImage = $imagePath !== null ? 'https://images.vici.org/crop/w1200xh630' . $imagePath : null;

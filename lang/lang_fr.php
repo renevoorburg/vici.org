@@ -453,6 +453,7 @@ return [
     'Theme page' => 'Page thématique',
     'Nearby places' => 'Lieux à proximité',
     'Places with this tag' => 'Lieux avec ce tag',
+    'Only the first %d places are listed.' => 'La liste ne présente que les %d premiers lieux.',
     'The map below shows the places carrying this tag.' => 'La carte ci-dessous montre les lieux associés à ce tag.',
     'No published places carry this tag.' => 'Aucun lieu publié n’est associé à ce tag.',
     'Places with this identifier' => 'Lieux avec cet identifiant',

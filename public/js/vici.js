@@ -21,6 +21,11 @@ function ViciWidget(element, options) {
         let grid = getGridSize(zoomlevel);
         let rawSW = ol.proj.toLonLat([extent[0], extent[1]]);
         let rawNE = ol.proj.toLonLat([extent[2], extent[3]]);
+        // A wrapped or world-wide viewport cannot be represented by one west/east pair.
+        if (rawSW[0] >= rawNE[0] || extent[2] - extent[0] >= 40075016) {
+            rawSW[0] = -180;
+            rawNE[0] = 180;
+        }
         return {
             bounds: snap(rawSW[1], grid) + "," + snap(rawSW[0], grid) + "," + snapCeil(rawNE[1], grid) + "," + snapCeil(rawNE[0], grid),
             zoom: snapZoom(zoomlevel)
@@ -504,12 +509,6 @@ function ViciWidget(element, options) {
                 })
             });
         });
-        styles['invisible'] = new ol.style.Style({
-            stroke: new ol.style.Stroke({
-                color: 'rgba(255,255,255,0)',
-                width: 0
-            })
-        });
         return styles;
     }
     let lineStyles = buildLineStyles(1);
@@ -591,11 +590,15 @@ function ViciWidget(element, options) {
         document.getElementById(map.getTarget()).style.cursor = hit ? 'pointer' : '';
     });
 
-    function selectIcon(marker, selected) {
+    function matchesFilters(site) {
+        const contemporary = site.contemporary ?? (site.kind === 8 || site.kind === 19);
+        return (session.filter.visibility === 'anyVisibility' || site.visible) &&
+            (session.filter.era === 'anyEra' ||
+             (session.filter.era === 'contemporaryEra' && contemporary) ||
+             (session.filter.era === 'historicalEra' && !contemporary));
+    }
 
-        function isContemporary(kind) {
-            return ((kind == 8) || (kind == 19))
-        }
+    function selectIcon(marker, selected) {
 
         marker.vici.display=false;
 
@@ -608,13 +611,7 @@ function ViciWidget(element, options) {
             return  icons[marker.vici.kind].selected;
         }
 
-        // match the filter settings:
-        let visibilityMatch = (session.filter.visibility === "anyVisibility") || (marker.vici.visible);
-        let eraMatch =  (session.filter.era === "anyEra") ||
-            ((session.filter.era === "contemporaryEra") && (isContemporary(marker.vici.kind))) ||
-            ((session.filter.era === "historicalEra") && (!isContemporary(marker.vici.kind)));
-
-        if (visibilityMatch && eraMatch) {
+        if (matchesFilters(marker.vici)) {
             // return appropriate icon for zoomlevel (unless the page forces
             // full-size icons via the alwaysLargeIcons option):
             let zoomlevel = map.getView().getZoom();
@@ -635,9 +632,10 @@ function ViciWidget(element, options) {
     }
 
     function selectAndSetLineStyle(lineFeature) {
-        let marker = vectorSourceMarkers.getFeatureById(lineFeature.vici.markerId);
-        if(marker && marker.vici.display === false) {
-            lineFeature.setStyle(lineStyles['invisible']);
+        const {markerId, anchor} = lineFeature.vici;
+        if (markerId !== session.selectedMarkerId && (!matchesFilters(anchor) ||
+                (options.model !== 'flat' && !mapState.alwaysLargeIcons && map.getView().getZoom() < anchor.zoomSmall))) {
+            lineFeature.setStyle([]);
         } else {
             // on detail pages lines of other markers are dimmed too:
             let styles = (options.dimOthers && lineFeature.vici.markerId !== options.focus) ? lineStylesDim : lineStyles;
@@ -646,14 +644,144 @@ function ViciWidget(element, options) {
     }
 
     let geojsonAbort = null;
+    let detailAbort = null;
+    const light = options.light === true;
+    const dataParams = mapState.perspectiveParam + mapState.langReq + mapState.tagParam + mapState.identifierParam;
+    const lightParams = light ? '&light' + (options.followFocus ? '&urls' : '')
+        + (options.slideshowFunc ? '&photos' : '') : '&pointsOnly';
+    const collection = options.model === 'flat' && (mapState.tagParam || mapState.identifierParam);
+    const markerStyles = new Map();
+
+    // Icons are shared per kind and selection state. Reuse their styles on zoom.
+    function styleMarker(marker) {
+        const selected = marker.vici.id === session.selectedMarkerId;
+        const image = selectIcon(marker, selected);
+        if (!markerStyles.has(image)) {
+            markerStyles.set(image, new ol.style.Style({
+                zIndex: marker.vici.zIndex + (selected ? 15 : 0), image
+            }));
+        }
+        const style = markerStyles.get(image);
+        if (marker.getStyle() !== style) {
+            marker.setStyle(style);
+        }
+    }
+
+    function addLightMarkers(data) {
+        const photos = new Set(data.photos);
+        const markers = [];
+        for (const [id, kind, lng, lat, flags, url] of data.points) {
+            if (vectorSourceMarkers.getFeatureById(id)) {
+                continue;
+            }
+            const marker = new ol.Feature({
+                geometry: new ol.geom.Point(ol.proj.fromLonLat([lng, lat]))
+            });
+            marker.setId(id);
+            marker.vici = {
+                ...data.kinds[kind], id, kind, url, photos: photos.has(id) ? 1 : 0,
+                visible: !!(flags & 1), identified: !(flags & 2), needsDetails: true
+            };
+            styleMarker(marker);
+            markers.push(marker);
+        }
+        // Build the spatial index once rather than inserting thousands of points separately.
+        vectorSourceMarkers.addFeatures(markers);
+    }
+
+    let lineRequest = null;
+    let lineViewKey = null;
+    let lineAnchors = new Map();
+
+    // A road can cross the viewport without its marker being in the point feed.
+    // Only create a detached feature when the user actually selects such a road.
+    function lineMarker(id) {
+        const marker = vectorSourceMarkers.getFeatureById(id);
+        if (marker) {
+            return marker;
+        }
+        const anchor = lineAnchors.get(id);
+        if (!anchor) {
+            return null;
+        }
+        if (!anchor.feature) {
+            const feature = new ol.Feature({geometry: new ol.geom.Point(ol.proj.fromLonLat(anchor.coords))});
+            feature.setId(id);
+            feature.vici = {...anchor, id, needsDetails: true, zIndex: 0};
+            anchor.feature = feature;
+        }
+        return anchor.feature;
+    }
+
+    async function updateLines() {
+        if (options.fitToData && !mapState.initialized) {
+            return;
+        }
+        const {bounds, zoom} = getSnappedView();
+        const key = bounds + '|' + zoom;
+        if (lineRequest?.key === key) {
+            return;
+        }
+        lineRequest?.controller.abort();
+        if (lineViewKey === key) {
+            return;
+        }
+        const controller = new AbortController();
+        lineRequest = {key, controller};
+        try {
+            const url = baseUrl + '/geojson.php?lines&bounds=' + bounds + '&zoom=' + zoom
+                + mapState.tagParam + mapState.identifierParam + mapState.perspectiveParam
+                + (options.followFocus ? '&urls' : '');
+            const response = await fetch(url, {
+                headers: {'X-Vici-Token': options.viciToken}, signal: controller.signal
+            });
+            if (!response.ok) {
+                throw new Error('Line request returned ' + response.status);
+            }
+            const data = await response.json();
+            if (controller.signal.aborted) {
+                return;
+            }
+            const anchors = new Map();
+            for (const [key, row] of Object.entries(data.anchors)) {
+                const id = Number(key);
+                const [kind, lng, lat, visible, zoomSmall, contemporary, url] = row;
+                anchors.set(id, {kind, coords: [lng, lat], visible, zoomSmall, contemporary, url,
+                    feature: lineAnchors.get(id)?.feature});
+            }
+            const features = data.lines.map(([id, markerId, kind, coords]) => {
+                const geometry = new ol.geom.LineString(coords).transform('EPSG:4326', 'EPSG:3857');
+                const line = new ol.Feature({geometry});
+                line.setId(id);
+                line.vici = {markerId, kind, anchor: anchors.get(markerId)};
+                selectAndSetLineStyle(line);
+                return line;
+            });
+            vectorSourceLines.clear(true);
+            vectorSourceLines.addFeatures(features);
+            lineViewKey = key;
+            const selected = session.selectedMarkerId;
+            if (lineAnchors.has(selected) && !anchors.has(selected) && !options.followFocus) {
+                const marker = vectorSourceMarkers.getFeatureById(selected);
+                if (!marker || !ol.extent.containsCoordinate(map.getView().calculateExtent(), marker.getGeometry().getCoordinates())) {
+                    deselectMarker(marker);
+                }
+            }
+            lineAnchors = anchors;
+        } catch (err) {
+            if (!controller.signal.aborted) {
+                console.error('Line fetch failed:', err);
+            }
+        } finally {
+            if (lineRequest?.controller === controller) {
+                lineRequest = null;
+            }
+        }
+    }
 
     function updateDataLayer() {
 
-        // the flat model serves the whole collection in one call, ignoring
-        // bounds and zoom — after the first successful load every refetch
-        // (including the one triggered by the fitToData view change, and
-        // each later pan/zoom) would download the same payload again
-        if (options.model === 'flat' && mapState.initialized) {
+        if (collection && (mapState.initialized || geojsonAbort)) {
             return;
         }
 
@@ -665,122 +793,28 @@ function ViciWidget(element, options) {
             return;
         }
 
-        function setFeatures(d) {
-
-            function getOLLineGeometry(geometries) {
-                for (let i in geometries) {
-                    let geometry = geometries[i];
-                    if (geometry.type === "LineString") {
-                        let inputLine = geometry.coordinates;
-                        let projectedLine = [];
-
-                        for (let k in inputLine) {
-                            projectedLine.push(ol.proj.fromLonLat([inputLine[k][0], inputLine[k][1]]));
-                        }
-                        return new ol.geom.LineString(projectedLine);
-
-                    } else if (geometry.type === "MultiLineString") {
-                        let inputLine = geometry.coordinates;
-                        let projectedLine = [];
-
-                        for (let k in inputLine) {
-                            let singleLine = [];
-                            for (let l in inputLine[k]) {
-                                singleLine.push(ol.proj.fromLonLat([inputLine[k][l][0], inputLine[k][l][1]]));
-                            }
-                            projectedLine.push(singleLine);
-                        }
-                        return new ol.geom.MultiLineString(projectedLine);
-                    }
+        function setFeatures(data) {
+            const markers = [];
+            for (const {id, geometry, properties: p} of data.features) {
+                if (vectorSourceMarkers.getFeatureById(id)) {
+                    continue;
                 }
+                const marker = new ol.Feature({
+                    geometry: new ol.geom.Point(ol.proj.fromLonLat(geometry.coordinates))
+                });
+                marker.setId(id);
+                marker.vici = {
+                    id, kind: p.kind, title: p.title, html: p.summary, url: p.url, picture: p.img,
+                    zIndex: p.zindex, identified: p.identified, visible: p.isvisible === 1,
+                    zoomSmall: p.zoomsmall, zoomNormal: p.zoomnormal, photos: p.photos || 0
+                };
+                styleMarker(marker);
+                markers.push(marker);
             }
+            vectorSourceMarkers.addFeatures(markers);
+        }
 
-            //add markers:
-            for (let i in d.features) {
-                let feature = d.features[i];
-
-                // process Points as markers - we asume a feature always has a Point:
-                if (!vectorSourceMarkers.getFeatureById(feature.id)) {
-
-                    let marker;
-
-                    if (feature.geometry.type === "Point") {
-                        marker = new ol.Feature({
-                            geometry: new ol.geom.Point(ol.proj.fromLonLat([feature.geometry.coordinates[0], feature.geometry.coordinates[1]]))
-                        });
-                    } else if (feature.geometry.type === "GeometryCollection") {
-                        for (let j in feature.geometry.geometries) {
-                            if (feature.geometry.geometries[j].type === "Point") {
-                                marker = new ol.Feature({
-                                    geometry: new ol.geom.Point(ol.proj.fromLonLat([feature.geometry.geometries[j].coordinates[0], feature.geometry.geometries[j].coordinates[1]]))
-                                });
-                                break;
-                            }
-                        }
-                    }
-
-                    if (marker) {
-                        marker.setId(feature.id);
-                        marker.vici = {
-                            id: feature.id,
-                            title: feature.properties.title,
-                            html: feature.properties.summary,
-                            kind: feature.properties.kind,
-                            url: feature.properties.url, // TODO: check if this is always correct: [x] local [ ] production [ ] perspective 
-                            picture: feature.properties.img,
-                            zIndex: feature.properties.zindex,
-                            identified: feature.properties.identified,
-                            visible: (feature.properties.isvisible === 1),
-                            zoomSmall: parseInt(feature.properties.zoomsmall),
-                            zoomNormal: parseInt(feature.properties.zoomnormal),
-                            photos: feature.properties.photos || 0
-                        };
-
-                        let isSelected = (feature.id === session.selectedMarkerId);
-
-                        marker.setStyle(new ol.style.Style({
-                            zIndex: isSelected ? marker.vici.zIndex + 15 : marker.vici.zIndex,
-                            image: selectIcon(marker, (isSelected))
-                        }));
-
-                        vectorSourceMarkers.addFeature(marker);
-                    }
-
-                }
-
-                // process lines:
-                if (feature.geometry.type === "GeometryCollection") {
-
-                    let lineGeometry;
-
-                    if (!vectorSourceLines.getFeatureById(feature.id)) {
-                        // new line:
-                        let lineFeature = new ol.Feature({
-                            geometry: getOLLineGeometry(feature.geometry.geometries)
-                        });
-
-                        lineFeature.vici = {
-                            expire: feature.properties.line.expire,
-                            markerId: feature.id,
-                            kind: feature.properties.line.kind
-                        };
-
-                        lineFeature.setId(feature.id);
-                        selectAndSetLineStyle(lineFeature);
-                        vectorSourceLines.addFeature(lineFeature);
-
-                    } else if (vectorSourceLines.getFeatureById(feature.id).vici.expire <= session.zoomlevel) {
-                        // existing line, update geometry:
-                        let lineFeature = vectorSourceLines.getFeatureById(feature.id);
-                        lineFeature.setGeometry(getOLLineGeometry(feature.geometry.geometries));
-                        lineFeature.vici.expire = feature.properties.line.expire;
-                    }
-
-                }
-
-
-            }
-
+        function finishLoad() {
             if (!mapState.initialized) {
                 if (session.selectedMarkerId && !options.followFocus) {
                     updateInfobox(vectorSourceMarkers.getFeatureById(session.selectedMarkerId));
@@ -794,6 +828,9 @@ function ViciWidget(element, options) {
                     }
                 }
                 mapState.initialized = true;
+                if (options.fitToData) {
+                    updateLines();
+                }
             }
 
             updateSlideshowVisibility();
@@ -804,13 +841,17 @@ function ViciWidget(element, options) {
         if (geojsonAbort) {
             geojsonAbort.abort();
         }
-        geojsonAbort = new AbortController();
+        const request = new AbortController();
+        geojsonAbort = request;
 
-        fetch(baseUrl + "/geojson.php?bounds=" + snappedView.bounds + "&zoom=" + snappedView.zoom + mapState.modelParam + mapState.perspectiveParam + mapState.langReq + mapState.requireParam + mapState.tagParam + mapState.identifierParam, {
+        const viewParams = collection ? 'flat' : 'bounds=' + snappedView.bounds + '&zoom=' + snappedView.zoom + mapState.modelParam;
+        const requireParam = !mapState.initialized && options.setUrl && session.selectedMarkerId
+            ? '&require=' + session.selectedMarkerId : mapState.requireParam;
+        fetch(baseUrl + '/geojson.php?' + viewParams + dataParams + requireParam + lightParams, {
             headers: {
                 'X-Vici-Token': options.viciToken
             },
-            signal: geojsonAbort.signal
+            signal: request.signal
         })
         .then(response => {
             if (!response.ok) {
@@ -819,21 +860,31 @@ function ViciWidget(element, options) {
             return response.json();
         })
         .then(d => {
-            setFeatures(d);
-            mapState.lastViewKey = viewKey;
-            // flat collections small enough stay readable with every
-            // marker at full size; larger ones use zoom-scaled icons
-            if (options.model === 'flat') {
-                mapState.alwaysLargeIcons =
-                    vectorSourceMarkers.getFeatures().length <= FLAT_LARGE_ICONS_LIMIT;
-                redrawMarkers();
+            if (request.signal.aborted) {
+                return;
             }
+            if (collection) {
+                const count = light ? d.points.length : d.features.length;
+                mapState.alwaysLargeIcons = options.alwaysLargeIcons === true || count <= FLAT_LARGE_ICONS_LIMIT;
+            }
+            if (light) {
+                addLightMarkers(d);
+            } else {
+                setFeatures(d);
+            }
+            finishLoad();
+            mapState.lastViewKey = viewKey;
         })
         .catch(err => {
             if (err && err.name === 'AbortError') {
                 return; // superseded by a newer request
             }
             console.error('geojson fetch failed:', err);
+        })
+        .finally(() => {
+            if (geojsonAbort === request) {
+                geojsonAbort = null;
+            }
         });
     }
 
@@ -857,7 +908,7 @@ function ViciWidget(element, options) {
 
         if (foundFeature) {
             if (foundFeature.vici.markerId) {
-                let marker = vectorSourceMarkers.getFeatureById(foundFeature.vici.markerId);
+                let marker = lineMarker(foundFeature.vici.markerId);
                 updateInfobox(marker);
             } else {
                 updateInfobox(foundFeature);
@@ -885,7 +936,8 @@ function ViciWidget(element, options) {
             session.center.lat = center[1];
             session.center.lng = center[0];
 
-            if (session.selectedMarkerId && vectorSourceMarkers.getFeatureById(session.selectedMarkerId) && !options.followFocus) {
+            if (session.selectedMarkerId && !lineAnchors.has(session.selectedMarkerId) &&
+                    vectorSourceMarkers.getFeatureById(session.selectedMarkerId) && !options.followFocus) {
                 if (! ol.extent.containsExtent(extent, vectorSourceMarkers.getFeatureById(session.selectedMarkerId).getGeometry().getExtent())) {
                     deselectMarker(vectorSourceMarkers.getFeatureById(session.selectedMarkerId));
                 }
@@ -897,6 +949,7 @@ function ViciWidget(element, options) {
                 redrawMarkers();
             }
             updateDataLayer();
+            updateLines();
             getHighlights();
             updateSlideshowVisibility();
             storeSession();
@@ -904,12 +957,7 @@ function ViciWidget(element, options) {
     });
 
     function redrawMarkers() {
-        vectorSourceMarkers.forEachFeature(function(marker) {
-            marker.setStyle(new ol.style.Style({
-                zIndex: marker.vici.id === session.selectedMarkerId ? marker.vici.zIndex + 15 : marker.vici.zIndex,
-                image: selectIcon(marker, marker.vici.id === session.selectedMarkerId)
-            }));
-        });
+        vectorSourceMarkers.forEachFeature(styleMarker);
 
         // update visibility of line, based on marker visibility:
         vectorSourceLines.forEachFeature(function(lineFeature) {
@@ -918,6 +966,9 @@ function ViciWidget(element, options) {
     }
 
     function deselectMarker(marker) {
+        if (detailAbort) {
+            detailAbort.abort();
+        }
         if (marker) {
             marker.setStyle(new ol.style.Style({
                 zIndex: marker.vici.zIndex,
@@ -1141,8 +1192,26 @@ function ViciWidget(element, options) {
     displaybox.appendChild(highlightsbox);
 
 
-    // updates the display of selected marker
-    function updateInfobox(feature) {
+    async function loadDetails(marker, signal) {
+        const response = await fetch(baseUrl + '/geojson.php?pointsOnly&focus=' + marker.id + dataParams, {
+            headers: { 'X-Vici-Token': options.viciToken }, signal
+        });
+        if (!response.ok) {
+            throw new Error('geojson.php returned ' + response.status);
+        }
+        const detail = (await response.json()).features.find(f => f.id === marker.id);
+        if (!detail) {
+            throw new Error('No details for marker ' + marker.id);
+        }
+        const p = detail.properties;
+        Object.assign(marker, {
+            title: p.title, html: p.summary, picture: p.img, url: p.url,
+            identified: p.identified, visible: p.isvisible === 1, photos: p.photos,
+            needsDetails: false
+        });
+    }
+
+    async function updateInfobox(feature) {
         // a previously selected marker is not always in the result set
         // (e.g. tag-filtered theme pages); nothing to show then
         if (!feature || !feature.vici) {
@@ -1158,9 +1227,15 @@ function ViciWidget(element, options) {
                 return;
             }
             if ((feature.getId() === session.selectedMarkerId) || options.followFocus) {
+                if (!markerData.url) {
+                    return; // first click is still loading the target
+                }
                 window.location.href = markerData.url;
                 return;
             }
+        }
+        if (detailAbort) {
+            detailAbort.abort();
         }
         if (session.selectedMarkerId && vectorSourceMarkers.getFeatureById(session.selectedMarkerId)) {
             let previouslySelectedMarker = vectorSourceMarkers.getFeatureById(session.selectedMarkerId);
@@ -1173,9 +1248,34 @@ function ViciWidget(element, options) {
         session.selectedMarkerId = feature.getId();
 
         feature.setStyle(new ol.style.Style({
-            zIndex: feature.getStyle().getZIndex() +15,
+            zIndex: markerData.zIndex + 15,
             image: selectIcon(feature, true)
         }));
+
+        if (markerData.needsDetails) {
+            const request = new AbortController();
+            detailAbort = request;
+            infobox.innerHTML = '';
+            if (typeof options.selectionFunc === 'function') {
+                options.selectionFunc(null);
+            }
+            try {
+                await loadDetails(markerData, request.signal);
+            } catch (err) {
+                if (!request.signal.aborted) {
+                    console.error('Marker details failed:', err);
+                    deselectMarker(feature);
+                }
+                return;
+            } finally {
+                if (detailAbort === request) {
+                    detailAbort = null;
+                }
+            }
+            if (request.signal.aborted || session.selectedMarkerId !== markerData.id) {
+                return;
+            }
+        }
 
         if(typeof options.selectionFunc === 'function') {
             options.selectionFunc(markerData);

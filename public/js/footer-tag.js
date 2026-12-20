@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         },
         model: "flat",
+        light: true,
         tagFilter: window.tagFilter,
         identifierFilter: window.identifierFilter,
         fitToData: true,

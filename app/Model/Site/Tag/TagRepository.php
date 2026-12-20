@@ -4,6 +4,7 @@ namespace Vici\Model\Site\Tag;
 
 use PDO;
 use Vici\DB\DBConnector;
+use Vici\Model\Site\SiteCollection;
 
 /**
  * Tags and theme pages; see TAGS.md. A label identifies exactly one tag
@@ -512,7 +513,7 @@ class TagRepository
              JOIN points p ON p.pnt_id = l.ptl_pnt
              LEFT JOIN psummaries s ON s.psum_pnt_id = p.pnt_id AND s.psum_lang = :lang
              WHERE l.ptl_tag = :tag AND p.pnt_hide = 0
-             ORDER BY title"
+             ORDER BY title, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
         );
         $stmt->execute(['tag' => $tagId, 'lang' => $lang]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

@@ -48,7 +48,8 @@
             <div class="tagpage-results">
                 {if $identifier_sites->count() > 0}
                 <div class="sitelist">
-                    <h2>{$identifier_sites_heading|default:"Places with this identifier"} ({$identifier_sites->count()})</h2>
+                    <h2>{$identifier_sites_heading|default:"Places with this identifier"} ({$identifier_sites->count()}{if !empty($site_list_notice)}+{/if})</h2>
+                    {if !empty($site_list_notice)}<p class="vici-hint">{$site_list_notice|escape}</p>{/if}
                     <ul>
                         {foreach $identifier_sites as $site}
                         <li>{include file="include/site_list_item.tpl"}</li>
