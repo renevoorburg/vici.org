@@ -13,13 +13,6 @@ function editPage() {
                     [ 'Link', 'Unlink'] , [ 'Source']
                 ]
         });
-
-    CKEDITOR.stylesSet.add( 'my_styles',
-        [
-            // Block-level styles
-            { name : 'Subheading 1', element : 'h2', styles : { 'font-size' : '1.4em', 'font-weight' : 'normal', 'border-bottom': '1px solid #AAA'} },
-            { name : 'Subheading 2' , element : 'h3', styles : { 'font-weight' : 'bold' , 'font-size' : '1.2em' }}
-        ]);
 }
 
 function MapWidget(canvas, positionField, lng, lat, markerType) {

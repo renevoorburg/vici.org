@@ -234,7 +234,7 @@
                 height: "220",
                 stylesSet : 'my_styles',
                 toolbar: [
-                    [ 'Undo', 'Redo' ], [ 'Format'],
+                    [ 'Undo', 'Redo' ], [ 'Format', 'Styles'],
                     [ 'Bold', 'Italic', '-', 'NumberedList', 'BulletedList'],
                     [ 'Link', 'Unlink'] , [ 'Source']
                 ]

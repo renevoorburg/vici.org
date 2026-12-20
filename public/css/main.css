@@ -1568,10 +1568,8 @@ altcha-widget {
     margin-top: -0.4rem;
 }
 .vici-panel {
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 0.375rem;
-    padding: 1rem;
+    border-left: 4px solid #1e3a8a;
+    padding-left: 1rem;
     margin: 1rem 0;
 }
 

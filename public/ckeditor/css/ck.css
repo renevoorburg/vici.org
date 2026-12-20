@@ -33,3 +33,19 @@ blockquote { font-variant: small-caps; font-family: 'Times New Roman', Times, se
 /* same h2/h3 as main.css: blue, semibold, no underline border */
 h2 { font-weight: 600; font-size: 1.25em; line-height: 1.75; margin: 0; color: #1e3a8a }
 h3 { font-weight: 500; font-size: 1.125em; line-height: 1.75; margin: 0; color: #1e3a8a }
+
+/* same subtle callout as .vici-panel in main.css */
+.vici-panel {
+    border-left: 4px solid #1e3a8a;
+    padding-left: 1rem;
+    margin: 1rem 0;
+}
+
+/* keep the styles dropdown compact: its preview must not render as a panel */
+.cke_panel_block .vici-panel {
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    margin: 0;
+}
