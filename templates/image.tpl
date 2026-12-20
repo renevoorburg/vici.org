@@ -43,7 +43,7 @@
     <nav class="edit-menu">
         <a href="/editimage/{$image->id}">{$edit_description_label|default:"Edit description"}</a>
         {if !$image->isPublished}<span class="edit-menu-status">{$hidden_label|default:"hidden"}</span>{/if}
-        {if $is_admin}
+        {if $can_hide}
         <form method="post" action="" class="edit-menu-form">
             <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
             <button type="submit" name="toggle_hidden" value="1" class="edit-menu-danger">
