@@ -384,7 +384,7 @@ return [
     'Interactive archaeological atlas of antiquity: explore hundreds of thousands of archaeological places, monuments and finds on an interactive map.' => 'Atlas archéologique interactif de l’antiquité : explorez des centaines de milliers de lieux archéologiques, monuments et découvertes sur une carte interactive.',
 
     // access control page:
-    'Access control' => 'Gestion des accès',
+    'IP blocks' => 'Blocages IP',
     'Blocked subnets' => 'Sous-réseaux bloqués',
     'Subnets' => 'Sous-réseaux',
     'Address' => 'Adresse',
@@ -453,8 +453,12 @@ return [
     'Theme page' => 'Page thématique',
     'Nearby places' => 'Lieux à proximité',
     'Places with this tag' => 'Lieux avec ce tag',
+    'Only the first %d places are listed.' => 'La liste ne présente que les %d premiers lieux.',
     'The map below shows the places carrying this tag.' => 'La carte ci-dessous montre les lieux associés à ce tag.',
     'No published places carry this tag.' => 'Aucun lieu publié n’est associé à ce tag.',
+    'Places with this identifier' => 'Lieux avec cet identifiant',
+    'The map below shows the places carrying this identifier.' => 'La carte ci-dessous montre les lieux porteurs de cet identifiant.',
+    'No published places carry this identifier.' => 'Aucun lieu publié ne porte cet identifiant.',
     'Add a place to this map?' => 'Ajouter un lieu à cette carte ?',
     'Tag place with' => 'Associez un lieu au tag',
     'Tag place (and image) with' => 'Associez un lieu (et son image) au tag',

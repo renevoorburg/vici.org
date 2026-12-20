@@ -19,8 +19,9 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         },
         model: "flat",
+        light: true,
         tagFilter: window.tagFilter,
-        alwaysLargeIcons: true,
+        identifierFilter: window.identifierFilter,
         fitToData: true,
         showFilter: false,
         filter: { visibility: "anyVisibility", era: "anyEra" },

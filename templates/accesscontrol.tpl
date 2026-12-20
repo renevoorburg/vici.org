@@ -4,7 +4,7 @@
     <div class="hr"></div>
     <main class="margin">
 
-    <h1>{$accesscontrol_title|default:"Access control"}</h1>
+    <h1>{$accesscontrol_title|default:"IP blocks"}</h1>
 
     <h2>{$subnet_blocks_label|default:"Blocked subnets"}</h2>
     <table class="stats-table">

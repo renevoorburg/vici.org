@@ -97,6 +97,7 @@ class TagThemePage extends PageRenderer
         // an admin-set tl_title replaces the tag label as the page heading
         $pageTitle = trim((string)($row['tl_title'] ?? '')) !== '' ? $row['tl_title'] : $row['tl_label'];
         $sites = $this->tagRepo->getSitesForTag($tagId, $row['tl_lang']);
+        $this->limitSiteList($sites);
         $tag = $this->tagRepo->getTag($tagId);
         $ogImage = $this->representativeImage($tagId);
         $modified = !empty($row['tl_modified']) ? date('Y-m-d\TH:i:sP', strtotime($row['tl_modified'])) : null;
@@ -194,6 +195,7 @@ class TagThemePage extends PageRenderer
         $intro = $this->tagRepo->getPreferredDescr($tagId, $langChain)
             ?? $session->translator->get('The map below shows the places carrying this tag.');
         $sites = $this->siteRepo->findByTag($tagId);
+        $this->limitSiteList($sites);
         $base = rtrim($session->getViciBase(), '/');
         $canonicalUrl = $base . '/tag/' . $tagId;
         $metaDescription = mb_strimwidth($pageTitle . ' — ' . $intro, 0, 160, '');

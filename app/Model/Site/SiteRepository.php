@@ -180,9 +180,32 @@ class SiteRepository
             self::getBaseSelect() . "
             JOIN pnt_tag_lnk l ON l.ptl_pnt = p.pnt_id
             WHERE l.ptl_tag = :tag AND p.pnt_hide = 0
-            ORDER BY p.pnt_name"
+            ORDER BY p.pnt_name, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
         );
         $stmt->execute(['tag' => $tagId]);
+        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $sites = [];
+        foreach ($result as $row) {
+            $sites[] = $this->mapRowToSite($row, $row['pnt_id']);
+        }
+        return new SiteCollection($sites);
+    }
+
+    /**
+     * Published sites carrying an identifier of the given type, for the
+     * /identifier/{key} collection page. A site can hold several values
+     * under one type, hence the IN-subquery rather than a join (which
+     * would emit the site once per value).
+     */
+    public function findByIdentifierType(int $typeId): SiteCollection
+    {
+        $stmt = $this->db->prepare(
+            self::getBaseSelect() . "
+            WHERE p.pnt_hide = 0
+              AND p.pnt_id IN (SELECT pxl_pnt FROM pnt_extid_lnk WHERE pxl_type = :type)
+            ORDER BY p.pnt_name, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
+        );
+        $stmt->execute(['type' => $typeId]);
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $sites = [];
         foreach ($result as $row) {
@@ -261,9 +284,8 @@ class SiteRepository
             " . ($skipTag !== null
                 ? "AND p.pnt_id NOT IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ?)"
                 : "") . "
-            ORDER BY rs.relevance_score DESC
-            LIMIT 500
-        ";
+            ORDER BY rs.relevance_score DESC, p.pnt_id
+            LIMIT " . SiteCollection::LIST_FETCH;
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$query, $query, $query, $query, $query, $query, $query, $query, $query, $query, ...$placeParams, ...($onlyTag !== null ? [$onlyTag] : []), ...($skipTag !== null ? [$skipTag] : [])]);
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -358,6 +380,49 @@ class SiteRepository
         if ($strict) {
             $stmt->bindValue('tagi', $tagId, PDO::PARAM_INT);
         }
+        $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        $highlights = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $highlights[] = [
+                'id' => (int)$row['pnt_id'],
+                'title' => $row['psum_pnt_name'] !== null && $row['psum_pnt_name'] !== ''
+                    ? $row['psum_pnt_name'] : $row['pnt_name'],
+                'summary' => $row['psum_short'] !== null && $row['psum_short'] !== ''
+                    ? $row['psum_short'] : $row['pnt_dflt_short'],
+                'kind' => (int)$row['pnt_kind'],
+                'img' => $row['img_path'],
+            ];
+        }
+        return $highlights;
+    }
+
+    /**
+     * Highlights for an /identifier/{key} page, server-side rendered like
+     * getTagHighlights: non-hidden points carrying the identifier type
+     * that are promoted or have a default image. Identifiers have no
+     * strict-images variant.
+     */
+    public function getIdentifierHighlights(int $typeId, string $lang, int $limit = 6): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT pnt_id, pnt_name, pnt_kind, pnt_dflt_short, psum_pnt_name, psum_short,
+                    (SELECT i.img_path FROM pnt_img_lnk pl
+                     JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 AND i.img_path <> ''
+                     WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1
+                     ORDER BY pl.pil_img LIMIT 1) AS img_path
+             FROM points
+             LEFT JOIN psummaries ON pnt_id = psum_pnt_id AND psum_lang = :lang
+             WHERE pnt_hide = 0
+               AND pnt_id IN (SELECT pxl_pnt FROM pnt_extid_lnk WHERE pxl_type = :type)
+               AND ((pnt_promote = 1) OR EXISTS (
+                     SELECT 1 FROM pnt_img_lnk pchk
+                     WHERE pchk.pil_pnt = pnt_id AND pchk.pil_dflt = 1))
+             ORDER BY pnt_promote DESC, pnt_id
+             LIMIT :limit"
+        );
+        $stmt->bindValue('lang', $lang);
+        $stmt->bindValue('type', $typeId, PDO::PARAM_INT);
         $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
         $highlights = [];

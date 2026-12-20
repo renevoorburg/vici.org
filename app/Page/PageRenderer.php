@@ -3,6 +3,7 @@
 namespace Vici\Page;
 
 use Smarty;
+use Vici\Model\Site\SiteCollection;
 use Vici\Session\Session;
 
 class PageRenderer extends Smarty
@@ -75,6 +76,17 @@ class PageRenderer extends Smarty
                     ->hasVisibleCreation($user->getId()));
         }
             
+    }
+
+    protected function limitSiteList(SiteCollection|array &$sites): void
+    {
+        if (count($sites) > SiteCollection::LIST_LIMIT) {
+            unset($sites[SiteCollection::LIST_LIMIT]);
+            $this->assign('site_list_notice', sprintf(
+                $this->session->translator->get('Only the first %d places are listed.'),
+                SiteCollection::LIST_LIMIT
+            ));
+        }
     }
 
     public function setTemplate(string $template): self

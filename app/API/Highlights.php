@@ -45,7 +45,16 @@ class Highlights extends APICall
 
         // either we focus on the center of the map or we read out the 'focus' parameter:
         $centerLat = $minLat + ($maxLat - $minLat) / 2;
-        $centerLng = $minLng + ($maxLng - $minLng) / 2;
+        // Bounds may cross the antimeridian (west > east); their centre is
+        // then on the wrapped axis rather than halfway between both values.
+        $lngSpan = $maxLng >= $minLng ? $maxLng - $minLng : $maxLng - $minLng + 360;
+        $centerLng = $minLng + $lngSpan / 2;
+        if ($centerLng > 180) {
+            $centerLng -= 360;
+        }
+        $lngBoundsSQL = $minLng <= $maxLng
+            ? 'pnt_lng > :minlng AND pnt_lng < :maxlng'
+            : '(pnt_lng > :minlng OR pnt_lng < :maxlng)';
         // strongly prefer points close to the map center, but keep a light
         // random element: squaring the distance makes far points win much
         // less often (2× farther ≈ 12.5% chance), while nearby points still
@@ -102,6 +111,16 @@ class Highlights extends APICall
             ? " AND EXISTS (SELECT 1 FROM pnt_extid_lnk e JOIN extid_types t ON t.ext_id = e.pxl_type AND t.ext_key = '" . preg_replace('/[^a-z0-9_-]/i', '', $perspective) . "' WHERE e.pxl_pnt = pnt_id) "
             : '';
 
+        // identifier collection pages (/identifier/{key}) restrict to points
+        // carrying the identifier type — same treatment as the tag filter
+        // (markers keep their internal links, zoom restriction dropped)
+        $identifierKey = isset($_GET['identifier']) && is_string($_GET['identifier']) ? $_GET['identifier'] : '';
+        $identifierType = $identifierKey !== '' ? $typeRepo->byKey($identifierKey) : null;
+        if ($identifierType !== null && $identifierType->isDisplayable()) {
+            $extraSQL .= ' AND pnt_id IN (SELECT pxl_pnt FROM pnt_extid_lnk WHERE pxl_type = ' . $identifierType->id . ')';
+            $useZoomRestriction = false;
+        }
+
         // . "(POW($centerLat - pnt_lat, 2) + POW(($centerLng - pnt_lng)*1.6, 2))/(pkind_zindex + 40*pnt_promote) AS distance "
 
         $zoomRestrictSQL = $useZoomRestriction ? "AND (pkind_low <= :zoom) " : '';
@@ -127,7 +146,7 @@ class Highlights extends APICall
                 . "FROM points "
                 . "LEFT JOIN psummaries ON pnt_id = psum_pnt_id AND psum_lang = :lang "
                 . "LEFT JOIN pkinds ON pkinds.pkind_id=points.pnt_kind "
-                . "WHERE (pnt_lat > :minlat) AND (pnt_lat < :maxlat) AND (pnt_lng > :minlng) AND (pnt_lng < :maxlng) "
+                . "WHERE (pnt_lat > :minlat) AND (pnt_lat < :maxlat) AND ($lngBoundsSQL) "
                 .      "AND (pnt_hide=0) " . $zoomRestrictSQL
                 .      "AND ((pnt_promote=1) OR EXISTS (SELECT 1 FROM pnt_img_lnk pchk WHERE pchk.pil_pnt = pnt_id AND pchk.pil_dflt = 1)) "
                 .      "AND pnt_id != :exclude "

@@ -391,7 +391,7 @@ return [
     'Interactive archaeological atlas of antiquity: explore hundreds of thousands of archaeological places, monuments and finds on an interactive map.' => 'Interactieve archeologische atlas van de oudheid: verken honderdduizenden archeologische plaatsen, monumenten en vondsten op een interactieve kaart.',
 
     // access control page:
-    'Access control' => 'Toegangsbeheer',
+    'IP blocks' => 'IP-blokkades',
     'Blocked subnets' => 'Geblokkeerde subnetten',
     'Subnets' => 'Subnetten',
     'Address' => 'Adres',
@@ -480,8 +480,12 @@ return [
     'Theme page' => 'Themapagina',
     'Nearby places' => 'Plaatsen in de buurt',
     'Places with this tag' => 'Plaatsen met deze tag',
+    'Only the first %d places are listed.' => 'De lijst toont alleen de eerste %d plaatsen.',
     'The map below shows the places carrying this tag.' => 'Op de kaart hieronder staan de plaatsen met deze tag.',
     'No published places carry this tag.' => 'Er zijn geen gepubliceerde plaatsen met deze tag.',
+    'Places with this identifier' => 'Plaatsen met deze identifier',
+    'The map below shows the places carrying this identifier.' => 'Op de kaart hieronder staan de plaatsen met deze identifier.',
+    'No published places carry this identifier.' => 'Er zijn geen gepubliceerde plaatsen met deze identifier.',
     'Add a place to this map?' => 'Plaats toevoegen aan deze kaart?',
     'Tag place with' => 'Tag plaats met',
     'Tag place (and image) with' => 'Tag plaats (en afbeelding) met',

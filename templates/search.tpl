@@ -46,6 +46,7 @@
     {if $sites->count() > 0}
         <div class="sitelist">
             <h2>{$search_results_label|default:"Found places"}</h2>
+            {if !empty($site_list_notice)}<p class="vici-hint">{$site_list_notice|escape}</p>{/if}
             <ul>
                 {foreach from=$sites item=site}
                     <li>
@@ -58,4 +59,3 @@
 
     </main>
 {/block}    
-
