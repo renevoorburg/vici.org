@@ -22,7 +22,7 @@ function ViciWidget(element, options) {
         let rawSW = ol.proj.toLonLat([extent[0], extent[1]]);
         let rawNE = ol.proj.toLonLat([extent[2], extent[3]]);
         // A wrapped or world-wide viewport cannot be represented by one west/east pair.
-        if (rawSW[0] >= rawNE[0] || extent[2] - extent[0] >= 40075016) {
+        if (rawSW[0] >= rawNE[0] || extent[2] - extent[0] >= worldWidth) {
             rawSW[0] = -180;
             rawNE[0] = 180;
         }
@@ -62,6 +62,7 @@ function ViciWidget(element, options) {
     }
 
     let baseUrl = (options.baseUrl) ? options.baseUrl : "https://vici.org";
+    const worldWidth = ol.proj.get('EPSG:3857').getExtent()[2] * 2;
 
     let lang =  (options.lang) ? options.lang : (navigator.language || navigator.userLanguage).substring(0, 2) ;
     if (["de", "en", "fr", "nl"].indexOf(lang) < 0) lang = "en";
@@ -1071,6 +1072,12 @@ function ViciWidget(element, options) {
             // no snapping for highlights
             let SW = ol.proj.toLonLat([extent[0], extent[1]]);
             let NE = ol.proj.toLonLat([extent[2], extent[3]]);
+            // A world-wide view is requested as -180..180; a narrow view may
+            // legitimately cross the antimeridian and is handled server-side.
+            if (extent[2] - extent[0] >= worldWidth) {
+                SW[0] = -180;
+                NE[0] = 180;
+            }
             let bounds = SW[1] + "," + SW[0] + "," + NE[1] + "," + NE[0];
 
             let requrl = baseUrl + "/highlight.php?numeric" + mapState.perspectiveParam + "&bounds=" + bounds + "&zoom=" + zoomlevel + "&n=" + mapState.numHighlights + "&era=" + session.filter.era + "&visibility=" + session.filter.visibility + mapState.langReq + mapState.tagParam + mapState.identifierParam;
