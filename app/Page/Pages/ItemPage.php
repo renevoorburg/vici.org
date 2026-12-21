@@ -32,15 +32,15 @@ class ItemPage extends PageRenderer
         // hidden sites are only visible to admins and their confirmed creator
         $user = $session->hasUser() ? $session->getUser() : null;
         $isAdmin = $user !== null && $user->isAdmin();
-        $isCreator = $user !== null && $site !== null
+        $isCreator = $user !== null && $site !== null && $site->creator !== null
             && $site->creator->getId() === $user->getId();
         $canHide = $site !== null && ($isAdmin
             || ($isCreator && $user->isConfirmed()));
 
         // visibility toggle (POST to avoid accidental triggers via prefetch/links)
-        if ($canHide && $site !== null && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_hidden'])
+        if ($canHide && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_hidden'])
             && $session->isCsrfTokenValid($_POST['csrf_token'] ?? null)) {
-            $siteRepo->setHidden($site->id, $site->isPublished);
+            $siteRepo->setHidden($site->id, $site->isPublished, $user->getId());
             header('Location: /vici/' . $site->id);
             exit;
         }
@@ -95,8 +95,8 @@ class ItemPage extends PageRenderer
         $preferredLocaleLanguage = $site->locales->preferredLocaleLanguage($session->getLanguageChain());
 
         $this->assign('mainSite', $site);
-        if ($isAdmin) {
-            // hidden linked images, so admins can find and unhide them
+        if ($canHide) {
+            // hidden linked images, so admins and the creator can find and unhide them
             $imageRepo = new \Vici\Model\Site\Image\ImageRepository($db);
             $this->assign('hidden_images', $imageRepo->findHiddenBySite($site->id));
         }

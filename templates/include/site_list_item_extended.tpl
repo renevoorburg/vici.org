@@ -9,10 +9,10 @@
         
             <div class="sitelistmetadata">
         {if ($site->updateDate|date_format:"%Y-%m-%d") ne ($site->createDate|date_format:"%Y-%m-%d")}
-            {$last_edit_date_label|default:"Last edit"} {$site->updateDate|date_format:"%Y-%m-%d"} {$by_label|default:"by"} {$site->updater->getRealName()}
+            {$last_edit_date_label|default:"Last edit"} {$site->updateDate|date_format:"%Y-%m-%d"}{if $site->updater} {$by_label|default:"by"} {$site->updater->getRealName()}{/if}
             <br>
         {/if}
-        {$site_create_date_label|default:"Date added"} {$site->createDate|date_format:"%Y-%m-%d"} {$by_label|default:"by"} {$site->creator->getRealName()}
+        {$site_create_date_label|default:"Date added"} {$site->createDate|date_format:"%Y-%m-%d"}{if $site->creator} {$by_label|default:"by"} {$site->creator->getRealName()}{/if}
             </div>
     </span>
 </span>

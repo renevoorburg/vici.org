@@ -355,7 +355,7 @@ return [
     'The fields below are shown on your public profile page:' => 'De velden hieronder zijn zichtbaar op jouw openbare profielpagina:',
     'view your profile' => 'bekijk je profiel',
     'Back to the map' => 'Terug naar de kaart',
-    'This place is hidden and only visible to administrators.' => 'Deze plaats is verborgen en alleen zichtbaar voor beheerders.',
+    'This place is hidden and only visible to its creator and administrators.' => 'Deze plaats is verborgen en alleen zichtbaar voor de toevoeger en beheerders.',
     'Hide place' => 'Plaats verbergen',
     'Unhide place' => 'Plaats weer tonen',
     'Hide image' => 'Afbeelding verbergen',

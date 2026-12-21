@@ -44,10 +44,10 @@ class ImagePage extends PageRenderer
         $canHide = $image !== null && ($isAdmin
             || ($isUploader && $user->isConfirmed()));
 
-        if ($canHide && $image !== null && $_SERVER['REQUEST_METHOD'] === 'POST'
+        if ($canHide && $_SERVER['REQUEST_METHOD'] === 'POST'
             && isset($_POST['toggle_hidden'])
             && $session->isCsrfTokenValid($_POST['csrf_token'] ?? null)) {
-            $imageRepo->setHidden($image->id, $image->isPublished);
+            $imageRepo->setHidden($image->id, $image->isPublished, $user->getId());
             header('Location: /image/' . $image->id);
             exit;
         }

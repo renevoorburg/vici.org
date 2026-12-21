@@ -284,7 +284,8 @@ class RDF extends APICall
             $personUri = $this->personUri($site->creator->getId(), $site->creator->getRealName());
             echo '  sdo:creator <', $personUri, '> ;', "\n";
         }
-        if ($site->updater && $site->updater->getRealName() && $site->updater->getId() !== $site->creator->getId()) {
+        if ($site->updater && $site->updater->getRealName()
+            && ($site->creator === null || $site->updater->getId() !== $site->creator->getId())) {
             $personUri = $this->personUri($site->updater->getId(), $site->updater->getRealName());
             echo '  sdo:editor <', $personUri, '> ;', "\n";
         }

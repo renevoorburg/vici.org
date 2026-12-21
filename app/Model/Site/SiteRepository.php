@@ -160,9 +160,11 @@ class SiteRepository
 
     public function findByImage(int $imageId, bool $isPublished = true): SiteCollection
     {
+        $publishedSql = $isPublished ? 'AND p.pnt_hide = 0' : '';
         $stmt = $this->db->prepare(
             self::getBaseSelect() . " 
-            WHERE pnt_id IN (SELECT pil_pnt FROM pnt_img_lnk WHERE pil_img = :imageId)"
+            WHERE p.pnt_id IN (SELECT pil_pnt FROM pnt_img_lnk WHERE pil_img = :imageId)
+            $publishedSql"
         );
         $stmt->execute(['imageId' => $imageId]);
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -535,8 +537,8 @@ class SiteRepository
             }
         });
 
-        $site->creator = $userRepo->findById($row['creator']);
-        $site->updater = $userRepo->findById($row['updater']);
+        $site->creator = $row['creator'] !== null ? $userRepo->findById((int)$row['creator']) : null;
+        $site->updater = $row['updater'] !== null ? $userRepo->findById((int)$row['updater']) : null;
         $site->createDate = $row['createDate'];
         $site->updateDate = $row['updateDate'];
         return $site;
@@ -579,10 +581,26 @@ class SiteRepository
         return $id;
     }
 
-    public function setHidden(int $siteId, bool $hidden): void
+    /* pass the site's current published state; toggles pnt_hide */
+    public function setHidden(int $siteId, bool $currentlyPublished, ?int $userId = null): void
     {
-        $this->db->prepare("UPDATE points SET pnt_hide = :hide WHERE pnt_id = :id")
-            ->execute(['hide' => $hidden ? 1 : 0, 'id' => $siteId]);
+        if ($userId === null) {
+            $this->db->prepare("UPDATE points SET pnt_hide = :hide WHERE pnt_id = :id")
+                ->execute(['hide' => $currentlyPublished ? 1 : 0, 'id' => $siteId]);
+            return;
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare("UPDATE points SET pnt_hide = :hide WHERE pnt_id = :id")
+                ->execute(['hide' => $currentlyPublished ? 1 : 0, 'id' => $siteId]);
+            $this->db->prepare("UPDATE pmetadata SET pmeta_editor = :editor, pmeta_edit_date = NOW() WHERE pmeta_pnt_id = :id")
+                ->execute(['editor' => $userId, 'id' => $siteId]);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
     }
 
     /**

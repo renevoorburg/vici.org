@@ -348,7 +348,7 @@ return [
     'The fields below are shown on your public profile page:' => 'Les champs ci-dessous sont visibles sur votre page de profil public :',
     'view your profile' => 'voir votre profil',
     'Back to the map' => 'Retour à la carte',
-    'This place is hidden and only visible to administrators.' => 'Ce lieu est masqué et visible uniquement par les administrateurs.',
+    'This place is hidden and only visible to its creator and administrators.' => 'Ce lieu est masqué et visible uniquement par son créateur et les administrateurs.',
     'Hide place' => 'Masquer le lieu',
     'Unhide place' => 'Rendre le lieu visible',
     'Hide image' => 'Masquer l\'image',
