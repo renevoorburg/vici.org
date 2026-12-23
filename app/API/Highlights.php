@@ -90,11 +90,11 @@ class Highlights extends APICall
         $tagId = 0;
         if (isset($_GET['tag']) && (int)$_GET['tag'] > 0) {
             $tagId = (int)$_GET['tag'];
-            $extraSQL .= ' AND pnt_id IN (' . TagSelection::siteIds($tagId) . ')';
             $useZoomRestriction = false;
             $st = $this->db->prepare("SELECT tag_img_strict FROM tags WHERE tag_id = ?");
             $st->execute([$tagId]);
             $strictTag = (bool)$st->fetchColumn();
+            $extraSQL .= ' AND pnt_id IN (' . TagSelection::siteIds($tagId, $strictTag) . ')';
         }
 
         //  A 'perspective' shows only markers that have a specified external identifier.

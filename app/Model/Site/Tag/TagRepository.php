@@ -464,7 +464,7 @@ class TagRepository
     }
 
     /**
-     * Prefer a tagged image on a published site, even if only the image carries the tag.
+     * Prefer a tagged image on a published site eligible for this tag page.
      */
     public function getRepresentativeImage(int $tagId): ?string
     {
@@ -476,7 +476,7 @@ class TagRepository
              JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
              LEFT JOIN img_tag_lnk it ON it.itl_img = l.pil_img AND it.itl_tag = $tagId
              WHERE p.pnt_hide = 0 AND $eligible
-               AND p.pnt_id IN (" . TagSelection::siteIds($tagId) . ")
+               AND p.pnt_id IN (" . TagSelection::siteIds($tagId, $strict) . ")
              ORDER BY it.itl_img IS NULL, p.pnt_id, l.pil_dflt DESC, l.pil_img LIMIT 1"
         );
         $path = $stmt->fetchColumn();
@@ -490,11 +490,12 @@ class TagRepository
      */
     public function getSitesForTag(int $tagId, string $lang): array
     {
+        $siteIds = TagSelection::siteIds($tagId, $this->isImgStrict($tagId));
         $stmt = $this->db->prepare(
             "SELECT p.pnt_id, COALESCE(s.psum_pnt_name, p.pnt_name) AS title
              FROM points p
              LEFT JOIN psummaries s ON s.psum_pnt_id = p.pnt_id AND s.psum_lang = :lang
-             WHERE p.pnt_hide = 0 AND p.pnt_id IN (" . TagSelection::siteIds($tagId) . ")
+             WHERE p.pnt_hide = 0 AND p.pnt_id IN ($siteIds)
              ORDER BY title, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
         );
         $stmt->execute(['lang' => $lang]);
@@ -640,8 +641,7 @@ class TagRepository
     }
 
     /**
-     * Strict tag pages only show images that carry the tag themselves
-     * (highlights, slideshow, marker image, og:image). Off by default.
+     * Strict tag pages require a direct tag on places and on any images shown.
      */
     public function isImgStrict(int $tagId): bool
     {

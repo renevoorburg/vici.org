@@ -138,7 +138,7 @@ class TagThemePage extends PageRenderer
         }
 
         $hintLabel = $this->tagRepo->getPreferredLabel($tagId, $session->getLanguageChain());
-        $this->assignContribHint($session, trim((string)($hintLabel['tl_label'] ?? $row['tl_label'])));
+        $this->assignContribHint($session, trim((string)($hintLabel['tl_label'] ?? $row['tl_label'])), !empty($tag['tag_img_strict']));
 
         $this->assign('show_footer_arrow', true);
         $this->assign('tag_is_auto', false);
@@ -180,7 +180,8 @@ class TagThemePage extends PageRenderer
         $label = $this->tagRepo->getPreferredLabel($tagId, $langChain);
         $labelText = trim((string)($label['tl_label'] ?? ''));
         $pillLabel = $labelText !== '' ? $labelText : 'Tag ' . $tagId;
-        $this->assignContribHint($session, $pillLabel);
+        $strict = (bool)$tag['tag_img_strict'];
+        $this->assignContribHint($session, $pillLabel, $strict);
         // lowercase prefix — except German, where nouns are capitalized
         $tagWord = $session->translator->get('Tag');
         $tagPrefix = ($lang === 'de' ? $tagWord : mb_strtolower($tagWord)) . ':';
@@ -193,7 +194,9 @@ class TagThemePage extends PageRenderer
         // show the tag's own description when any language version has one,
         // even when it is not in the session language
         $intro = $this->tagRepo->getPreferredDescr($tagId, $langChain)
-            ?? $session->translator->get('The map shows places where the place or a linked image carries this tag.');
+            ?? $session->translator->get($strict
+                ? 'The map only shows places tagged directly.'
+                : 'The map shows places where the place or a linked image carries this tag.');
         $sites = $this->siteRepo->findByTag($tagId);
         $this->limitSiteList($sites);
         $base = rtrim($session->getViciBase(), '/');
@@ -290,7 +293,7 @@ class TagThemePage extends PageRenderer
         }
     }
 
-    private function assignContribHint(Session $session, string $pillLabel): void
+    private function assignContribHint(Session $session, string $pillLabel, bool $strict): void
     {
         $user = $session->hasUser() ? $session->getUser() : null;
         $canAddTags = $user !== null && $user->isConfirmed();
@@ -300,7 +303,9 @@ class TagThemePage extends PageRenderer
         }
         $translator = $session->translator;
         $this->assign('tag_hint_lead', $translator->get('Add a place to this map?'));
-        $this->assign('tag_hint_pre', $translator->get('Tag the place or a linked image with'));
+        $this->assign('tag_hint_pre', $translator->get($strict
+            ? 'Tag the place itself with'
+            : 'Tag the place or a linked image with'));
         $this->assign('tag_pill_label', $pillLabel);
     }
 

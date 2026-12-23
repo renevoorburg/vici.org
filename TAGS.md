@@ -48,7 +48,7 @@ bevestigde gebruikers. Bevestigde gebruikers kunnen:
 
 Vertrouwde (trusted) gebruikers kunnen daarnaast:
 
-- aangeven dat een tagpagina alleen afbeeldingen toont die zelf de tag dragen (`tag_img_strict`).
+- de strikte modus voor plaatsen en afbeeldingen instellen (`tag_img_strict`).
 
 Beheerders (admins) kunnen daarnaast:
 
@@ -101,7 +101,7 @@ klikbaar:
   `/tag/{id}` of naar een andere actieve taalversie; `/tag/{id}`
   redirect op zijn beurt naar de meest passende slug zodra curated tekst
   bestaat.
-- De kaart toont alle gepubliceerde punten met de tag op het punt zelf
+- Standaard toont de kaart alle gepubliceerde punten met de tag op het punt zelf
   of op een gekoppelde, zichtbare afbeelding met een bestandspad.
   Een punt telt eenmaal, ongeacht het aantal treffers of het zoomniveau.
   De lijst en de JSON-LD `ItemList` tonen voorlopig maximaal
@@ -128,8 +128,10 @@ klikbaar:
 - Bij punten die uitsluitend via een afbeelding overeenkomen, verschijnen
   alleen getagde afbeeldingen. Bij rechtstreeks getagde punten krijgen
   getagde afbeeldingen voorrang op de standaardafbeelding.
-- `tags.tag_img_strict` (toggle voor tagbeheerders, standaard uit): dan mogen op de
-  tagpagina alleen afbeeldingen verschijnen die zélf de tag dragen —
+- In strikte modus (`tags.tag_img_strict`, standaard uit) moet het punt
+  zelf de tag hebben. Een getagde afbeelding alleen is niet voldoende.
+  Een getagd punt zonder getagde afbeelding blijft zichtbaar op de kaart
+  en in de lijst. Alleen afbeeldingen die zelf de tag dragen verschijnen
   in de highlights, de Look-around-slideshow, de markerafbeelding en
   og:image. Een highlight toont dan de getagde default-image van de
   plek, anders een andere getagde image, anders geen afbeelding.
@@ -171,8 +173,8 @@ Search Console.
 ## Datamodel (schets)
 
 - `tags` — tag_id, predicaat (uit beheerde vocabulaire, nullable),
-  object-URI (nullable), tag_img_strict (alleen getagde afbeeldingen
-  op de tagpagina), tag_promo (promotie in de homepage promo-box)
+  object-URI (nullable), tag_img_strict (alleen rechtstreeks getagde plaatsen
+  en afbeeldingen), tag_promo (promotie in de homepage promo-box)
 - `tag_labels` — tag_id, lang, label, slug (nullable → default label),
   titel (nullable → default label als kop van de themapagina),
   beschrijving (kort, nullable), thematekst (nullable; aanwezigheid

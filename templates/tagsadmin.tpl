@@ -94,14 +94,14 @@
 
             {if $is_trusted}
             <section class="tagsadmin-section">
-                <h3>{$tagsadmin_images|default:"Images"}</h3>
+                <h3>{$tagsadmin_selection|default:"Places and images"}</h3>
                 <form method="post" action="/tags?id={$tag_id|escape}">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                     <input type="hidden" name="action" value="save_images">
-                    <label><input type="checkbox" id="img_strict" name="img_strict" {if $tag.tag_img_strict}checked{/if}> {$tagsadmin_img_strict|default:"only show images carrying this tag"}</label>
-                    <p class="vici-hint">{$tagsadmin_img_strict_hint|default:"When on, the tag page only shows images that carry the tag themselves — in the highlights, the look-around slideshow and the marker image. When off, images of any tagged place may appear."}</p>
-                    <input type="submit" class="vici-btn" value="{$tagsadmin_save_images|default:"Save images"}">
+                    <label><input type="checkbox" id="img_strict" name="img_strict" {if $tag.tag_img_strict}checked{/if}> {$tagsadmin_img_strict|default:"Strict mode"}</label>
+                    <p class="vici-hint">{$tagsadmin_img_strict_hint|default:"When on, only places with this tag appear, and only their images with the same tag. When off, a tagged image is enough to include a place, and tagged places can also show untagged images."}</p>
+                    <input type="submit" class="vici-btn" value="{$tagsadmin_save_selection|default:"Save"}">
                 </form>
             </section>
             {/if}

@@ -75,9 +75,8 @@ class GeoJSON extends APICall
         }
 
         $tagId = isset($_GET['tag']) ? (int)$_GET['tag'] : 0;
-        $tagSites = TagSelection::siteIds($tagId);
-        $tagPointRestrictSQL = $tagId > 0 ? " AND pnt_id IN ($tagSites) " : '';
-        $tagLineRestrictSQL  = $tagId > 0 ? " AND line_pnt_id IN ($tagSites) " : '';
+        $tagPointRestrictSQL = '';
+        $tagLineRestrictSQL = '';
         $tagImgStrictSQL = '';
         $imgSelect = 'img_path';
         $imgJoins = "LEFT JOIN pnt_img_lnk ON pnt_id=pil_pnt AND pil_dflt=1 "
@@ -90,6 +89,9 @@ class GeoJSON extends APICall
                 $this->invalidRequest();
                 return;
             }
+            $tagSites = TagSelection::siteIds($tagId, (bool)$strict);
+            $tagPointRestrictSQL = " AND pnt_id IN ($tagSites) ";
+            $tagLineRestrictSQL = " AND line_pnt_id IN ($tagSites) ";
             if (!$linesOnly) {
                 $tagImgStrictSQL = ' AND ' . TagSelection::imageFilter($tagId, (bool)$strict) . ' ';
                 $imgSelect = TagSelection::imagePath($tagId, (bool)$strict) . ' AS img_path';

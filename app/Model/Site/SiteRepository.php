@@ -179,9 +179,10 @@ class SiteRepository
     /** Published sites carrying a tag, for the automatic /tag/{id} list. */
     public function findByTag(int $tagId): SiteCollection
     {
+        $siteIds = TagSelection::siteIds($tagId, $this->isTagImgStrict($tagId));
         $stmt = $this->db->prepare(
             self::getBaseSelect() . "
-            WHERE p.pnt_hide = 0 AND p.pnt_id IN (" . TagSelection::siteIds($tagId) . ")
+            WHERE p.pnt_hide = 0 AND p.pnt_id IN ($siteIds)
             ORDER BY p.pnt_name, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
         );
         $stmt->execute();
@@ -351,8 +352,9 @@ class SiteRepository
      */
     public function getTagHighlights(int $tagId, string $lang, int $limit = 6): array
     {
-        $imgSubquery = TagSelection::imagePath($tagId, $this->isTagImgStrict($tagId));
-        $siteIds = TagSelection::siteIds($tagId);
+        $strict = $this->isTagImgStrict($tagId);
+        $imgSubquery = TagSelection::imagePath($tagId, $strict);
+        $siteIds = TagSelection::siteIds($tagId, $strict);
         $stmt = $this->db->prepare(
             "SELECT pnt_id, pnt_name, pnt_kind, pnt_dflt_short, psum_pnt_name, psum_short,
                     $imgSubquery AS img_path

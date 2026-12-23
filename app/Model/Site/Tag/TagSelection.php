@@ -5,10 +5,19 @@ namespace Vici\Model\Site\Tag;
 /** Shared SQL for tag pages and their map feeds. Callers filter hidden points. */
 final class TagSelection
 {
-    public static function siteIds(int $tagId): string
+    private static function directSites(int $tagId): string
     {
+        return "SELECT ptl_pnt AS site_id FROM pnt_tag_lnk WHERE ptl_tag = $tagId";
+    }
+
+    public static function siteIds(int $tagId, bool $strict): string
+    {
+        $direct = self::directSites($tagId);
+        if ($strict) {
+            return $direct;
+        }
         return "SELECT site_id FROM (
-                    SELECT ptl_pnt AS site_id FROM pnt_tag_lnk WHERE ptl_tag = $tagId
+                    $direct
                     UNION
                     SELECT pil_pnt FROM img_tag_lnk
                     JOIN images ON img_id = itl_img
@@ -17,14 +26,18 @@ final class TagSelection
                 ) tag_sites";
     }
 
-    /** Only directly tagged places can contribute untagged photos. */
+    private static function taggedImage(int $tagId): string
+    {
+        return "pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId)";
+    }
+
+    /** The slideshow queries image-place pairs independently of the map. */
     public static function imageFilter(int $tagId, bool $strict): string
     {
-        $tagged = "pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId)";
-        if ($strict) {
-            return $tagged;
-        }
-        return "($tagged OR pil_pnt IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = $tagId))";
+        $image = self::taggedImage($tagId);
+        $site = self::directSites($tagId);
+        $operator = $strict ? 'AND' : 'OR';
+        return "($image $operator pil_pnt IN ($site))";
     }
 
     public static function highlightFilter(int $tagId): string
@@ -33,7 +46,7 @@ final class TagSelection
                     SELECT 1 FROM pnt_img_lnk
                     JOIN images ON img_id = pil_img
                     WHERE pil_pnt = pnt_id AND (pil_dflt = 1 OR
-                        (img_hide = 0 AND img_path <> '' AND " . self::imageFilter($tagId, true) . "))
+                        (img_hide = 0 AND img_path <> '' AND " . self::taggedImage($tagId) . "))
                 ))";
     }
 
