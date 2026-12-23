@@ -464,38 +464,21 @@ class TagRepository
     }
 
     /**
-     * A representative image for the theme page (og:image, JSON-LD): the
-     * default image of the first published site carrying the tag.
+     * Prefer a tagged image on a published site, even if only the image carries the tag.
      */
     public function getRepresentativeImage(int $tagId): ?string
     {
-        if ($this->isImgStrict($tagId)) {
-            // strict tags: the representative image must carry the tag too;
-            // take the first tagged image of a tagged site (default first)
-            $stmt = $this->db->prepare(
-                "SELECT i.img_path
-                 FROM pnt_tag_lnk t
-                 JOIN points p ON p.pnt_id = t.ptl_pnt AND p.pnt_hide = 0
-                 JOIN pnt_img_lnk l ON l.pil_pnt = t.ptl_pnt
-                 JOIN img_tag_lnk it ON it.itl_img = l.pil_img AND it.itl_tag = t.ptl_tag
-                 JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
-                 WHERE t.ptl_tag = :tag
-                 ORDER BY t.ptl_pnt, l.pil_dflt DESC, l.pil_img
-                 LIMIT 1"
-            );
-        } else {
-            $stmt = $this->db->prepare(
-                "SELECT i.img_path
-                 FROM pnt_tag_lnk t
-                 JOIN points p ON p.pnt_id = t.ptl_pnt AND p.pnt_hide = 0
-                 JOIN pnt_img_lnk l ON l.pil_pnt = t.ptl_pnt AND l.pil_dflt = 1
-                 JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
-                 WHERE t.ptl_tag = :tag
-                 ORDER BY t.ptl_pnt
-                 LIMIT 1"
-            );
-        }
-        $stmt->execute(['tag' => $tagId]);
+        $strict = $this->isImgStrict($tagId);
+        $eligible = $strict ? 'it.itl_img IS NOT NULL' : '(it.itl_img IS NOT NULL OR l.pil_dflt = 1)';
+        $stmt = $this->db->query(
+            "SELECT i.img_path FROM points p
+             JOIN pnt_img_lnk l ON l.pil_pnt = p.pnt_id
+             JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
+             LEFT JOIN img_tag_lnk it ON it.itl_img = l.pil_img AND it.itl_tag = $tagId
+             WHERE p.pnt_hide = 0 AND $eligible
+               AND p.pnt_id IN (" . TagSelection::siteIds($tagId) . ")
+             ORDER BY it.itl_img IS NULL, p.pnt_id, l.pil_dflt DESC, l.pil_img LIMIT 1"
+        );
         $path = $stmt->fetchColumn();
         return $path !== false ? $path : null;
     }
@@ -509,13 +492,12 @@ class TagRepository
     {
         $stmt = $this->db->prepare(
             "SELECT p.pnt_id, COALESCE(s.psum_pnt_name, p.pnt_name) AS title
-             FROM pnt_tag_lnk l
-             JOIN points p ON p.pnt_id = l.ptl_pnt
+             FROM points p
              LEFT JOIN psummaries s ON s.psum_pnt_id = p.pnt_id AND s.psum_lang = :lang
-             WHERE l.ptl_tag = :tag AND p.pnt_hide = 0
+             WHERE p.pnt_hide = 0 AND p.pnt_id IN (" . TagSelection::siteIds($tagId) . ")
              ORDER BY title, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
         );
-        $stmt->execute(['tag' => $tagId, 'lang' => $lang]);
+        $stmt->execute(['lang' => $lang]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 

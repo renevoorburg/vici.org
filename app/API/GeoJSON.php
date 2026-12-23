@@ -8,6 +8,7 @@ use Vici\DB\DBConnector;
 use Vici\Geometries\Line;
 use Vici\Identifiers\IdentifierType;
 use Vici\Identifiers\IdentifierTypeRepository;
+use Vici\Model\Site\Tag\TagSelection;
 
 class GeoJSON extends APICall
 {
@@ -73,14 +74,10 @@ class GeoJSON extends APICall
             $focusImageRestrictSQL = ' AND pil_pnt=' . (int)$_GET['focus'] . ' ';
         }
 
-        // theme pages (TAGS.md) show only points carrying a given tag:
         $tagId = isset($_GET['tag']) ? (int)$_GET['tag'] : 0;
-        $tagPointRestrictSQL = $tagId > 0 ? " AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = $tagId) " : '';
-        $tagLineRestrictSQL  = $tagId > 0 ? " AND line_pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = $tagId) " : '';
-        // a strict tag page shows no untagged images: the marker image is
-        // only included when the image itself carries the tag. Like the
-        // highlights, it falls back from the tagged default image to any
-        // other tagged image of the point
+        $tagSites = TagSelection::siteIds($tagId);
+        $tagPointRestrictSQL = $tagId > 0 ? " AND pnt_id IN ($tagSites) " : '';
+        $tagLineRestrictSQL  = $tagId > 0 ? " AND line_pnt_id IN ($tagSites) " : '';
         $tagImgStrictSQL = '';
         $imgSelect = 'img_path';
         $imgJoins = "LEFT JOIN pnt_img_lnk ON pnt_id=pil_pnt AND pil_dflt=1 "
@@ -93,13 +90,9 @@ class GeoJSON extends APICall
                 $this->invalidRequest();
                 return;
             }
-            if ($strict && !$linesOnly) {
-                $tagImgStrictSQL = " AND img_id IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId) ";
-                $imgSelect = "(SELECT i.img_path FROM pnt_img_lnk pl "
-                    . "JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 AND i.img_path <> '' "
-                    . "WHERE pl.pil_pnt = pnt_id "
-                    . "AND pl.pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId) "
-                    . "ORDER BY pl.pil_dflt DESC, pl.pil_img LIMIT 1) AS img_path";
+            if (!$linesOnly) {
+                $tagImgStrictSQL = ' AND ' . TagSelection::imageFilter($tagId, (bool)$strict) . ' ';
+                $imgSelect = TagSelection::imagePath($tagId, (bool)$strict) . ' AS img_path';
                 $imgJoins = '';
             }
         }

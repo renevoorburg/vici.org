@@ -6,6 +6,7 @@ use PDO;
 use Vici\Session\Session;
 use Vici\DB\DBConnector;
 use Vici\Identifiers\IdentifierTypeRepository;
+use Vici\Model\Site\Tag\TagSelection;
 use Vici\Service\ReverseGeocoder;
 
 class Images extends APICall
@@ -72,13 +73,10 @@ class Images extends APICall
         $useZoomRestriction = true;
         if (isset($_GET['tag']) && (int)$_GET['tag'] > 0) {
             $tagId = (int)$_GET['tag'];
-            $filterSQL .= ' AND p2.pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ' . $tagId . ')';
             $useZoomRestriction = false;
             $st = $this->db->prepare("SELECT tag_img_strict FROM tags WHERE tag_id = ?");
             $st->execute([$tagId]);
-            if ((bool)$st->fetchColumn()) {
-                $filterSQL .= ' AND i2.img_id IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = ' . $tagId . ')';
-            }
+            $filterSQL .= ' AND ' . TagSelection::imageFilter($tagId, (bool)$st->fetchColumn());
         }
 
         // identifier collection pages (/identifier/{key}): the slideshow is

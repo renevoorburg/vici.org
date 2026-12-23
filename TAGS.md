@@ -101,8 +101,10 @@ klikbaar:
   `/tag/{id}` of naar een andere actieve taalversie; `/tag/{id}`
   redirect op zijn beurt naar de meest passende slug zodra curated tekst
   bestaat.
-- De kaart toont alle gepubliceerde punten met de tag, ongeacht het
-  zoomniveau. De lijst en de JSON-LD `ItemList` tonen voorlopig maximaal
+- De kaart toont alle gepubliceerde punten met de tag op het punt zelf
+  of op een gekoppelde, zichtbare afbeelding met een bestandspad.
+  Een punt telt eenmaal, ongeacht het aantal treffers of het zoomniveau.
+  De lijst en de JSON-LD `ItemList` tonen voorlopig maximaal
   200 plaatsen, net als bij identifiers. Ook `/search` begrenst de
   plaatsenlijst op 200. Bij meer resultaten verschijnt een melding.
 - De homepage, tag- en identifierkaarten gebruiken `light: true`.
@@ -123,6 +125,9 @@ klikbaar:
   zonder de volledige lijn opnieuw te laden. De widget bewaart deze op
   de marker. Zonder `light`, `lines` of `pointsOnly` blijft de bestaande
   gecombineerde GeoJSON beschikbaar.
+- Bij punten die uitsluitend via een afbeelding overeenkomen, verschijnen
+  alleen getagde afbeeldingen. Bij rechtstreeks getagde punten krijgen
+  getagde afbeeldingen voorrang op de standaardafbeelding.
 - `tags.tag_img_strict` (toggle voor tagbeheerders, standaard uit): dan mogen op de
   tagpagina alleen afbeeldingen verschijnen die zélf de tag dragen —
   in de highlights, de Look-around-slideshow, de markerafbeelding en
@@ -175,6 +180,5 @@ Search Console.
 - `pnt_tag_lnk` — tag_id, pnt_id, toegevoegd door/wanneer
 - `img_tag_lnk` — tag_id, img_id, toegevoegd door/wanneer; tags op
   `/image/{id}` werken identiek (zelfde pill-editor, zelfde rechten:
-  confirmed users). Image-tags staan los van site-tags en doen pas iets
-  op tagpagina's als `tag_img_strict` aan staat (zie boven)
+  confirmed users). Afbeeldingstags maken geen plaats-tags aan.
 - vocabulaire-tabel voor de toegestane predicaten
