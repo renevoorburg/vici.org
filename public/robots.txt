@@ -1,6 +1,31 @@
 User-agent: *
 Disallow: /data-access
 
+# Interactive and account pages — no search value
+Disallow: /login
+Disallow: /logout
+Disallow: /register
+Disallow: /confirm
+Disallow: /lostpw
+Disallow: /reset
+Disallow: /settings
+Disallow: /profile
+Disallow: /contact
+
+# Editing forms — /add$ and /add? so /additions stays crawlable
+Disallow: /add$
+Disallow: /add?
+Disallow: /edit
+Disallow: /edittext
+Disallow: /editimage
+
+
+# Feeds and API endpoints (token-protected anyway)
+Disallow: /api
+Disallow: /captcha
+Disallow: /geojson.php
+Disallow: /highlight.php
+Disallow: /images.php
+
 Sitemap: https://vici.org/sitemap.xml
 Sitemap: https://vici.org/sitemap-tags.xml
-

@@ -580,6 +580,31 @@ class TagRepository
     }
 
     /**
+     * Image-tag counterpart of getForRdfBatch(): for the given point ids,
+     * returns tag rows for their linked images, grouped by image id.
+     */
+    public function getForRdfImageBatch(array $pntIds): array
+    {
+        $grouped = [];
+        foreach (array_chunk($pntIds, 500) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = $this->db->prepare(
+                "SELECT DISTINCT l.itl_img, t.tag_predicate, t.tag_object, tl.tl_label, tl.tl_lang
+                 FROM img_tag_lnk l
+                 JOIN pnt_img_lnk pil ON pil.pil_img = l.itl_img
+                 JOIN tags t ON t.tag_id = l.itl_tag
+                 LEFT JOIN tag_labels tl ON tl.tl_tag = l.itl_tag
+                 WHERE pil.pil_pnt IN ($placeholders)"
+            );
+            $stmt->execute($chunk);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $grouped[(int)$row['itl_img']][] = $row;
+            }
+        }
+        return $grouped;
+    }
+
+    /**
      * Entries for the theme-page sitemap: every language version with text.
      */
     public function getThemeSitemapEntries(): array
