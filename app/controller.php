@@ -67,6 +67,10 @@ switch ($session->getRequestedAction()) {
         break;
     case 'api':
         switch ($session->getRequestedItemRaw()) {
+            case 'image-places':
+                $accessControl->setRequiresAuthenticatedUser(true);
+                $action = fn() => (new ApiPage\ImagePlacesController($session))->handle();
+                break;
             case 'users':
                 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // $accessControl->setIsBotAttractingLink(true);
@@ -101,6 +105,10 @@ switch ($session->getRequestedAction()) {
                 $action = fn() => null;
                 break;
         }
+        break;
+    case 'images':
+        $accessControl->setRequiresAuthenticatedUser(true);
+        $action = fn() => (new Pages\ImageLibraryPage($session))->display();
         break;
     case 'image':
         $accessControl->setIsRateLimitedAnonymously(true);
