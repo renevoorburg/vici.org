@@ -150,7 +150,11 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_id', $tagId);
         $this->assign('tag_sites', $sites);
         $this->assignRelatedTags($session, $tagId);
-        $this->assign('tag_sites_heading', (new Translator($row['tl_lang']))->get('Places with this tag'));
+        $themeTranslator = new Translator($row['tl_lang']);
+        $this->assign('tag_sites_heading', $themeTranslator->get('Places with this tag'));
+        if (empty($tag['tag_img_strict'])) {
+            $this->assign('tag_sites_note', $themeTranslator->get('A place appears here when the tag is on the place itself or on a linked image.'));
+        }
         $this->assign('tag_highlights', $this->siteRepo->getTagHighlights($tagId, $row['tl_lang']));
         $this->assign('tag_banner_img', $this->tagRepo->getRepresentativeImage($tagId));
         $this->assign('meta_description', $metaDescription);
@@ -250,6 +254,9 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_sites', $sites);
         $this->assignRelatedTags($session, $tagId);
         $this->assign('tag_sites_heading', $session->translator->get('Places with this tag'));
+        if (!$strict) {
+            $this->assign('tag_sites_note', $session->translator->get('A place appears here when the tag is on the place itself or on a linked image.'));
+        }
         $this->assign('tag_no_sites', $session->translator->get('No published places carry this tag.'));
         $this->assign('tag_highlights', $this->siteRepo->getTagHighlights($tagId, $lang));
         $this->assign('tag_banner_img', $this->tagRepo->getRepresentativeImage($tagId));

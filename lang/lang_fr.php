@@ -455,6 +455,7 @@ return [
     'Theme page' => 'Page thématique',
     'Nearby places' => 'Lieux à proximité',
     'Places with this tag' => 'Lieux avec ce tag',
+    'A place appears here when the tag is on the place itself or on a linked image.' => 'Un lieu apparaît ici lorsque le tag est associé au lieu lui-même ou à une image liée.',
     'Only the first %d places are listed.' => 'La liste ne présente que les %d premiers lieux.',
     'The map shows places where the place or a linked image carries this tag.' => 'La carte montre les lieux où ce tag est associé au lieu lui-même ou à une image liée.',
     'No published places carry this tag.' => 'Aucun lieu publié n’est associé à ce tag.',
