@@ -19,6 +19,7 @@ return [
     'Uploads' => 'Uploads',
     'Folders' => 'Ordner',
     'Parent folder' => 'Übergeordneter Ordner',
+    'Next folder' => 'Nächster Ordner',
     'Only this folder' => 'Nur dieser Ordner',
     'Include subfolders' => 'Mit Unterordnern',
     'Shift-click to select a range' => 'Mit Umschalt-Klick eine Reihe auswählen',

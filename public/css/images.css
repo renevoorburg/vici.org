@@ -36,6 +36,7 @@
 .library-sources a[aria-current], .library-filters a[aria-current] { background: var(--ink); color: white; }
 .library-tree summary { padding: .4rem 1rem; font-weight: bold; }
 .library-folders a { display: flex; justify-content: space-between; gap: .5rem; padding: .4rem 1rem; }
+.library-next-folder { color: var(--ink); font-weight: bold; border-bottom: 1px solid var(--line); }
 .library-folders span { overflow-wrap: anywhere; }
 .library-folders span::before {
     content: ""; display: inline-block; width: 15px; height: 12px; margin-right: .5rem;

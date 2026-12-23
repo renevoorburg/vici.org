@@ -19,6 +19,7 @@ return [
     'Uploads' => 'Téléversements',
     'Folders' => 'Dossiers',
     'Parent folder' => 'Dossier parent',
+    'Next folder' => 'Dossier suivant',
     'Only this folder' => 'Ce dossier uniquement',
     'Include subfolders' => 'Inclure les sous-dossiers',
     'Shift-click to select a range' => 'Maj-clic pour sélectionner une série',

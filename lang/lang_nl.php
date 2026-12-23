@@ -19,6 +19,7 @@ return [
     'Uploads' => 'Uploads',
     'Folders' => 'Mappen',
     'Parent folder' => 'Bovenliggende map',
+    'Next folder' => 'Volgende map',
     'Only this folder' => 'Alleen deze map',
     'Include subfolders' => 'Inclusief submappen',
     'Shift-click to select a range' => 'Selecteer een reeks met Shift-klik',

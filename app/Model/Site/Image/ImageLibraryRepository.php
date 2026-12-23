@@ -16,7 +16,8 @@ class ImageLibraryRepository
     public function browse(string $folder, string $status, string $search, int $page, bool $recursive): array
     {
         $prefix = '/' . $folder . '/';
-        $params = [$prefix];
+        $parent = str_contains($folder, '/') ? '/' . dirname($folder) . '/' : $prefix;
+        $params = [$parent];
         $filter = '';
         if ($search !== '') {
             $filter = "AND (INSTR(i.img_path, ?) OR INSTR(d.imgd_title, ?) OR INSTR(d.imgd_creator, ?)
@@ -36,9 +37,17 @@ class ImageLibraryRepository
              ORDER BY i.img_id"
         );
         $stmt->execute($params);
-        $folders = $paths = [];
+        $folders = $paths = $siblings = [];
         $totals = ['unlinked'=>0, 'linked'=>0, 'all'=>0];
         while ([$id, $path, $linked] = $stmt->fetch(PDO::FETCH_NUM)) {
+            if (!str_starts_with($path, $prefix)) {
+                // Only sibling directories, never files directly in the parent.
+                $end = strpos($path, '/', strlen($parent));
+                if ($end !== false) {
+                    $siblings[substr($path, 1, $end - 1)] = true;
+                }
+                continue;
+            }
             $state = $linked ? 'linked' : 'unlinked';
             $relative = substr($path, strlen($prefix));
             $slash = strpos($relative, '/');
@@ -55,13 +64,20 @@ class ImageLibraryRepository
                 $paths[$id] = $relative;
             }
         }
-        uksort($folders, 'strnatcasecmp');
+        $compare = static fn($a, $b) => strnatcasecmp($a, $b) ?: strcmp($a, $b);
+        uksort($folders, $compare);
+        $nextFolder = null;
+        foreach ($siblings as $sibling => $_) {
+            if ($compare($sibling, $folder) > 0 && ($nextFolder === null || $compare($sibling, $nextFolder) < 0)) {
+                $nextFolder = $sibling;
+            }
+        }
         natcasesort($paths);
         $pages = max(1, (int)ceil(count($paths) / self::PAGE_SIZE));
         $page = min($pages, max(1, $page));
         $ids = array_keys(array_slice($paths, ($page-1)*self::PAGE_SIZE, self::PAGE_SIZE, true));
         $images = $this->details($ids);
-        return compact('folders','totals','images','pages','page');
+        return compact('folders','totals','images','pages','page','nextFolder');
     }
 
     private function details(array $ids): array

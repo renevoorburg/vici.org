@@ -50,6 +50,7 @@ class ImageLibraryPage extends PageRenderer
             'folder'=>$folder, 'collection'=>$parts[0], 'crumbs'=>$crumbs, 'filters'=>$filters,
             'status'=>$status, 'find'=>$search, 'clear'=>$url(['find'=>'']),
             'recursive'=>$recursive, 'scope_url'=>$url(['scope'=>$recursive ? 'direct' : null]),
+            'next_folder_url'=>$result['nextFolder'] ? $url(['folder'=>$result['nextFolder']]) : null,
             'previous'=>$url(['page'=>$result['page']-1]), 'next'=>$url(['page'=>$result['page']+1]),
             'suggestions'=>$repo->suggestions($folder),
         ]);

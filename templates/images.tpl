@@ -45,6 +45,9 @@
                 <div class="library-folders">
                     {if $crumbs|@count > 1}
                         <a href="{$crumbs[count($crumbs)-2].url|escape}">&larr; {$lib_parent|default:"Parent folder"}</a>
+                        {if $next_folder_url}
+                        <a class="library-next-folder" href="{$next_folder_url|escape}" title="{$nextFolder|escape}">{$lib_next_folder|default:"Next folder"} &rarr;</a>
+                        {/if}
                     {/if}
                     {foreach $folders as $name=>$child}
                     <a href="{$child.url|escape}" title="{$name|escape}">
