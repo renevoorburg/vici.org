@@ -179,6 +179,7 @@ return [
 
     // defaults from image.tpl:
     "Used in" => "Utilisé dans",
+    "File name" => "Nom du fichier",
     "Creator" => "Auteur",
     "Source" => "Source",
     "License" => "Licence",

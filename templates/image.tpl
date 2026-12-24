@@ -48,9 +48,15 @@
 
     <table class="image-meta">
         <tr>
+            <td>{$filename_label|default:"File name"}</td>
+            <td style="overflow-wrap: anywhere">{$image->getFilename()|escape:'html'}</td>
+        </tr>
+        {if $image->getCreator() ne ''}
+        <tr>
             <td>{$creator_label|default:"Creator"}</td>
             <td>{$image->getCreator()|escape:'html'}</td>
         </tr>
+        {/if}
         {if !$image->isOwnWork && $image->source}
         <tr>
             <td>{$source_label|default:"Source"}</td>

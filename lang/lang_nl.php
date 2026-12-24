@@ -182,6 +182,7 @@ return [
 
     // defaults from image.tpl:
     "Used in" => "Wordt getoond bij",
+    "File name" => "Bestandsnaam",
     "Creator" => "Maker",
     "Source" => "Bron",
     "License" => "Licentie",
