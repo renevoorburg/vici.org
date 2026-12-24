@@ -1981,6 +1981,7 @@ main.tagpage-home {
 /* theme header as a light panel aligned with the map edges, corners
    rounded like the images — visually marks this as a theme page */
 .tagpage-intro {
+    position: relative;
     /* no top margin: the panel top lines up with the highlights column */
     margin: 0 0 0.5rem 0;
     padding: 0.5rem 1rem;
@@ -1994,7 +1995,6 @@ main.tagpage-home {
    homepage promo box: the photo is only a backdrop under a translucent
    dark layer, the heading and description stay left-aligned in white */
 .tagpage-intro--img {
-    position: relative;
     padding: 0;
     background: #1e3a8a;
     overflow: hidden;
@@ -2016,6 +2016,18 @@ main.tagpage-home {
 }
 .tagpage-intro--img .tag-descr {
     color: rgba(255, 255, 255, 0.9);
+}
+.tagpage-intro .selection-close {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    z-index: 2;
+}
+.tagpage-intro--img .selection-close circle {
+    fill: #808080;
+}
+.selection-close ~ .tagpage-intro-inner {
+    padding-right: 2.5rem;
 }
 /* contribution hint for confirmed users: a slim bar docked flush under
    the map, sharing its width and bottom-right rounding */

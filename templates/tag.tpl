@@ -45,6 +45,7 @@
                 <img class="tagpage-intro-img" src="https://images.vici.org/size/w1600{$tag_banner_img|escape}" alt="">
                 <div class="promo-shade"></div>
                 {/if}
+                <a href="/" class="selection-close" title="{$close|default:"Close"}" aria-label="{$close|default:"Close"}"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="8.5" fill="rgba(0,0,0,0.5)"/><path d="M5.5 5.5l7 7M12.5 5.5l-7 7" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></a>
                 <div class="tagpage-intro-inner">
                     <h1>{if $tag_is_auto && $tag_prefix|default:''}{$tag_prefix|escape} <span class="tag-heading-pill">{$tag_title|escape}</span>{else}{$tag_title|escape}{/if}</h1>
                     {if $tag_descr}<p class="tag-descr">{$tag_descr|escape}</p>{/if}
