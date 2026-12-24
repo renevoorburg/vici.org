@@ -292,6 +292,7 @@ return [
     'The title is too short.' => 'De titel is te kort.',
     'You need to agree with the license.' => 'Je moet akkoord gaan met de licentie.',
     'No license selected.' => 'Geen licentie geselecteerd.',
+    'The owner name is required for this license.' => 'De naam van de eigenaar is verplicht bij deze licentie.',
     'Unsupported file type.' => 'Bestandstype wordt niet ondersteund.',
     'Unsupported file type, please upload a KML or KMZ file.' => 'Bestandstype wordt niet ondersteund, upload een KML- of KMZ-bestand.',
     'Error: no KML file in KMZ archive.' => 'Fout: geen KML-bestand in KMZ-archief.',

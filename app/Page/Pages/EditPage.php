@@ -166,6 +166,9 @@ class EditPage extends PageRenderer
         $licenseId = (int)($_POST['frm_license'] ?? ImageUploader::DEFAULT_LICENSE);
         if (!$this->isLicenseAllowed($licenseId)) {
             $this->errors[] = 'No license selected.';
+        } elseif (!$ownWork && trim($_POST['frm_owner'] ?? '') === ''
+            && (new LicenseRepository($db))->findById($licenseId)->requiresCreator()) {
+            $this->errors[] = 'The owner name is required for this license.';
         }
 
         $filename = $_FILES['file']['name'];
@@ -272,7 +275,8 @@ class EditPage extends PageRenderer
         $licenses = [];
         foreach ($licenseRepo->findAll() as $license) {
             if ($license->isUserSelectable || $isTrusted) {
-                $licenses[] = ['id' => $license->id, 'title' => $license->name];
+                $licenses[] = ['id' => $license->id, 'title' => $license->name,
+                    'requires_creator' => $license->requiresCreator()];
             }
         }
 

@@ -282,6 +282,7 @@ return [
     'The title is too short.' => 'Le titre est trop court.',
     'You need to agree with the license.' => 'Vous devez accepter la licence.',
     'No license selected.' => 'Aucune licence sélectionnée.',
+    'The owner name is required for this license.' => 'Le nom du propriétaire est obligatoire pour cette licence.',
     'Unsupported file type.' => 'Type de fichier non pris en charge.',
     'Unsupported file type, please upload a KML or KMZ file.' => 'Type de fichier non pris en charge, veuillez télécharger un fichier KML ou KMZ.',
     'Error: no KML file in KMZ archive.' => 'Erreur : aucun fichier KML dans l\'archive KMZ.',
