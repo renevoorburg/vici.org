@@ -211,7 +211,7 @@ function updateHighlightsBox(highlights) {
     for (let i = 0; i < highlights.length; i++) {
         const highlight = highlights[i];
         const title = esc(highlight.properties.title || 'Onbekende locatie');
-        const summary = esc(highlight.properties.summary || '');
+        const summary = esc(highlight.properties.summary || '').trim();
         const img = highlight.properties.img;
         const id = String(highlight.properties.id || '');
         const titleHtml = id ? `<a href="/vici/${esc(id)}">${title}</a>` : title;
@@ -226,7 +226,7 @@ function updateHighlightsBox(highlights) {
                     <div class="highlight-content">
                         <div class="font-semibold">${titleHtml}</div>
                         <div>
-                            ${summary}
+                            ${summary === title.trim() ? '' : summary}
                             ${id ? `<button type="button" class="show-on-map-btn" data-marker-id="${esc(id)}">${esc(trl('show on map'))}</button>` : ''}</div>
                     </div>
                     <div class="centered-flex">

@@ -76,7 +76,7 @@
                 {$tag_text}
             </div>
             {/if}
-            {if $related_tags}
+            {if !empty($related_tags)}
             <div class="tag-related">
                 <h2>{$tag_related_heading|default:"Related tags"}</h2>
                 <ul class="identifier-list">
@@ -103,7 +103,7 @@
                             <div class="highlight-info">
                                 <div class="highlight-content">
                                     <div class="font-semibold"><a href="/vici/{$hl.id}">{$hl.title|escape}</a></div>
-                                    <div>{$hl.summary|escape}</div>
+                                    {if $hl.summary !== ''}<div>{$hl.summary|escape}</div>{/if}
                                 </div>
                                 <div class="centered-flex">
                                     <div class="marker-icon" data-icon-type="{$hl.kind}"></div>

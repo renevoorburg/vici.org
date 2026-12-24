@@ -369,14 +369,21 @@ class SiteRepository
         $stmt->bindValue('lang', $lang);
         $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
+        return $this->formatHighlights($stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    private function formatHighlights(array $rows): array
+    {
         $highlights = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        foreach ($rows as $row) {
+            $title = $row['psum_pnt_name'] !== null && $row['psum_pnt_name'] !== ''
+                ? $row['psum_pnt_name'] : $row['pnt_name'];
+            $summary = trim((string)($row['psum_short'] !== null && $row['psum_short'] !== ''
+                ? $row['psum_short'] : $row['pnt_dflt_short']));
             $highlights[] = [
                 'id' => (int)$row['pnt_id'],
-                'title' => $row['psum_pnt_name'] !== null && $row['psum_pnt_name'] !== ''
-                    ? $row['psum_pnt_name'] : $row['pnt_name'],
-                'summary' => $row['psum_short'] !== null && $row['psum_short'] !== ''
-                    ? $row['psum_short'] : $row['pnt_dflt_short'],
+                'title' => $title,
+                'summary' => $summary === trim($title) ? '' : $summary,
                 'kind' => (int)$row['pnt_kind'],
                 'img' => $row['img_path'],
             ];
@@ -412,19 +419,7 @@ class SiteRepository
         $stmt->bindValue('type', $typeId, PDO::PARAM_INT);
         $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
-        $highlights = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $highlights[] = [
-                'id' => (int)$row['pnt_id'],
-                'title' => $row['psum_pnt_name'] !== null && $row['psum_pnt_name'] !== ''
-                    ? $row['psum_pnt_name'] : $row['pnt_name'],
-                'summary' => $row['psum_short'] !== null && $row['psum_short'] !== ''
-                    ? $row['psum_short'] : $row['pnt_dflt_short'],
-                'kind' => (int)$row['pnt_kind'],
-                'img' => $row['img_path'],
-            ];
-        }
-        return $highlights;
+        return $this->formatHighlights($stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /** Has this user created at least one non-hidden point? Gates profile creation. */

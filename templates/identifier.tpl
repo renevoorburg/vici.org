@@ -77,7 +77,7 @@
                             <div class="highlight-info">
                                 <div class="highlight-content">
                                     <div class="font-semibold"><a href="/vici/{$hl.id}">{$hl.title|escape}</a></div>
-                                    <div>{$hl.summary|escape}</div>
+                                    {if $hl.summary !== ''}<div>{$hl.summary|escape}</div>{/if}
                                 </div>
                                 <div class="centered-flex">
                                     <div class="marker-icon" data-icon-type="{$hl.kind}"></div>

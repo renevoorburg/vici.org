@@ -1031,14 +1031,16 @@ function ViciWidget(element, options) {
 
                     for (let i in highlights) {
                         let highlight = highlights[i];
+                        const summary = esc(highlight.properties.summary || '').trim();
+                        const description = summary === esc(highlight.properties.title).trim() ? '' : summary;
 
                         highlightText += '<div style="padding:5px; min-height: 36px;" class="highclick" id="high_'+esc(highlight.properties.id)+'"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAP//////zCH5BAEHAAAALAAAAAABAAEAAAICRAEAOw==" class="marker infomarker icon'+esc(highlight.properties.kind)+'" width="32" height="37"><div style="font-weight:bold">'+esc(highlight.properties.title)+'</div>';
                         if (highlight.properties.img) {
                             highlightText += '<div style="margin:2px 0px 0px 37px;position:relative;cursor: pointer"><img id="vici_high_image'+i+'" src="'+window.location.protocol+'//images.vici.org/crop/w220xh124'+esc(highlight.properties.img)+'" width="220" height="124" loading="lazy">';
-                            highlightText += '<div style="position: absolute; bottom:3px; left:0px; width:220px; background-color: rgba(0, 60, 136, 0.7);">'+esc(highlight.properties.summary)+' [&nbsp;<a class="vici_box" href="#" id="vici_high_link'+i+'">'+txt["show"]+'</a>&nbsp;]</div>';
+                            highlightText += '<div style="position: absolute; bottom:3px; left:0px; width:220px; background-color: rgba(0, 60, 136, 0.7);">'+description+' [&nbsp;<a class="vici_box" href="#" id="vici_high_link'+i+'">'+txt["show"]+'</a>&nbsp;]</div>';
                             highlightText += '</div>';
                         } else {
-                            highlightText += '<div style="margin-left:37px">'+esc(highlight.properties.summary)+' [&nbsp;<a class="vici_box" href="#" id="vici_high_link'+i+'">'+txt["show"]+'</a>&nbsp;]</div>';
+                            highlightText += '<div style="margin-left:37px">'+description+' [&nbsp;<a class="vici_box" href="#" id="vici_high_link'+i+'">'+txt["show"]+'</a>&nbsp;]</div>';
                         }
                         highlightText += '</div>'
                     }
