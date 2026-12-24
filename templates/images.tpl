@@ -16,7 +16,10 @@
       data-open="{$lib_open|default:"View place"}"
       data-focus="{$lib_focus|default:"Show on map"}"
       data-choose="{$lib_choose|default:"Choose place"}"
-      data-done="{$lib_done|default:"Photos linked"}">
+      data-done="{$lib_done|default:"Photos linked"}"
+      data-unlink="{$lib_unlink_confirm|default:"Remove this link?"}"
+      data-undo="{$lib_undo|default:"Undo"}"
+      data-undone="{$lib_undone|default:"Links removed"}">
     <div class="library-bar">
         <h1>{$library_menu|default:"Photo library"}</h1>
         <nav class="library-crumbs">
@@ -95,7 +98,7 @@
                         <p>{$img.imgd_description|escape}</p>
                         <small>{$img.img_path|escape}</small>
                         {foreach $img.places as $placeId=>$name}
-                        <a class="vici-link" href="/vici/{$placeId}" target="_blank" rel="noopener">{$name|escape} &#8599;</a>
+                        <div class="library-photo-place"><a class="vici-link" href="/vici/{$placeId}" target="_blank" rel="noopener">{$name|escape} &#8599;</a> <button type="button" data-site="{$placeId}" data-name="{$name|escape}">{$lib_unlink|default:"Unlink"}</button></div>
                         {/foreach}
                     </div>
                     {if $img.places}<small class="library-linked">&#10003; {$img.places|@count}</small>{/if}

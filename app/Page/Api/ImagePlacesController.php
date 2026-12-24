@@ -32,7 +32,12 @@ class ImagePlacesController
                 foreach ($selected as $id=>$links) {
                     if (!is_int($id) || $id < 1 || !is_string($links)) throw new \InvalidArgumentException();
                 }
-                $result = ['added'=>$repo->link($site, $selected, $this->session->getUser()->getId())];
+                $user = $this->session->getUser()->getId();
+                $result = match ($_POST['action'] ?? 'link') {
+                    'link' => ['added'=>$repo->link($site, $selected, $user)],
+                    'unlink' => ['removed'=>$repo->unlink($site, array_keys($selected), $user)],
+                    default => throw new \InvalidArgumentException(),
+                };
             } elseif ($_SERVER['REQUEST_METHOD'] !== 'GET') {
                 http_response_code(405);
                 return;

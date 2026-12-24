@@ -207,4 +207,44 @@ class ImageLibraryRepository
             throw $e;
         }
     }
+
+    /** Remove only these links. A removed default photo is succeeded by another visible photo. */
+    public function unlink(int $site, array $images, int $user): int
+    {
+        $in = implode(',', array_map('intval', $images));
+        $this->db->beginTransaction();
+        try {
+            $point = $this->db->prepare('SELECT pnt_id FROM points WHERE pnt_id=? AND pnt_hide=0 FOR UPDATE');
+            $point->execute([$site]);
+            if (!$point->fetchColumn()) throw new \DomainException('Place unavailable');
+            $links = $this->db->prepare(
+                "SELECT pil_img,pil_dflt FROM pnt_img_lnk JOIN images ON img_id=pil_img
+                 WHERE pil_pnt=? AND pil_img IN ($in) AND img_hide=0 FOR UPDATE"
+            );
+            $links->execute([$site]);
+            $remove = $links->fetchAll(PDO::FETCH_KEY_PAIR);
+            if ($remove) {
+                $this->db->prepare(
+                    'DELETE FROM pnt_img_lnk WHERE pil_pnt=? AND pil_img IN ('.implode(',', array_keys($remove)).')'
+                )->execute([$site]);
+                if (array_filter($remove)) {
+                    $next = $this->db->prepare(
+                        "SELECT pil_img FROM pnt_img_lnk JOIN images ON img_id=pil_img
+                         WHERE pil_pnt=? AND img_hide=0 AND img_path<>'' ORDER BY pil_dflt DESC, pil_img LIMIT 1 FOR UPDATE"
+                    );
+                    $next->execute([$site]);
+                    if ($image = $next->fetchColumn()) {
+                        $this->db->prepare('UPDATE pnt_img_lnk SET pil_dflt=1 WHERE pil_pnt=? AND pil_img=?')
+                            ->execute([$site,$image]);
+                    }
+                }
+                (new SiteRepository($this->db))->touchEditStamp($site,$user);
+            }
+            $this->db->commit();
+            return count($remove);
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
 }

@@ -39,6 +39,10 @@ return [
     'Confirm links' => 'Koppelingen bevestigen',
     'Existing links and default photos will be preserved.' => 'Bestaande koppelingen en standaardfoto’s blijven behouden.',
     'Cancel' => 'Annuleren',
+    'Unlink' => 'Ontkoppel',
+    'Remove this link?' => 'Deze koppeling verwijderen?',
+    'Undo' => 'Ongedaan maken',
+    'Links removed' => 'Koppelingen verwijderd',
 
     // defaults from base.tpl:
     'archaeological atlas' => 'archeologische atlas',

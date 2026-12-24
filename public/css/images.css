@@ -89,6 +89,12 @@
 .preview-controls button:last-child { margin-left: auto; }
 #preview-detail { padding: .35rem 1rem 1rem; overflow-wrap: anywhere; white-space: pre-line; }
 #preview-detail a { display: block; }
+.library-photo-place { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .7rem; margin-top: .4rem; white-space: normal; }
+.library-photo-place button, #library-message button {
+    color: var(--ink); background: white; border: 1px solid #bdcce0; border-radius: .25rem; padding: .25rem .6rem;
+}
+.library-photo-place button:hover { color: #a12622; border-color: currentColor; }
+#library-message button { margin-left: .5rem; }
 #preview-tags { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .4rem 1rem; font-size: 1rem; }
 #preview-tags [hidden] { display: none; }
 #preview-tags .tag-add-toggle { padding: .2rem .7rem; font-size: 1rem; }

@@ -125,6 +125,37 @@
         }
     });
 
+    function showDetail(card) {
+        $('#preview-detail').replaceChildren(...[...card.querySelector('.library-detail').children].map(el => el.cloneNode(true)));
+    }
+    function unlink(site, ids) {
+        const body = new URLSearchParams({csrf_token: library.csrf, action: 'unlink', site});
+        for (const id of ids) body.set(`selected[${id}]`, '');
+        return request({}, {method: 'POST', body});
+    }
+    $('#preview-detail').addEventListener('click', async e => {
+        const button = e.target.closest('button[data-site]');
+        if (!button) return;
+        const {site, name} = button.dataset;
+        const card = cards[index];
+        if (!window.confirm(`${library.unlink}\n\n${card.querySelector('label span').textContent} → ${name} (#${site})`)) return;
+        button.disabled = true;
+        try {
+            await unlink(site, [card.dataset.id]);
+            const links = card.dataset.links.split(',').filter(id => id !== site);
+            card.dataset.links = links.join(',');
+            card.querySelector(`button[data-site="${site}"]`).parentNode.remove();
+            const badge = card.querySelector('.library-linked');
+            if (links.length) badge.textContent = `✓ ${links.length}`;
+            else badge.remove();
+            if (cards[index] === card) showDetail(card);
+            update();
+        } catch (error) {
+            button.disabled = false;
+            window.alert(error.message === library.changed ? library.changed : library.failed);
+        }
+    });
+
     function showPhoto(i) {
         if (!cards[i] || !tagForm.hidden) return;
         index = i;
@@ -132,7 +163,7 @@
         const img = $('.preview-frame img');
         img.src = 'https://images.vici.org/size/w1600' + card.dataset.path;
         img.alt = card.querySelector('img').alt;
-        $('#preview-detail').replaceChildren(...[...card.querySelector('.library-detail').children].map(el => el.cloneNode(true)));
+        showDetail(card);
         $('#preview-check').checked = checks[i].checked;
         editingTags(false);
         loadTags(card.dataset.id);
@@ -324,11 +355,27 @@
     }
 
     const feedback = $('#library-message');
-    const saved = sessionStorage.getItem('library-result');
+    const saved = JSON.parse(sessionStorage.getItem('library-feedback'));
     if (saved) {
-        feedback.textContent = saved;
+        feedback.textContent = saved.text;
         feedback.hidden = false;
-        sessionStorage.removeItem('library-result');
+        sessionStorage.removeItem('library-feedback');
+    }
+    if (saved?.ids) {
+        const undo = document.createElement('button');
+        undo.textContent = library.undo;
+        undo.onclick = async () => {
+            undo.disabled = true;
+            try {
+                const result = await unlink(saved.site, saved.ids);
+                sessionStorage.setItem('library-feedback', JSON.stringify({text: `${library.undone}: ${result.removed}`}));
+                location.reload();
+            } catch (e) {
+                undo.disabled = false;
+                window.alert(e.message === library.changed ? library.changed : library.failed);
+            }
+        };
+        feedback.append(' ', undo);
     }
     review.onclick = () => {
         $('#confirm-summary').textContent = `${pending().length} → ${title(target)}`;
@@ -341,10 +388,14 @@
         save.disabled = true;
         $('#confirm-link .close-dialog').disabled = true;
         const body = new URLSearchParams({csrf_token:library.csrf, site:target.id});
-        for (const card of pending()) body.set(`selected[${card.dataset.id}]`,card.dataset.links);
+        const linking = pending();
+        for (const card of linking) body.set(`selected[${card.dataset.id}]`,card.dataset.links);
         try {
             const result = await request({}, {method:'POST', body});
-            sessionStorage.setItem('library-result',`${library.done}: ${result.added} → ${title(target)}`);
+            sessionStorage.setItem('library-feedback', JSON.stringify({
+                text: `${library.done}: ${result.added} → ${title(target)}`,
+                site: target.id, ids: linking.map(card => card.dataset.id)
+            }));
             location.reload();
         } catch (e) {
             $('#confirm-link .vici-error').textContent = e.message === library.changed ? library.changed : library.failed;

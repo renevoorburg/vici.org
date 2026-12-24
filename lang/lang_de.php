@@ -39,6 +39,10 @@ return [
     'Confirm links' => 'Verknüpfungen bestätigen',
     'Existing links and default photos will be preserved.' => 'Vorhandene Verknüpfungen und Standardfotos bleiben erhalten.',
     'Cancel' => 'Abbrechen',
+    'Unlink' => 'Verknüpfung lösen',
+    'Remove this link?' => 'Diese Verknüpfung entfernen?',
+    'Undo' => 'Rückgängig machen',
+    'Links removed' => 'Verknüpfungen entfernt',
 
     // defaults from base.tpl:
     'archaeological atlas' => 'Archäologischer Atlas',
