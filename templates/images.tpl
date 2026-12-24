@@ -133,6 +133,13 @@
             <button id="preview-next" aria-label="{$lib_next|default:"Next"}">&rarr;</button>
             <button class="close-dialog">{$lib_close|default:"Close"}</button>
         </div>
+        <div id="preview-tags">
+            <h3>{$tags_label|default:"Tags"}</h3>
+            <ul class="identifier-list">
+                {include file="include/image_tag_editor.tpl" tag_action="/api/image-tags" preview_editor=true}
+            </ul>
+            <span role="status"></span>
+        </div>
         <div id="preview-detail"></div>
     </dialog>
     <dialog id="confirm-link" aria-labelledby="confirm-title">
@@ -149,5 +156,6 @@
 {/block}
 
 {block name=footerscripts}
+    <script src="/js/tag-editor.js?v={assetv file='/js/tag-editor.js'}"></script>
     <script src="/js/images.js?v={assetv file='/js/images.js'}"></script>
 {/block}

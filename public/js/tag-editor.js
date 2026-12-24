@@ -110,6 +110,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
         function close() {
+            clearTimeout(timer);
             form.hidden = true;
             toggle.hidden = false;
             toggle.setAttribute('aria-expanded', 'false');
@@ -173,22 +174,11 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         toggle.addEventListener('click', open);
-        form.addEventListener('submit', function () {
-            // pending additions and marked removals travel as arrays
-            added.forEach(function (label) {
-                const hiddenInput = document.createElement('input');
-                hiddenInput.type = 'hidden';
-                hiddenInput.name = 'add_tags[]';
-                hiddenInput.value = label;
-                form.appendChild(hiddenInput);
-            });
-            marked.forEach(function (id) {
-                const hiddenInput = document.createElement('input');
-                hiddenInput.type = 'hidden';
-                hiddenInput.name = 'remove_tags[]';
-                hiddenInput.value = id;
-                form.appendChild(hiddenInput);
-            });
+        form.addEventListener('reset', close);
+        form.addEventListener('formdata', function (event) {
+            // Used by native form submissions and the library's in-place save.
+            added.forEach(label => event.formData.append('add_tags[]', label));
+            marked.forEach(id => event.formData.append('remove_tags[]', id));
         });
         input.addEventListener('input', function () {
             clearTimeout(timer);
@@ -197,7 +187,7 @@ document.addEventListener('DOMContentLoaded', function () {
         input.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 e.preventDefault();
-                close();
+                form.reset();
             } else if (e.key === 'Enter') {
                 // the field is a picker, not a value — Enter selects the
                 // first suggestion instead of submitting the form

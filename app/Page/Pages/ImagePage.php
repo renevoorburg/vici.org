@@ -60,23 +60,10 @@ class ImagePage extends PageRenderer
         if ($image !== null && $canAddTags && $_SERVER['REQUEST_METHOD'] === 'POST'
             && (isset($_POST['add_tags']) || isset($_POST['remove_tags']))
             && $session->isCsrfTokenValid($_POST['csrf_token'] ?? null)) {
-            $changed = false;
-            foreach ((array)($_POST['remove_tags'] ?? []) as $tagId) {
-                $tagRepo->unlinkFromImage((int)$tagId, $image->id);
-                $changed = true;
-            }
-            foreach ((array)($_POST['add_tags'] ?? []) as $label) {
-                $label = mb_substr(trim((string)$label), 0, 63);
-                if (mb_strlen($label) < 2) {
-                    continue;
-                }
-                $tagId = $tagRepo->findTagByLabel($label)
-                    ?? $tagRepo->createTag($label, $session->getLanguage());
-                if ($tagId !== null) {
-                    $tagRepo->linkToImage($tagId, $image->id, $user->getId());
-                    $changed = true;
-                }
-            }
+            $changed = $tagRepo->editImageTags(
+                $image->id, $user->getId(), $session->getLanguage(),
+                (array)($_POST['add_tags'] ?? []), (array)($_POST['remove_tags'] ?? [])
+            );
             if ($changed) {
                 header('Location: /image/' . $image->id);
                 exit;

@@ -50,8 +50,83 @@
         });
     });
 
+    const tags = $('#preview-tags');
+    const tagForm = $('#tag-add-form');
+    const tagStatus = $('#preview-tags [role=status]');
+    const tagControls = $('#preview-tags .pill-tag-add');
+    let tagRequest = 0;
+
+    function showTags(items) {
+        tags.querySelectorAll('[data-tag-id]').forEach(pill => pill.remove());
+        for (const item of items) {
+            const pill = document.createElement('li');
+            pill.className = 'pill-tag';
+            pill.dataset.tagId = item.ptl_tag;
+            const link = document.createElement('a');
+            link.className = 'tag-pill';
+            link.href = item.page_url;
+            link.textContent = item.label;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            pill.append(link);
+            tagControls.before(pill);
+        }
+    }
+
+    async function loadTags(id) {
+        const seq = ++tagRequest;
+        tagForm.action = '/api/image-tags?image=' + id;
+        tagControls.hidden = true;
+        tagStatus.textContent = '…';
+        showTags([]);
+        try {
+            const response = await fetch(tagForm.action);
+            if (!response.ok || response.redirected) throw new Error();
+            const items = await response.json();
+            if (seq !== tagRequest) return;
+            showTags(items);
+            tagControls.hidden = false;
+            tagStatus.textContent = items.length ? '' : '—';
+        } catch {
+            if (seq === tagRequest) tagStatus.textContent = library.failed;
+        }
+    }
+
+    function editingTags(editing) {
+        $('#preview-prev').disabled = editing || index === 0;
+        $('#preview-next').disabled = editing || index === cards.length - 1;
+        $('#preview .close-dialog').disabled = editing;
+        tagStatus.textContent = '';
+    }
+    $('#tag-add-toggle').addEventListener('click', () => editingTags(true));
+    tagForm.addEventListener('reset', () => editingTags(false));
+    tagForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (tags.inert || tagForm.hidden) return;
+        tags.inert = true;
+        tagStatus.textContent = '…';
+        try {
+            const response = await fetch(tagForm.action, {method:'POST', body:new FormData(tagForm)});
+            if (!response.ok || response.redirected) throw new Error();
+            const items = await response.json();
+            tagForm.reset();
+            showTags(items);
+            tagStatus.textContent = '✓';
+        } catch {
+            tagStatus.textContent = library.failed;
+        } finally {
+            tags.inert = false;
+        }
+    });
+    preview.addEventListener('cancel', e => {
+        if (!tagForm.hidden) {
+            e.preventDefault();
+            if (!tags.inert) tagForm.reset();
+        }
+    });
+
     function showPhoto(i) {
-        if (!cards[i]) return;
+        if (!cards[i] || !tagForm.hidden) return;
         index = i;
         const card = cards[i];
         const img = $('.preview-frame img');
@@ -59,8 +134,9 @@
         img.alt = card.querySelector('img').alt;
         $('#preview-detail').replaceChildren(...[...card.querySelector('.library-detail').children].map(el => el.cloneNode(true)));
         $('#preview-check').checked = checks[i].checked;
-        $('#preview-prev').disabled = i === 0;
-        $('#preview-next').disabled = i === cards.length - 1;
+        editingTags(false);
+        loadTags(card.dataset.id);
+        preview.scrollTop = 0;
     }
     $('#preview-check').onchange = e => {
         checks[index].checked = e.target.checked;
@@ -70,6 +146,7 @@
     $('#preview-prev').onclick = () => showPhoto(index - 1);
     $('#preview-next').onclick = () => showPhoto(index + 1);
     preview.addEventListener('keydown', e => {
+        if (!tagForm.hidden) return;
         if (e.key === 'ArrowLeft') showPhoto(index - 1);
         if (e.key === 'ArrowRight') showPhoto(index + 1);
     });

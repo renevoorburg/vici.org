@@ -67,6 +67,10 @@ switch ($session->getRequestedAction()) {
         break;
     case 'api':
         switch ($session->getRequestedItemRaw()) {
+            case 'image-tags':
+                $accessControl->setRequiresAuthenticatedUser(true);
+                $action = fn() => (new ApiPage\TagApiController($session))->imageTags();
+                break;
             case 'image-places':
                 $accessControl->setRequiresAuthenticatedUser(true);
                 $action = fn() => (new ApiPage\ImagePlacesController($session))->handle();

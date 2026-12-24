@@ -212,6 +212,27 @@ class TagRepository
         )->execute(['tag' => $tagId, 'pnt' => $pntId]);
     }
 
+    public function editImageTags(int $imageId, int $userId, string $lang, array $add, array $remove): bool
+    {
+        $changed = false;
+        foreach ($remove as $tagId) {
+            $this->unlinkFromImage((int)$tagId, $imageId);
+            $changed = true;
+        }
+        foreach ($add as $label) {
+            $label = mb_substr(trim((string)$label), 0, 63);
+            if (mb_strlen($label) < 2) {
+                continue;
+            }
+            $tagId = $this->findTagByLabel($label) ?? $this->createTag($label, $lang);
+            if ($tagId !== null) {
+                $this->linkToImage($tagId, $imageId, $userId);
+                $changed = true;
+            }
+        }
+        return $changed;
+    }
+
     public function linkToImage(int $tagId, int $imgId, int $userId): void
     {
         $this->db->prepare(

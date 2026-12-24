@@ -89,6 +89,20 @@
 .preview-controls button:last-child { margin-left: auto; }
 #preview-detail { padding: .35rem 1rem 1rem; overflow-wrap: anywhere; white-space: pre-line; }
 #preview-detail a { display: block; }
+#preview-tags { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .4rem 1rem; font-size: 1rem; }
+#preview-tags [hidden] { display: none; }
+#preview-tags .tag-add-toggle { padding: .2rem .7rem; font-size: 1rem; }
+#preview-tags .tag-add-form { flex-wrap: wrap; gap: .25rem; max-width: 100%; }
+#preview-tags .tag-add-input { width: 10em; }
+#preview-tags .tag-cancel { background: none; border: 0; color: var(--ink); }
+#preview-tags .tag-add-suggestions {
+    top: auto; bottom: calc(100% + 3px); max-height: 30dvh; overflow-y: auto;
+    width: min(18rem, 80vw); white-space: normal; overflow-wrap: anywhere;
+}
+#preview-tags .tag-suggestion { padding: .4rem; }
+#preview-tags .identifier-list, #preview-tags li { min-width: 0; max-width: 100%; }
+#preview-tags .pill-tag { white-space: normal; overflow-wrap: anywhere; }
+#preview-tags:has(.tag-add-form:not([hidden])) .pill-tag-add { flex-basis: 100%; }
 #confirm-link { width: 28rem; }
 #confirm-summary { margin: 1rem 0; font-weight: bold; overflow-wrap: anywhere; }
 #confirm-link .preview-controls { padding: .7rem 0 0; }

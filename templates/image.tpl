@@ -25,15 +25,7 @@
             <li class="pill-tag" data-tag-id="{$tag.ptl_tag|escape}"><a class="tag-pill" href="{$tag.page_url|escape}">{$tag.label|escape}</a></li>
         {/foreach}
         {if $can_add_tags}
-            <li class="pill-tag-add">
-                <button type="button" class="tag-add-toggle" id="tag-add-toggle" aria-expanded="false" aria-label="{$item_tag_edit|default:"Edit"}" title="{$item_tag_edit|default:"Edit"}">✎</button>
-                <form method="post" action="/image/{$image->id}" id="tag-add-form" class="tag-add-form" data-remove-title="{$item_tag_remove|default:"Remove tag"|escape:'html'}" data-create-label="{$item_tag_create|default:"Create new tag"|escape:'html'}" hidden>
-                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-                    <input type="text" name="add_tag" id="tag-add-input" autocomplete="off" maxlength="63" placeholder="{$item_tag_search|default:"Search tag"|escape:'html'}" aria-label="{$item_tag_search|default:"Search tag"}">
-                    <button type="submit" class="tag-add-submit" hidden>{$item_tag_save|default:"Save"}</button>
-                    <div id="tag-add-suggestions" class="tag-add-suggestions" role="listbox"></div>
-                </form>
-            </li>
+            {include file="include/image_tag_editor.tpl" tag_action="/image/`$image->id`"}
         {/if}
         </ul>
     </div>
