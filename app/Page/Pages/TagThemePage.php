@@ -202,10 +202,13 @@ class TagThemePage extends PageRenderer
             ?? $session->translator->get($strict
                 ? 'The map only shows places tagged directly.'
                 : 'The map shows places where the place or a linked image carries this tag.');
-        $sites = $this->siteRepo->findByTag($tagId);
-        $this->limitSiteList($sites);
         $base = rtrim($session->getViciBase(), '/');
-        $canonicalUrl = $base . '/tag/' . $tagId;
+        $ids = $this->siteRepo->findIdsByTag($tagId);
+        $pageUrl = fn(int $number) => '/tag/' . $tagId . ($number > 1 ? '?page=' . $number : '');
+        $page = $this->assignPager(count($ids), $pageUrl);
+        $offset = ($page - 1) * self::PAGE_SIZE;
+        $sites = $this->siteRepo->findByIds(array_slice($ids, $offset, self::PAGE_SIZE));
+        $canonicalUrl = $base . $pageUrl($page);
         $metaDescription = mb_strimwidth($pageTitle . ' — ' . $intro, 0, 160, '');
         $ogImage = $this->representativeImage($tagId);
 
@@ -231,14 +234,14 @@ class TagThemePage extends PageRenderer
                     : $site->defaultTitle;
                 $itemList[] = [
                     '@type' => 'ListItem',
-                    'position' => $pos + 1,
+                    'position' => $offset + $pos + 1,
                     'url' => $base . '/vici/' . $site->id,
                     'name' => $siteTitle,
                 ];
             }
             $jsonLd['mainEntity'] = [
                 '@type' => 'ItemList',
-                'numberOfItems' => count($sites),
+                'numberOfItems' => count($ids),
                 'itemListElement' => $itemList,
             ];
         }
@@ -253,6 +256,7 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_descr', $intro);
         $this->assign('tag_id', $tagId);
         $this->assign('tag_sites', $sites);
+        $this->assign('total', count($ids));
         $this->assignSiteResults($sites, TagSelection::imagePath($tagId, $strict), [$tagId]);
         $this->assignRelatedTags($session, $tagId);
         $this->assign('tag_sites_heading', $session->translator->get('Places with this tag'));

@@ -12,6 +12,7 @@ use Vici\Session\Session;
 class PageRenderer extends Smarty
 {
 
+    protected const PAGE_SIZE = 25;
     private const MAX_RESULT_PILLS = 5;
 
     private Session $session;
@@ -83,7 +84,7 @@ class PageRenderer extends Smarty
             
     }
 
-    protected function limitSiteList(SiteCollection|array &$sites): void
+    protected function limitSiteList(array &$sites): void
     {
         if (count($sites) > SiteCollection::LIST_LIMIT) {
             unset($sites[SiteCollection::LIST_LIMIT]);
@@ -92,6 +93,42 @@ class PageRenderer extends Smarty
                 SiteCollection::LIST_LIMIT
             ));
         }
+    }
+
+    /**
+     * What include/pager.tpl and the range above the list show: the first
+     * and last page and those around the current one; gap marks a jump.
+     *
+     * @param callable(int): string $url URL of a page by number
+     * @return int the current page, from ?page= and within range
+     */
+    protected function assignPager(int $total, callable $url): int
+    {
+        $pageCount = max(1, (int)ceil($total / self::PAGE_SIZE));
+        $page = is_string($_GET['page'] ?? null) ? (int)$_GET['page'] : 1;
+        $page = max(1, min($pageCount, $page));
+        $offset = ($page - 1) * self::PAGE_SIZE;
+
+        $pages = [];
+        $previous = 0;
+        for ($number = 1; $number <= $pageCount; $number++) {
+            if ($number === 1 || $number === $pageCount || abs($number - $page) <= 2) {
+                $pages[] = [
+                    'number' => $number,
+                    'url' => $url($number) . '#results',
+                    'gap' => $number > $previous + 1,
+                ];
+                $previous = $number;
+            }
+        }
+        $this->assign('page', $page);
+        $this->assign('page_count', $pageCount);
+        $this->assign('pages', $pages);
+        $this->assign('prev_url', $page > 1 ? $url($page - 1) . '#results' : null);
+        $this->assign('next_url', $page < $pageCount ? $url($page + 1) . '#results' : null);
+        $this->assign('range_label', sprintf($this->session->translator->get('%d–%d of %d'),
+            $offset + 1, min($offset + self::PAGE_SIZE, $total), $total));
+        return $page;
     }
 
     /**

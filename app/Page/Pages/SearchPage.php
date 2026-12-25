@@ -16,8 +16,6 @@ use Vici\Session\Session;
  */
 class SearchPage extends PageRenderer
 {
-    private const PAGE_SIZE = 25;
-
     private Session $session;
     private TagRepository $tagRepo;
     /** @var array<string, string> labels of the identifier types by key */
@@ -53,11 +51,8 @@ class SearchPage extends PageRenderer
         }
 
         $ids = $search->siteIds();
-        $pageCount = max(1, (int)ceil(count($ids) / self::PAGE_SIZE));
-        $page = is_string($_GET['page'] ?? null) ? (int)$_GET['page'] : 1;
-        $page = max(1, min($pageCount, $page));
-        $offset = ($page - 1) * self::PAGE_SIZE;
-        $sites = (new SiteRepository($db))->findByIds(array_slice($ids, $offset, self::PAGE_SIZE));
+        $page = $this->assignPager(count($ids), fn(int $number) => $this->url($search, $number));
+        $sites = (new SiteRepository($db))->findByIds(array_slice($ids, ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE));
 
         $title = $session->translator->get('Search places');
         $this->assign('title', $search->query !== '' ? $title . ': ' . $search->query : $title);
@@ -72,7 +67,6 @@ class SearchPage extends PageRenderer
         $this->assign('unknown_filters', implode(', ', $search->unknown));
 
         $this->assignFilters($search, $tagOptions, new SiteTypeRepository($db));
-        $this->assignPager($search, $page, $pageCount, $offset, count($ids));
     }
 
     /**
@@ -157,29 +151,5 @@ class SearchPage extends PageRenderer
         $this->assign('type_name', (string)$search->typeName);
         $this->assign('filter_groups', $groups);
         $this->assign('filter_options', ['search-tags' => $tagOptions, 'search-identifiers' => $identifierOptions]);
-    }
-
-    /** First, last and the pages around the current one; gap marks a jump. */
-    private function assignPager(SiteSearch $search, int $page, int $pageCount, int $offset, int $total): void
-    {
-        $pages = [];
-        $previous = 0;
-        for ($number = 1; $number <= $pageCount; $number++) {
-            if ($number === 1 || $number === $pageCount || abs($number - $page) <= 2) {
-                $pages[] = [
-                    'number' => $number,
-                    'url' => $this->url($search, $number) . '#results',
-                    'gap' => $number > $previous + 1,
-                ];
-                $previous = $number;
-            }
-        }
-        $this->assign('page', $page);
-        $this->assign('page_count', $pageCount);
-        $this->assign('pages', $pages);
-        $this->assign('prev_url', $page > 1 ? $this->url($search, $page - 1) . '#results' : null);
-        $this->assign('next_url', $page < $pageCount ? $this->url($search, $page + 1) . '#results' : null);
-        $this->assign('range_label', sprintf($this->session->translator->get('%d–%d of %d'),
-            $offset + 1, min($offset + self::PAGE_SIZE, $total), $total));
     }
 }

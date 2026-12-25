@@ -113,9 +113,10 @@ tag-pagina. Heeft de plaats maar één foto, dan linken de pillen naar de tag-pa
 - Standaard toont de kaart alle gepubliceerde punten met de tag op het punt zelf
   of op een gekoppelde, zichtbare afbeelding met een bestandspad.
   Een punt telt eenmaal, ongeacht het aantal treffers of het zoomniveau.
-  De lijst en de JSON-LD `ItemList` tonen voorlopig maximaal
-  200 plaatsen, net als bij identifiers. Bij meer resultaten verschijnt
-  een melding.
+  De lijst op `/tag/{id}` toont 25 plaatsen per pagina (`?page=N`), net als
+  bij identifiers en `/search` (`PageRenderer::assignPager()`); de JSON-LD
+  `ItemList` volgt de pagina. Op een themapagina zijn dat maximaal 200
+  plaatsen zonder paginering.
 - De homepage, tag- en identifierkaarten gebruiken `light: true`.
   `geojson.php?light` geeft `points` als `[id, kind, lng, lat, flags]` en
   `kinds` met zoomgrenzen, tekenvolgorde en `contemporary` per type.

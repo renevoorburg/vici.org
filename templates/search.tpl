@@ -77,16 +77,7 @@
                 <h2>{$search_results_label|default:"Found places"} ({$total})</h2>
                 {if $page_count > 1}<p class="vici-hint">{$range_label|escape}</p>{/if}
                 {include file="include/site_results.tpl" sites=$sites}
-                {if $page_count > 1}
-                <nav class="pager" aria-label="{$search_pages_label|default:"Result pages"}">
-                    {if $prev_url}<a href="{$prev_url|escape}" rel="prev">‹ {$search_prev|default:"Previous"}</a>{/if}
-                    {foreach $pages as $p}
-                    {if $p.gap}<span class="pager-gap">…</span>{/if}
-                    <a href="{$p.url|escape}"{if $p.number == $page} aria-current="page"{/if}>{$p.number}</a>
-                    {/foreach}
-                    {if $next_url}<a href="{$next_url|escape}" rel="next">{$search_next|default:"Next"} ›</a>{/if}
-                </nav>
-                {/if}
+                {include file="include/pager.tpl"}
                 {elseif $is_search}
                 <p class="vici-hint">{$search_none|default:"No places found"}</p>
                 {else}
