@@ -153,9 +153,10 @@ klikbaar:
 
 ## Zoekfunctie
 
-De zoekfunctie gebruikt voortaan ook het tag-label (in de actuele taal),
-met een lager gewicht dan de sitenaam. De detailpillen gebruiken de
-automatische `/tag/{id}`-pagina als fallback, niet de zoekresultaten.
+De zoekterm doorzoekt geen tags; daarvoor zijn de tagfilters. Wel toont
+de zoekpagina bovenaan themapagina's waarvan het taglabel op de zoekterm
+lijkt. De detailpillen gebruiken de automatische `/tag/{id}`-pagina als
+fallback, niet de zoekresultaten.
 
 `/search` heeft de opzet van een tag-pagina: de kaart toont alle
 resultaten, de lijst eronder is verdeeld in pagina's van 25. De filters

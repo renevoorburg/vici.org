@@ -258,7 +258,8 @@ final class SiteSearch
      * fulltext index instead of evaluating MATCH over a row product of
      * points x ptexts x psummaries x images. pnt_place has no fulltext
      * index; LIKE with OR'd terms mirrors boolean mode, which treats
-     * unmarked terms as optional too.
+     * unmarked terms as optional too. Tag labels are left out on purpose:
+     * tags are only matched by the tag filters.
      */
     private function hitsSql(): string
     {
@@ -287,14 +288,6 @@ final class SiteSearch
             FROM img_data d
             JOIN pnt_img_lnk l ON l.pil_img = d.imgd_imgid
             WHERE MATCH(d.imgd_title, d.imgd_description) $against
-            UNION ALL
-            -- tag labels in any language (a label in another language
-            -- is the same tag; the pills on the detail page fall back
-            -- to it too), weight below the site name (TAGS.md)
-            SELECT ptl.ptl_pnt, MATCH(tl.tl_label) $against
-            FROM tag_labels tl
-            JOIN pnt_tag_lnk ptl ON ptl.ptl_tag = tl.tl_tag
-            WHERE MATCH(tl.tl_label) $against
             UNION ALL
             SELECT pnt_id, 3
             FROM points
