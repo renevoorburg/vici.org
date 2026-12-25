@@ -7,9 +7,9 @@
     <ul class="identifier-list" aria-label="{$image_tags_label|default:"Tags on the photos"}">
     {foreach $image_tags as $tag}
         {if $image_count > 1}
-        <li class="pill-tag"{if $tag@index >= $max_pills} data-more hidden{/if}><button type="button" data-tag-id="{$tag.ptl_tag}" data-tag-url="{$tag.page_url|escape}" aria-pressed="false" title="{$image_tags_filter|default:"Show only photos with this tag"}">{$tag.label|escape} <span class="image-tag-count">{$tag.images|@count}</span></button></li>
+        <li class="pill-tag"{if $tag@index >= $max_pills} data-more hidden{/if}><button type="button" data-tag-id="{$tag.ptl_tag}" data-tag-url="{$tag.page_url|escape}" data-tag-link="{if $tag.has_text}{$image_tags_theme|default:"theme page %s"|replace:'%s':$tag.label|escape}{else}{$image_tags_elsewhere|default:"more on Vici with this tag"}{/if}" aria-pressed="false" title="{$image_tags_filter|default:"Show only photos with this tag"}">{$tag.label|escape} <span class="image-tag-count">{$tag.images|@count}</span></button></li>
         {else}
-        <li class="pill-tag"><a class="tag-pill" href="{$tag.page_url|escape}">{$tag.label|escape}</a></li>
+        <li class="pill-tag"><a class="tag-pill" href="{$tag.page_url|escape}" title="{if $tag.has_text}{$image_tags_theme|default:"theme page %s"|replace:'%s':$tag.label|escape}{else}{$image_tags_elsewhere|default:"more on Vici with this tag"}{/if}">{$tag.label|escape}</a></li>
         {/if}
     {/foreach}
     {if $image_count > 1 && $image_tags|@count > $max_pills}
@@ -20,6 +20,6 @@
     {/if}
     </ul>
     {if $image_count > 1}
-    <p class="image-tags-status" id="image-tags-status" role="status" data-text="{$image_tags_status|default:"%d of %d photos"}" data-total="{$image_count}" hidden><span></span><span> · <a href="">{$image_tags_places|default:"Places with this tag"}</a></span> · <button type="button">{$image_tags_reset|default:"show all"}</button></p>
+    <p class="image-tags-status" id="image-tags-status" role="status" data-text="{$image_tags_status|default:"%d of %d photos"}" data-total="{$image_count}" hidden><span></span> · <button type="button">{$image_tags_reset|default:"show all"}</button><span> · <a href=""></a></span></p>
     {/if}
 </div>

@@ -505,6 +505,8 @@ return [
     'Show only photos with this tag' => 'Nur Fotos mit diesem Tag zeigen',
     'untagged' => 'ohne Tag',
     'Show only photos without tags' => 'Nur Fotos ohne Tags zeigen',
+    'theme page %s' => 'Themenseite %s',
+    'more on Vici with this tag' => 'mehr auf Vici mit diesem Tag',
     'Show all tags' => 'Alle Tags zeigen',
     '%d of %d photos' => '%d von %d Fotos',
     'A place appears here when the tag is on the place itself or on a linked image.' => 'Ein Ort erscheint hier, wenn der Tag am Ort selbst oder an einem verknüpften Bild hängt.',

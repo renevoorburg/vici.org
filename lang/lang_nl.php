@@ -532,6 +532,8 @@ return [
     'Show only photos with this tag' => 'Toon alleen foto’s met deze tag',
     'untagged' => 'zonder tag',
     'Show only photos without tags' => 'Toon alleen foto’s zonder tags',
+    'theme page %s' => 'themapagina %s',
+    'more on Vici with this tag' => 'meer op Vici met deze tag',
     'Show all tags' => 'Alle tags tonen',
     '%d of %d photos' => '%d van %d foto’s',
     'A place appears here when the tag is on the place itself or on a linked image.' => 'Een plaats staat hier als de tag aan de plaats zelf of aan een gekoppelde afbeelding hangt.',

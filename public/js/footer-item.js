@@ -72,10 +72,11 @@ document.addEventListener('DOMContentLoaded', function () {
             if (pill) {
                 const numbers = [shown, tagStatus.dataset.total];
                 tagStatus.querySelector('span').textContent = tagStatus.dataset.text.replace(/%d/g, () => numbers.shift());
-                // the pill for untagged photos has an empty tag id and no page
+                // the pill for untagged photos has no tag page
                 const link = tagStatus.querySelector('a');
                 link.parentElement.hidden = !pill.dataset.tagUrl;
                 link.href = pill.dataset.tagUrl || '';
+                link.textContent = pill.dataset.tagLink || '';
             }
         }
 
