@@ -35,6 +35,19 @@ class EditPage extends PageRenderer
             return;
         }
 
+        $user = $session->hasUser() ? $session->getUser() : null;
+        $isAdmin = $user !== null && $user->isAdmin();
+        $isCreator = $user !== null && $site !== null && $site->creator !== null
+            && $site->creator->getId() === $user->getId();
+        if ($site !== null && !$site->isPublished
+            && !($isAdmin || ($isCreator && $user->isConfirmed()))) {
+            http_response_code(404);
+            $this->setTemplate('notfound.tpl');
+            $this->assign('title', $this->session->translator->get('Place not found.'));
+            $this->assign('notfound_message', $this->session->translator->get('Place not found.'));
+            return;
+        }
+
         $tab = $session->getRequestedVariant();
         if (!in_array($tab, ['image', 'lines'], true)) {
             $tab = 'data';
@@ -153,6 +166,9 @@ class EditPage extends PageRenderer
         $licenseId = (int)($_POST['frm_license'] ?? ImageUploader::DEFAULT_LICENSE);
         if (!$this->isLicenseAllowed($licenseId)) {
             $this->errors[] = 'No license selected.';
+        } elseif (!$ownWork && trim($_POST['frm_owner'] ?? '') === ''
+            && (new LicenseRepository($db))->findById($licenseId)->requiresCreator()) {
+            $this->errors[] = 'The owner name is required for this license.';
         }
 
         $filename = $_FILES['file']['name'];
@@ -259,7 +275,8 @@ class EditPage extends PageRenderer
         $licenses = [];
         foreach ($licenseRepo->findAll() as $license) {
             if ($license->isUserSelectable || $isTrusted) {
-                $licenses[] = ['id' => $license->id, 'title' => $license->name];
+                $licenses[] = ['id' => $license->id, 'title' => $license->name,
+                    'requires_creator' => $license->requiresCreator()];
             }
         }
 

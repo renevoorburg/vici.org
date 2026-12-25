@@ -25,15 +25,7 @@
             <li class="pill-tag" data-tag-id="{$tag.ptl_tag|escape}"><a class="tag-pill" href="{$tag.page_url|escape}">{$tag.label|escape}</a></li>
         {/foreach}
         {if $can_add_tags}
-            <li class="pill-tag-add">
-                <button type="button" class="tag-add-toggle" id="tag-add-toggle" aria-expanded="false" aria-label="{$item_tag_edit|default:"Edit"}" title="{$item_tag_edit|default:"Edit"}">✎</button>
-                <form method="post" action="/image/{$image->id}" id="tag-add-form" class="tag-add-form" data-remove-title="{$item_tag_remove|default:"Remove tag"|escape:'html'}" data-create-label="{$item_tag_create|default:"Create new tag"|escape:'html'}" hidden>
-                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
-                    <input type="text" name="add_tag" id="tag-add-input" autocomplete="off" maxlength="63" placeholder="{$item_tag_search|default:"Search tag"|escape:'html'}" aria-label="{$item_tag_search|default:"Search tag"}">
-                    <button type="submit" class="tag-add-submit" hidden>{$item_tag_save|default:"Save"}</button>
-                    <div id="tag-add-suggestions" class="tag-add-suggestions" role="listbox"></div>
-                </form>
-            </li>
+            {include file="include/image_tag_editor.tpl" tag_action="/image/`$image->id`"}
         {/if}
         </ul>
     </div>
@@ -43,7 +35,7 @@
     <nav class="edit-menu">
         <a href="/editimage/{$image->id}">{$edit_description_label|default:"Edit description"}</a>
         {if !$image->isPublished}<span class="edit-menu-status">{$hidden_label|default:"hidden"}</span>{/if}
-        {if $is_admin}
+        {if $can_hide}
         <form method="post" action="" class="edit-menu-form">
             <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
             <button type="submit" name="toggle_hidden" value="1" class="edit-menu-danger">
@@ -56,9 +48,15 @@
 
     <table class="image-meta">
         <tr>
+            <td>{$filename_label|default:"File name"}</td>
+            <td style="overflow-wrap: anywhere">{$image->getFilename()|escape:'html'}</td>
+        </tr>
+        {if $image->getCreator() ne ''}
+        <tr>
             <td>{$creator_label|default:"Creator"}</td>
             <td>{$image->getCreator()|escape:'html'}</td>
         </tr>
+        {/if}
         {if !$image->isOwnWork && $image->source}
         <tr>
             <td>{$source_label|default:"Source"}</td>
@@ -94,15 +92,9 @@
 
 
     {if $image->sites->count() > 0}
-        <div class="sitelist">
+        <div class="site-list">
             <h2>{$used_in_label|default:"Used in"}</h2>
-            <ul>
-                {foreach $image->sites as $site}
-                    <li>
-                        {include file="include/site_list_item.tpl"}
-                    </li>
-                {/foreach}
-            </ul>
+            {include file="include/site_results.tpl" sites=$image->sites}
         </div>
     {/if}
     </main>

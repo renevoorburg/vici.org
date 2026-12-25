@@ -34,10 +34,14 @@ class TextEditPage extends PageRenderer
         $siteRepo = new SiteRepository($session->getDBConnector());
         $site = $siteRepo->findById($session->getRequestedItem());
 
-        $isAdmin = $session->getUser()->isAdmin();
+        $user = $session->getUser();
+        $isAdmin = $user->isAdmin();
+        $isCreator = $site !== null && $site->creator !== null
+            && $site->creator->getId() === $user->getId();
         $lang = $session->getRequestedVariant();
 
-        if ($site === null || (!$site->isPublished && !$isAdmin)
+        if ($site === null
+            || (!$site->isPublished && !($isAdmin || ($isCreator && $user->isConfirmed())))
             || !in_array($lang, $session->getAvailableLanguages(), true)) {
             http_response_code(404);
             $this->setTemplate('notfound.tpl');

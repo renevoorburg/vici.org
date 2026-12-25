@@ -27,6 +27,7 @@ class RDF extends APICall
     private string $personBuffer = '';
     private array $translators = [];
     private array $batchTags = [];
+    private array $batchImageTags = [];
 
     public function __construct(Session $session)
     {
@@ -86,7 +87,9 @@ class RDF extends APICall
     private function printBatch(array $batch): void
     {
         // one query per chunk instead of one per site
-        $this->batchTags = (new TagRepository($this->db))->getForRdfBatch($batch);
+        $tagRepo = new TagRepository($this->db);
+        $this->batchTags = $tagRepo->getForRdfBatch($batch);
+        $this->batchImageTags = $tagRepo->getForRdfImageBatch($batch);
         foreach ($batch as $pntId) {
             $site = $this->siteRepo->findById((int)$pntId);
             if (!$site || !$site->isPublished) {
@@ -194,23 +197,7 @@ class RDF extends APICall
 
         // tags (TAGS.md): predicate+object when the admin set them,
         // otherwise the labels as schema:keywords per language
-        $tagRows = $this->batchTags[$id] ?? [];
-        $emittedPairs = [];
-        $keywords = [];
-        foreach ($tagRows as $tr) {
-            if (!empty($tr['tag_predicate']) && !empty($tr['tag_object'])) {
-                $pair = $tr['tag_predicate'] . ' ' . $tr['tag_object'];
-                if (!isset($emittedPairs[$pair])) {
-                    $emittedPairs[$pair] = true;
-                    echo '  ', $this->compactUri($tr['tag_predicate']), ' ', $this->compactUri($tr['tag_object']), ' ;', "\n";
-                }
-            } elseif (!empty($tr['tl_label'])) {
-                $keywords[$tr['tl_lang']][] = $tr['tl_label'];
-            }
-        }
-        foreach ($keywords as $lang => $labels) {
-            echo '  sdo:keywords ', $this->ttlLiteral(implode(', ', array_unique($labels)), $lang ?: null), " ;\n";
-        }
+        $this->printTagTriples($this->batchTags[$id] ?? []);
 
         if ($site->period->startYear) {
             if ($site->period->endYear > date("Y")) {
@@ -284,7 +271,8 @@ class RDF extends APICall
             $personUri = $this->personUri($site->creator->getId(), $site->creator->getRealName());
             echo '  sdo:creator <', $personUri, '> ;', "\n";
         }
-        if ($site->updater && $site->updater->getRealName() && $site->updater->getId() !== $site->creator->getId()) {
+        if ($site->updater && $site->updater->getRealName()
+            && ($site->creator === null || $site->updater->getId() !== $site->creator->getId())) {
             $personUri = $this->personUri($site->updater->getId(), $site->updater->getRealName());
             echo '  sdo:editor <', $personUri, '> ;', "\n";
         }
@@ -345,6 +333,31 @@ class RDF extends APICall
         echo "\n  ] ;\n";
     }
 
+    /**
+     * Emits tag triples on a resource: predicate+object pairs when the
+     * admin set them, otherwise the labels as schema:keywords grouped
+     * per language. Every emitted statement ends with ' ;'.
+     */
+    private function printTagTriples(array $tagRows): void
+    {
+        $emittedPairs = [];
+        $keywords = [];
+        foreach ($tagRows as $tr) {
+            if (!empty($tr['tag_predicate']) && !empty($tr['tag_object'])) {
+                $pair = $tr['tag_predicate'] . ' ' . $tr['tag_object'];
+                if (!isset($emittedPairs[$pair])) {
+                    $emittedPairs[$pair] = true;
+                    echo '  ', $this->compactUri($tr['tag_predicate']), ' ', $this->compactUri($tr['tag_object']), ' ;', "\n";
+                }
+            } elseif (!empty($tr['tl_label'])) {
+                $keywords[$tr['tl_lang']][] = $tr['tl_label'];
+            }
+        }
+        foreach ($keywords as $lang => $labels) {
+            echo '  sdo:keywords ', $this->ttlLiteral(implode(', ', array_unique($labels)), $lang ?: null), " ;\n";
+        }
+    }
+
     private function printImage(Image $img): void
     {
         echo '<http://vici.org/image/', $img->id, '>', "\n";
@@ -373,7 +386,7 @@ class RDF extends APICall
         $uploader = isset($img->uploader) ? $img->uploader : null;
         if ($img->isOwnWork && $uploader && $uploader->getRealName() && $uploader->getId()) {
             $personUri = $this->personUri($uploader->getId(), $uploader->getRealName());
-            echo '  sdo:creator <', $personUri, '>', "\n";
+            echo '  sdo:creator <', $personUri, '> ;', "\n";
         } else {
             $last = '';
             if ($img->creator) {
@@ -386,8 +399,12 @@ class RDF extends APICall
                 $personUri = $this->personUri($uploader->getId(), $uploader->getRealName());
                 $last = '  sdo:contributor <' . $personUri . '>';
             }
-            echo $last, "\n";
+            if ($last) {
+                echo $last, " ;\n";
+            }
         }
+        // image tags land on the image resource itself (TAGS.md)
+        $this->printTagTriples($this->batchImageTags[$img->id] ?? []);
         echo ".\n\n";
         echo '<http://vici.org/image/', $img->id, '/rdf>', "\n";
         echo '  a sdo:Dataset ;', "\n";

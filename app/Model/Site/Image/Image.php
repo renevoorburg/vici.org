@@ -31,6 +31,11 @@ class Image
         return $this->isOwnWork ? ($this->uploader?->getRealName() ?? '') : $this->creator;
     }
 
+    public function getFilename(): string
+    {
+        return basename($this->filepath);
+    }
+
     public function getSafeSource(): string
     {
         return preg_match('#^https?://#i', $this->source) ? $this->source : '';

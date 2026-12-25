@@ -1,0 +1,1 @@
+<a href="/" class="selection-close" title="{$close|default:"Close"}" aria-label="{$close|default:"Close"}"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="8.5" fill="rgba(0,0,0,0.5)"/><path d="M5.5 5.5l7 7M12.5 5.5l-7 7" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></a>

@@ -26,9 +26,15 @@ class ImageEditPage extends PageRenderer
         $user = $session->hasUser() ? $session->getUser() : null;
         $isAdmin = $user !== null && $user->isAdmin();
 
-        // hidden images: admins may still reach (and unhide) them
-        if ($image === null && $isAdmin) {
-            $image = $imageRepo->findById($session->getRequestedItem(), false);
+        // hidden images: admins may still reach them; uploaders may
+        // still reach their own
+        if ($image === null && $user !== null) {
+            $hiddenImage = $imageRepo->findById($session->getRequestedItem(), false);
+            if ($hiddenImage !== null && ($isAdmin ||
+                    ($user->isConfirmed() && $hiddenImage->uploader !== null
+                     && $hiddenImage->uploader->getId() === $user->getId()))) {
+                $image = $hiddenImage;
+            }
         }
 
         if ($image === null) {
@@ -39,9 +45,11 @@ class ImageEditPage extends PageRenderer
         $isUploader = $user !== null && $image->uploader !== null
             && $image->uploader->getId() === $user->getId();
         // uploader and admin may change everything; confirmed users may
-        // change title and description only
+        // change title and description only. Hidden images stay restricted
+        // to the uploader and admins.
         $canEditAll = $isAdmin || $isUploader;
-        $canEdit = $canEditAll || ($user !== null && $user->getLevel() >= User::LEVEL_CONFIRMED);
+        $canEdit = $canEditAll || ($image->isPublished
+            && $user !== null && $user->getLevel() >= User::LEVEL_CONFIRMED);
 
         if (!$canEdit) {
             header('Location: /image/' . $image->id);

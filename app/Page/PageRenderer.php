@@ -4,10 +4,15 @@ namespace Vici\Page;
 
 use Smarty;
 use Vici\Model\Site\SiteCollection;
+use Vici\Model\Site\SiteRepository;
+use Vici\Model\Site\Tag\TagRepository;
+use Vici\Model\Site\Tag\TagSelection;
 use Vici\Session\Session;
 
 class PageRenderer extends Smarty
 {
+
+    private const MAX_RESULT_PILLS = 5;
 
     private Session $session;
     protected string $baseTemplate = 'base.tpl';
@@ -87,6 +92,53 @@ class PageRenderer extends Smarty
                 SiteCollection::LIST_LIMIT
             ));
         }
+    }
+
+    /**
+     * What include/site_results.tpl shows per site besides the site itself,
+     * by site id. Several lists on one page can be passed together.
+     *
+     * @param iterable<\Vici\Model\Site\Site> $sites
+     * @param string|null $imageSql photo choice, the default photo when null
+     * @param int[] $firstTags tags to show first, so they are never cut off
+     * @param int|null $hiddenTag tag every site on the page has anyway
+     */
+    protected function assignSiteResults(iterable $sites, ?string $imageSql = null, array $firstTags = [], ?int $hiddenTag = null): void
+    {
+        $byId = [];
+        foreach ($sites as $site) {
+            $byId[$site->id] = $site;
+        }
+        $db = $this->session->getDBConnector();
+        $translator = $this->session->translator;
+        $lang = $this->session->getLanguage();
+        $images = (new SiteRepository($db))->getListImages(array_keys($byId), $imageSql ?? TagSelection::imagePath(0, false));
+        $pills = (new TagRepository($db))->getPillsForSites(array_keys($byId), $this->session->getLanguageChain());
+
+        $results = [];
+        foreach ($byId as $id => $site) {
+            $locale = $site->locales->getByLanguage($lang);
+            $title = trim((string)$locale?->title) ?: (string)$site->defaultTitle;
+            $summary = trim((string)$locale?->summary) ?: trim((string)$site->defaultSummary);
+
+            $tags = array_filter($pills[$id] ?? [], fn($tag) => $tag['ptl_tag'] !== $hiddenTag);
+            usort($tags, fn($a, $b) =>
+                in_array($b['ptl_tag'], $firstTags, true) <=> in_array($a['ptl_tag'], $firstTags, true));
+            $cut = array_slice($tags, self::MAX_RESULT_PILLS);
+
+            $results[$id] = [
+                'title' => $title,
+                'summary' => $summary === trim($title) ? '' : $summary,
+                'type' => $translator->get($site->type->title),
+                'toponym' => implode(', ', array_filter([
+                    $site->toponym->countryName[$lang], $site->toponym->placeName[$lang]])),
+                'img' => $images[$id] ?? null,
+                'tags' => array_slice($tags, 0, self::MAX_RESULT_PILLS),
+                'more_tags' => count($cut),
+                'more_tags_title' => implode(', ', array_column($cut, 'label')),
+            ];
+        }
+        $this->assign('site_results', $results);
     }
 
     public function setTemplate(string $template): self

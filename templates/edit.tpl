@@ -184,7 +184,7 @@
 
             <div class="vici-full-row" id="otherwork_block" hidden>
                 <div class="vici-form-grid">
-                    <label class="vici-label" for="frm_owner">{$edit_img_ownername|default:"Owner name"}</label>
+                    <label class="vici-label" for="frm_owner">{$edit_img_ownername|default:"Owner name"} <span class="vici-hint" id="owner_required">({$edit_required|default:"required"})</span></label>
                     <input class="vici-input" type="text" id="frm_owner" name="frm_owner">
                     <label class="vici-label" for="frm_source">{$edit_img_source|default:"Image source (URL)"}</label>
                     <input class="vici-input" type="text" id="frm_source" name="frm_source">
@@ -197,7 +197,7 @@
             <label class="vici-label" for="frm_license">{$edit_img_license|default:"License"}</label>
             <select class="vici-select" id="frm_license" name="frm_license">
                 {foreach from=$licenses item=l}
-                    <option value="{$l.id}" {if $l.id == $default_license|default:18}selected{/if}>{$l.title|escape}</option>
+                    <option value="{$l.id}" {if !$l.requires_creator}data-creator-optional{/if} {if $l.id == $default_license|default:18}selected{/if}>{$l.title|escape}</option>
                 {/foreach}
             </select>
         </div>
@@ -252,11 +252,22 @@
 
 {block name=footerscripts}
 <script>
-document.getElementById('frm_ownership')?.addEventListener('change', function () {
-    var own = this.value === '1';
-    document.getElementById('ownwork_block').hidden = !own;
-    document.getElementById('otherwork_block').hidden = own;
-});
+(function () {
+    var ownership = document.getElementById('frm_ownership');
+    if (!ownership) return;
+    var license = document.getElementById('frm_license');
+    function update() {
+        var own = ownership.value === '1';
+        var optional = license.selectedOptions[0].hasAttribute('data-creator-optional');
+        document.getElementById('ownwork_block').hidden = !own;
+        document.getElementById('otherwork_block').hidden = own;
+        document.getElementById('frm_owner').required = !own && !optional;
+        document.getElementById('owner_required').hidden = optional;
+    }
+    ownership.addEventListener('change', update);
+    license.addEventListener('change', update);
+    update();
+})();
 </script>
 {if $edit_tab == 'data' && !(isset($show_kind_chooser) && $show_kind_chooser)}
 <script src="/vendor/ckeditor/ckeditor/ckeditor.js"></script>

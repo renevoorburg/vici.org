@@ -25,8 +25,8 @@ class Site
     public ImageCollection $images;
     public Toponym $toponym;
     public Period $period;
-    public User $creator;
-    public User $updater;
+    public ?User $creator = null;
+    public ?User $updater = null;
     public string $createDate;
     public string $updateDate;
     public IdentifierCollection $identifiers;

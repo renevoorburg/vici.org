@@ -11,6 +11,32 @@ const lightbox = new PhotoSwipeLightbox({
   pswpModule: () => import('/js/photoswipe/dist/photoswipe.esm.js'),
 });
 
+// Only correct swapped axes (EXIF rotation). Ignore rounding differences.
+function rotatedHeight(width, height, img) {
+    if (!img?.naturalWidth || !img.naturalHeight || !width || !height) return null;
+    const ratio = img.naturalHeight / img.naturalWidth;
+    if ((ratio - 1) * (height - width) >= 0) return null;
+    if (Math.abs(ratio / (width / height) - 1) > 0.01) return null;
+    return Math.round(width * ratio);
+}
+
+lightbox.addFilter('domItemData', (data, element) => {
+    const height = rotatedHeight(data.width, data.height, element.querySelector('img'));
+    if (height) data.h = data.height = height;
+    return data;
+});
+
+// Neighbouring slides can be preloaded before their lazy thumbnails.
+function checkSlideSize({ slide }) {
+    const height = rotatedHeight(slide.width, slide.height, slide.content.element);
+    if (height && height !== slide.height) {
+        slide.content.height = slide.height = height;
+        slide.resize();
+    }
+}
+lightbox.on('afterSetContent', checkSlideSize);
+lightbox.on('loadComplete', checkSlideSize);
+
 const captionPlugin = new PhotoSwipeDynamicCaption(lightbox, {
     type: 'auto',
     captionContent: (slide) => {

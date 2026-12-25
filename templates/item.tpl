@@ -24,8 +24,8 @@
     <script type="application/ld+json">{$jsonld}</script>
     {/if}
     <meta name="citation_title" content="{$mainSite->locales[$preferredLocaleLanguage]->title|escape}">
-    <meta name="citation_author" content="{$mainSite->creator->getCitationName()|escape}">
-    {if $mainSite->creator->getId() != $mainSite->updater->getId()}<meta name="citation_author" content="{$mainSite->updater->getCitationName()|escape}">{/if}
+    {if $mainSite->creator}<meta name="citation_author" content="{$mainSite->creator->getCitationName()|escape}">{/if}
+    {if $mainSite->updater && (!$mainSite->creator || $mainSite->creator->getId() != $mainSite->updater->getId())}<meta name="citation_author" content="{$mainSite->updater->getCitationName()|escape}">{/if}
     
     <meta name="citation_publication_date" content="{$mainSite->createDate|date_format:"%Y-%m-%d"}">
     <meta name="citation_online_date" content="{$mainSite->updateDate|date_format:"%Y-%m-%d"}">
@@ -44,7 +44,7 @@
             
             <div class="textualcontent">
             {if $site_is_hidden}
-                <div class="vici-error">{$hidden_notice|default:"This place is hidden and only visible to administrators."}</div>
+                <div class="vici-error">{$hidden_notice|default:"This place is hidden and only visible to its creator and administrators."}</div>
             {/if}
             
                 <div class="meta-container">
@@ -114,7 +114,7 @@
                     <a href="/edit/{$mainSite->id}">{$edit_menu_edit|default:"Edit"}</a>
                     <a href="/edit/{$mainSite->id}/image">{$edit_menu_image|default:"Add image"}</a>
                     <a href="/edit/{$mainSite->id}/lines">{$edit_menu_lines|default:"Add lines"}</a>
-                    {if $is_admin}
+                    {if $can_hide}
                     <form method="post" action="/vici/{$mainSite->id}" class="edit-menu-form">
                         <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                         <button type="submit" name="toggle_hidden" value="1" class="edit-menu-danger">{if $site_is_hidden}{$admin_unhide|default:"Unhide place"}{else}{$admin_hide|default:"Hide place"}{/if}</button>
@@ -165,27 +165,15 @@
 
                 <div class="sitelist-container-flex">
                     {if $relevantMuseums->count() > 0 && !$site_type->isContemporary}
-                        <div class="sitelist">
+                        <div class="site-list">
                             <h2>{$relevant_museums_label|default:"Relevant museums"}</h2>
-                            <ul>
-                                {foreach from=$relevantMuseums item=site}
-                                    <li>
-                                        {include file="include/site_list_item.tpl"}
-                                    </li>
-                                {/foreach}
-                            </ul>
+                            {include file="include/site_results.tpl" sites=$relevantMuseums}
                         </div>
                     {/if}
                     {if $nearbySites->count() > 0}
-                        <div class="sitelist">
+                        <div class="site-list">
                             <h2>{$nearby_sites_label|default:"Nearby places"}</h2>
-                            <ul>
-                                {foreach from=$nearbySites item=site}
-                                    <li>
-                                        {include file="include/site_list_item.tpl"}
-                                    </li>
-                                {/foreach}
-                            </ul>
+                            {include file="include/site_results.tpl" sites=$nearbySites}
                         </div>
                     {/if}
                 </div>
@@ -193,7 +181,7 @@
 
         </div> 
 
-        {if $mainSite->images->count() > 0 || ($is_admin && isset($hidden_images) && $hidden_images|@count > 0)}
+        {if $mainSite->images->count() > 0 || ($can_hide && isset($hidden_images) && $hidden_images|@count > 0)}
             <div class="image-column">
                 {if $mainSite->images->count() > 0}
                 <div id="my-gallery">
@@ -205,7 +193,7 @@
                     {/foreach}
                 </div>
                 {/if}
-                {if $is_admin && isset($hidden_images) && $hidden_images|@count > 0}
+                {if $can_hide && isset($hidden_images) && $hidden_images|@count > 0}
                 <div class="edit-menu hidden-images-box">
                     <span>{$hidden_images_label|default:"Hidden images"}:</span>
                     {foreach from=$hidden_images item=himg}
@@ -221,16 +209,22 @@
     <div class="attributions">
         <h2>{$use_and_reuse_label|default:"Use and reuse"}</h2>
         <p>
-            <strong>{$creators_label|default:"Creators"}:</strong> {$added_label|default:"Entry created by"} <a href="/user/{$mainSite->creator->getId()}">{$mainSite->creator->getRealName()|escape}</a> ({$mainSite->createDate|date_format:"%Y-%m-%d"})
-            {if $mainSite->creator->getId() != $mainSite->updater->getId()}, {$updated_label|default:"last updated by"} <a href="/user/{$mainSite->updater->getId()}">{$mainSite->updater->getRealName()|escape}</a> ({$mainSite->updateDate|date_format:"%Y-%m-%d"}){/if},
+            <strong>{$creators_label|default:"Creators"}:</strong>
+            {if $mainSite->creator}
+                {$added_label|default:"Entry created by"} <a href="/user/{$mainSite->creator->getId()}">{$mainSite->creator->getRealName()|escape}</a> ({$mainSite->createDate|date_format:"%Y-%m-%d"})
+            {else}
+                {$site_create_date_label|default:"Date added"} {$mainSite->createDate|date_format:"%Y-%m-%d"}
+            {/if}
+            {if $mainSite->updater && (!$mainSite->creator || $mainSite->creator->getId() != $mainSite->updater->getId())}, {$updated_label|default:"last updated by"} <a href="/user/{$mainSite->updater->getId()}">{$mainSite->updater->getRealName()|escape}</a> ({$mainSite->updateDate|date_format:"%Y-%m-%d"}){/if},
             {$with_others_label|default:"with possible contributions by others"}.
             <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>, metadata <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC-0</a>.<br>
             <strong>{$persistent_URI_label|default:"Persistent URI"}</strong>: <a class="underline" href="https://vici.org/vici/{$mainSite->id}">https://vici.org/vici/{$mainSite->id}</a><br>
 
             <strong>{$data_access_label|default:"Data downloads"}</strong>: <a href="/vici/{$mainSite->id}/kml">KML</a>, <a href="https://data.digitopia.nl/uri:http://vici.org/vici/{$mainSite->id}">RDF</a><br>
 
-            <strong>{$suggested_citation_label|default:"Suggested citation"}</strong>: {$mainSite->creator->getCitationName()|escape}
-                    {if $mainSite->creator->getId() != $mainSite->updater->getId()}{$and_label|default:"and"} {$mainSite->updater->getCitationName()|escape}{/if}
+            <strong>{$suggested_citation_label|default:"Suggested citation"}</strong>:
+                    {if $mainSite->creator}{$mainSite->creator->getCitationName()|escape}{/if}
+                    {if $mainSite->updater && (!$mainSite->creator || $mainSite->creator->getId() != $mainSite->updater->getId())}{if $mainSite->creator}{$and_label|default:"and"} {/if}{$mainSite->updater->getCitationName()|escape}{/if}
                     ({$mainSite->updateDate|date_format:"%Y"}) {$mainSite->locales[$preferredLocaleLanguage]->title|escape}.
                     <em>Vici.org: {$atlas_tagline|default:"archaeological atlas of antiquity"}</em>.
                     <a class="underline" href="https://vici.org/vici/{$mainSite->id}">https://vici.org/vici/{$mainSite->id}</a>, {$accessed_label|default:"accessed"} {$smarty.now|date_format:"%Y-%m-%d"}.

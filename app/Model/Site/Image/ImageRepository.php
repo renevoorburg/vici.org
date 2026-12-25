@@ -43,25 +43,6 @@ class ImageRepository
         return null;
     }
 
-    public function findRecentlyAdded(int $limit = 40): ImageCollection
-    {
-        $stmt = $this->db->prepare("
-            SELECT * 
-            FROM images i
-            LEFT JOIN img_data d ON i.img_id = d.imgd_imgid
-            WHERE i.img_hide = 0
-            ORDER BY d.imgd_date DESC
-            LIMIT :limit
-        ");
-        $stmt->bindValue('limit', (int)$limit, PDO::PARAM_INT);
-        $stmt->execute();
-        $images = [];
-        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $images[] = $this->mapRowToImage($row);
-        }
-        return new ImageCollection($images);
-    }
-
     public function findByUploader(int $userId, int $limit = 10): ImageCollection
     {
         $stmt = $this->db->prepare("
@@ -140,13 +121,35 @@ class ImageRepository
     }
 
     /* pass the image's current published state; toggles img_hide */
-    public function setHidden(int $id, bool $currentlyPublished): void
+    public function setHidden(int $id, bool $currentlyPublished, ?int $userId = null): void
     {
-        $stmt = $this->db->prepare("UPDATE images SET img_hide = :hide WHERE img_id = :id");
-        $stmt->execute([
-            'hide' => $currentlyPublished ? 1 : 0,
-            'id'   => $id,
-        ]);
+        if ($userId === null) {
+            $stmt = $this->db->prepare("UPDATE images SET img_hide = :hide WHERE img_id = :id");
+            $stmt->execute([
+                'hide' => $currentlyPublished ? 1 : 0,
+                'id'   => $id,
+            ]);
+            return;
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare("UPDATE images SET img_hide = :hide WHERE img_id = :id");
+            $stmt->execute([
+                'hide' => $currentlyPublished ? 1 : 0,
+                'id'   => $id,
+            ]);
+            $this->db->prepare(
+                "UPDATE pmetadata m
+                 JOIN pnt_img_lnk l ON l.pil_pnt = m.pmeta_pnt_id
+                 SET m.pmeta_editor = :editor, m.pmeta_edit_date = NOW()
+                 WHERE l.pil_img = :id"
+            )->execute(['editor' => $userId, 'id' => $id]);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
     }
 
     public function updateMetadata(Image $image): void

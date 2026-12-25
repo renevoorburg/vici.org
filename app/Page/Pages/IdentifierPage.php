@@ -101,6 +101,7 @@ class IdentifierPage extends PageRenderer
         $this->assign('identifier_title', $pageTitle);
         $this->assign('identifier_descr', $intro);
         $this->assign('identifier_sites', $sites);
+        $this->assignSiteResults($sites);
         $this->assign('identifier_sites_heading', $session->translator->get('Places with this identifier'));
         $this->assign('identifier_no_sites', $session->translator->get('No published places carry this identifier.'));
         $this->assign('identifier_highlights', $siteRepo->getIdentifierHighlights($type->id, $lang));

@@ -11,6 +11,7 @@ use Vici\Model\Site\Identifier\IdentifierRepository;
 use Vici\Model\Site\Line\LineCollection;
 use Vici\Model\Site\Line\LineRepository;
 use Vici\Model\Site\SiteCollection;
+use Vici\Model\Site\Tag\TagSelection;
 use Vici\Model\User\UserRepository;
 use Vici\Model\License\LicenseRepository;
 use Vici\Model\Site\SiteTypeRepository;
@@ -160,9 +161,11 @@ class SiteRepository
 
     public function findByImage(int $imageId, bool $isPublished = true): SiteCollection
     {
+        $publishedSql = $isPublished ? 'AND p.pnt_hide = 0' : '';
         $stmt = $this->db->prepare(
             self::getBaseSelect() . " 
-            WHERE pnt_id IN (SELECT pil_pnt FROM pnt_img_lnk WHERE pil_img = :imageId)"
+            WHERE p.pnt_id IN (SELECT pil_pnt FROM pnt_img_lnk WHERE pil_img = :imageId)
+            $publishedSql"
         );
         $stmt->execute(['imageId' => $imageId]);
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -176,13 +179,13 @@ class SiteRepository
     /** Published sites carrying a tag, for the automatic /tag/{id} list. */
     public function findByTag(int $tagId): SiteCollection
     {
+        $siteIds = TagSelection::siteIds($tagId, $this->isTagImgStrict($tagId));
         $stmt = $this->db->prepare(
             self::getBaseSelect() . "
-            JOIN pnt_tag_lnk l ON l.ptl_pnt = p.pnt_id
-            WHERE l.ptl_tag = :tag AND p.pnt_hide = 0
+            WHERE p.pnt_hide = 0 AND p.pnt_id IN ($siteIds)
             ORDER BY p.pnt_name, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
         );
-        $stmt->execute(['tag' => $tagId]);
+        $stmt->execute();
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $sites = [];
         foreach ($result as $row) {
@@ -214,86 +217,39 @@ class SiteRepository
         return new SiteCollection($sites);
     }
 
-    /**
-     * Optional tag filters for the tagging workflow: $onlyTag limits to
-     * places carrying that tag, $skipTag excludes places carrying it
-     * (/search?q=…&tag={id}&skiptag={id}).
-     */
-    public function search(string $query, ?int $onlyTag = null, ?int $skipTag = null): SiteCollection
+    /** Sites by id, in the given order; for one page of search results. */
+    public function findByIds(array $ids): SiteCollection
     {
-        // UNION of fulltext searches plus a place-name (toponym) match:
-        // each leg uses its own fulltext index instead of evaluating
-        // MATCH over a row product of points x ptexts x psummaries x images.
-        // pnt_place has no fulltext index; LIKE with OR'd terms mirrors
-        // boolean mode, which treats unmarked terms as optional too.
-        $terms = array_values(array_filter(
-            preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY),
-            fn($t) => mb_strlen($t) >= 2
-        ));
-        $placeClause = '0';
-        $placeParams = [];
-        if ($terms) {
-            $placeClause = implode(' OR ', array_fill(0, count($terms), "pnt_place LIKE ? ESCAPE '\\\\'"));
-            foreach ($terms as $t) {
-                $placeParams[] = '%' . addcslashes($t, '%_\\') . '%';
+        if ($ids === []) {
+            return new SiteCollection();
+        }
+        $list = implode(',', array_map('intval', $ids));
+        $rows = $this->db->query(self::getBaseSelect() . " WHERE p.pnt_id IN ($list)")->fetchAll(PDO::FETCH_ASSOC);
+        $rows = array_column($rows, null, 'pnt_id');
+        $sites = [];
+        foreach ($ids as $id) {
+            if (isset($rows[$id])) {
+                $sites[] = $this->mapRowToSite($rows[$id], $id);
             }
         }
-        $sql = "
-            SELECT 
-                " . self::BASE_COLUMNS . ",
-                rs.relevance_score
-            FROM points p
-            LEFT JOIN pmetadata m ON p.pnt_id = m.pmeta_pnt_id
-            INNER JOIN (
-                SELECT pnt_id, SUM(score) AS relevance_score FROM (
-                    SELECT pnt_id, MATCH(pnt_name, pnt_dflt_short) AGAINST (? IN BOOLEAN MODE) * 4 AS score
-                    FROM points
-                    WHERE pnt_hide = 0 AND MATCH(pnt_name, pnt_dflt_short) AGAINST (? IN BOOLEAN MODE)
-                    UNION ALL
-                    SELECT psum_pnt_id, MATCH(psum_short, psum_pnt_name) AGAINST (? IN BOOLEAN MODE) * 2
-                    FROM psummaries
-                    WHERE MATCH(psum_short, psum_pnt_name) AGAINST (? IN BOOLEAN MODE)
-                    UNION ALL
-                    SELECT ptxt_pnt_id, MATCH(ptxt_full) AGAINST (? IN BOOLEAN MODE)
-                    FROM ptexts
-                    WHERE MATCH(ptxt_full) AGAINST (? IN BOOLEAN MODE)
-                    UNION ALL
-                    SELECT l.pil_pnt, MATCH(d.imgd_title, d.imgd_description) AGAINST (? IN BOOLEAN MODE)
-                    FROM img_data d
-                    JOIN pnt_img_lnk l ON l.pil_img = d.imgd_imgid
-                    WHERE MATCH(d.imgd_title, d.imgd_description) AGAINST (? IN BOOLEAN MODE)
-                    UNION ALL
-                    -- tag labels in any language (a label in another language
-                    -- is the same tag; the pills on the detail page fall back
-                    -- to it too), weight below the site name (TAGS.md)
-                    SELECT ptl.ptl_pnt, MATCH(tl.tl_label) AGAINST (? IN BOOLEAN MODE)
-                    FROM tag_labels tl
-                    JOIN pnt_tag_lnk ptl ON ptl.ptl_tag = tl.tl_tag
-                    WHERE MATCH(tl.tl_label) AGAINST (? IN BOOLEAN MODE)
-                    UNION ALL
-                    SELECT pnt_id, 3
-                    FROM points
-                    WHERE pnt_hide = 0 AND pnt_place <> '' AND ({$placeClause})
-                ) s
-                GROUP BY pnt_id
-            ) rs ON p.pnt_id = rs.pnt_id
-            WHERE pnt_hide = 0
-            " . ($onlyTag !== null
-                ? "AND p.pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ?)"
-                : "") . "
-            " . ($skipTag !== null
-                ? "AND p.pnt_id NOT IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ?)"
-                : "") . "
-            ORDER BY rs.relevance_score DESC, p.pnt_id
-            LIMIT " . SiteCollection::LIST_FETCH;
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([$query, $query, $query, $query, $query, $query, $query, $query, $query, $query, ...$placeParams, ...($onlyTag !== null ? [$onlyTag] : []), ...($skipTag !== null ? [$skipTag] : [])]);
-        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $sites = [];
-        foreach ($result as $row) {
-            $sites[] = $this->mapRowToSite($row, $row['pnt_id']);
-        }
         return new SiteCollection($sites);
+    }
+
+    /**
+     * One photo per site for a list, chosen by a subquery on pnt_id such as
+     * TagSelection::imagePath().
+     *
+     * @return array<int, string> image path by site id
+     */
+    public function getListImages(array $ids, string $imageSql): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $list = implode(',', array_map('intval', $ids));
+        return array_filter($this->db->query(
+            "SELECT pnt_id, $imageSql FROM points WHERE pnt_id IN ($list)"
+        )->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 
     public function findRecentlyAdded(int $limit = 25): SiteCollection
@@ -349,47 +305,38 @@ class SiteRepository
      */
     public function getTagHighlights(int $tagId, string $lang, int $limit = 6): array
     {
-        // strict tags show only images carrying the tag; a site's highlight
-        // image is then its tagged default image, else any tagged image
         $strict = $this->isTagImgStrict($tagId);
-        $imgSubquery = $strict
-            ? "(SELECT i.img_path FROM pnt_img_lnk pl
-                 JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 AND i.img_path <> ''
-                 WHERE pl.pil_pnt = pnt_id
-                   AND pl.pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = :tagi)
-                 ORDER BY pl.pil_dflt DESC, pl.pil_img LIMIT 1) AS img_path"
-            : "(SELECT i.img_path FROM pnt_img_lnk pl
-                 JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 AND i.img_path <> ''
-                 WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1
-                 ORDER BY pl.pil_img LIMIT 1) AS img_path";
+        $imgSubquery = TagSelection::imagePath($tagId, $strict);
+        $siteIds = TagSelection::siteIds($tagId, $strict);
         $stmt = $this->db->prepare(
             "SELECT pnt_id, pnt_name, pnt_kind, pnt_dflt_short, psum_pnt_name, psum_short,
-                    $imgSubquery
+                    $imgSubquery AS img_path
              FROM points
              LEFT JOIN psummaries ON pnt_id = psum_pnt_id AND psum_lang = :lang
              WHERE pnt_hide = 0
-               AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = :tag)
-               AND ((pnt_promote = 1) OR EXISTS (
-                     SELECT 1 FROM pnt_img_lnk pchk
-                     WHERE pchk.pil_pnt = pnt_id AND pchk.pil_dflt = 1))
+               AND pnt_id IN ($siteIds)
+               AND " . TagSelection::highlightFilter($tagId) . "
              ORDER BY pnt_promote DESC, pnt_id
              LIMIT :limit"
         );
         $stmt->bindValue('lang', $lang);
-        $stmt->bindValue('tag', $tagId, PDO::PARAM_INT);
-        if ($strict) {
-            $stmt->bindValue('tagi', $tagId, PDO::PARAM_INT);
-        }
         $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
+        return $this->formatHighlights($stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    private function formatHighlights(array $rows): array
+    {
         $highlights = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        foreach ($rows as $row) {
+            $title = $row['psum_pnt_name'] !== null && $row['psum_pnt_name'] !== ''
+                ? $row['psum_pnt_name'] : $row['pnt_name'];
+            $summary = trim((string)($row['psum_short'] !== null && $row['psum_short'] !== ''
+                ? $row['psum_short'] : $row['pnt_dflt_short']));
             $highlights[] = [
                 'id' => (int)$row['pnt_id'],
-                'title' => $row['psum_pnt_name'] !== null && $row['psum_pnt_name'] !== ''
-                    ? $row['psum_pnt_name'] : $row['pnt_name'],
-                'summary' => $row['psum_short'] !== null && $row['psum_short'] !== ''
-                    ? $row['psum_short'] : $row['pnt_dflt_short'],
+                'title' => $title,
+                'summary' => $summary === trim($title) ? '' : $summary,
                 'kind' => (int)$row['pnt_kind'],
                 'img' => $row['img_path'],
             ];
@@ -425,19 +372,7 @@ class SiteRepository
         $stmt->bindValue('type', $typeId, PDO::PARAM_INT);
         $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
-        $highlights = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $highlights[] = [
-                'id' => (int)$row['pnt_id'],
-                'title' => $row['psum_pnt_name'] !== null && $row['psum_pnt_name'] !== ''
-                    ? $row['psum_pnt_name'] : $row['pnt_name'],
-                'summary' => $row['psum_short'] !== null && $row['psum_short'] !== ''
-                    ? $row['psum_short'] : $row['pnt_dflt_short'],
-                'kind' => (int)$row['pnt_kind'],
-                'img' => $row['img_path'],
-            ];
-        }
-        return $highlights;
+        return $this->formatHighlights($stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /** Has this user created at least one non-hidden point? Gates profile creation. */
@@ -535,8 +470,8 @@ class SiteRepository
             }
         });
 
-        $site->creator = $userRepo->findById($row['creator']);
-        $site->updater = $userRepo->findById($row['updater']);
+        $site->creator = $row['creator'] !== null ? $userRepo->findById((int)$row['creator']) : null;
+        $site->updater = $row['updater'] !== null ? $userRepo->findById((int)$row['updater']) : null;
         $site->createDate = $row['createDate'];
         $site->updateDate = $row['updateDate'];
         return $site;
@@ -579,10 +514,26 @@ class SiteRepository
         return $id;
     }
 
-    public function setHidden(int $siteId, bool $hidden): void
+    /* pass the site's current published state; toggles pnt_hide */
+    public function setHidden(int $siteId, bool $currentlyPublished, ?int $userId = null): void
     {
-        $this->db->prepare("UPDATE points SET pnt_hide = :hide WHERE pnt_id = :id")
-            ->execute(['hide' => $hidden ? 1 : 0, 'id' => $siteId]);
+        if ($userId === null) {
+            $this->db->prepare("UPDATE points SET pnt_hide = :hide WHERE pnt_id = :id")
+                ->execute(['hide' => $currentlyPublished ? 1 : 0, 'id' => $siteId]);
+            return;
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare("UPDATE points SET pnt_hide = :hide WHERE pnt_id = :id")
+                ->execute(['hide' => $currentlyPublished ? 1 : 0, 'id' => $siteId]);
+            $this->db->prepare("UPDATE pmetadata SET pmeta_editor = :editor, pmeta_edit_date = NOW() WHERE pmeta_pnt_id = :id")
+                ->execute(['editor' => $userId, 'id' => $siteId]);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
     }
 
     /**

@@ -6,6 +6,8 @@ use PDO;
 use Vici\Session\Session;
 use Vici\DB\DBConnector;
 use Vici\Identifiers\IdentifierTypeRepository;
+use Vici\Model\Site\SiteSearch;
+use Vici\Model\Site\Tag\TagSelection;
 
 class Highlights extends APICall
 {
@@ -86,14 +88,21 @@ class Highlights extends APICall
         // the zoom restriction is meaningless there (the map fits all tagged
         // points, however spread out), so it is dropped for tagged requests
         $useZoomRestriction = true;
-        $strictTag = false;
+        $tagId = 0;
         if (isset($_GET['tag']) && (int)$_GET['tag'] > 0) {
             $tagId = (int)$_GET['tag'];
-            $extraSQL .= ' AND pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ' . $tagId . ')';
             $useZoomRestriction = false;
             $st = $this->db->prepare("SELECT tag_img_strict FROM tags WHERE tag_id = ?");
             $st->execute([$tagId]);
             $strictTag = (bool)$st->fetchColumn();
+            $extraSQL .= ' AND pnt_id IN (' . TagSelection::siteIds($tagId, $strictTag) . ')';
+        }
+
+        // search results (/search) restrict highlights the same way
+        $search = SiteSearch::fromFeed($this->db, $_GET);
+        if ($search !== null) {
+            $extraSQL .= ' AND pnt_id IN (' . $search->siteIdsSql() . ')';
+            $useZoomRestriction = false;
         }
 
         //  A 'perspective' shows only markers that have a specified external identifier.
@@ -131,14 +140,18 @@ class Highlights extends APICall
         // under ONLY_FULL_GROUP_BY). The EXISTS keeps the original semantics:
         // a point qualifies when it has a default-image link even if that
         // image is hidden.
-        // strict tags only allow images carrying the tag (TAGS.md); the site's
-        // highlight image is then its tagged default, else any tagged image
-        $imgSubquery = $strictTag
-            ? "(SELECT i.img_path FROM pnt_img_lnk pl JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 AND i.img_path <> '' "
-              . "WHERE pl.pil_pnt = pnt_id AND pl.pil_img IN (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = $tagId) "
-              . "ORDER BY pl.pil_dflt DESC, pl.pil_img LIMIT 1) AS img_path, "
+        $eligible = $tagId > 0
+            ? TagSelection::highlightFilter($tagId)
+            : "(pnt_promote=1 OR EXISTS (SELECT 1 FROM pnt_img_lnk pchk WHERE pchk.pil_pnt = pnt_id AND pchk.pil_dflt = 1))";
+        $imgSubquery = $tagId > 0
+            ? TagSelection::imagePath($tagId, $strictTag) . " AS img_path, "
             : "(SELECT i.img_path FROM pnt_img_lnk pl JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 "
               . "WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1 ORDER BY pl.pil_img LIMIT 1) AS img_path, ";
+
+        if ($search !== null) {
+            $eligible = '(pnt_promote = 1 OR ' . $search->hasImageSql() . ')';
+            $imgSubquery = $search->imagePathSql() . ' AS img_path, ';
+        }
 
         $sql  = "SELECT pnt_id, pnt_name, pnt_lng, pnt_lat, pnt_kind, pnt_dflt_short, pkind_zindex, psum_pnt_name, psum_short, "
                 . $imgSubquery
@@ -148,7 +161,7 @@ class Highlights extends APICall
                 . "LEFT JOIN pkinds ON pkinds.pkind_id=points.pnt_kind "
                 . "WHERE (pnt_lat > :minlat) AND (pnt_lat < :maxlat) AND ($lngBoundsSQL) "
                 .      "AND (pnt_hide=0) " . $zoomRestrictSQL
-                .      "AND ((pnt_promote=1) OR EXISTS (SELECT 1 FROM pnt_img_lnk pchk WHERE pchk.pil_pnt = pnt_id AND pchk.pil_dflt = 1)) "
+                .      "AND $eligible "
                 .      "AND pnt_id != :exclude "
                 .      $extraSQL
                 .      $perspectiveRestrictSQL

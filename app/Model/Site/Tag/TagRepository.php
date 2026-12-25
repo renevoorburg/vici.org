@@ -212,6 +212,27 @@ class TagRepository
         )->execute(['tag' => $tagId, 'pnt' => $pntId]);
     }
 
+    public function editImageTags(int $imageId, int $userId, string $lang, array $add, array $remove): bool
+    {
+        $changed = false;
+        foreach ($remove as $tagId) {
+            $this->unlinkFromImage((int)$tagId, $imageId);
+            $changed = true;
+        }
+        foreach ($add as $label) {
+            $label = mb_substr(trim((string)$label), 0, 63);
+            if (mb_strlen($label) < 2) {
+                continue;
+            }
+            $tagId = $this->findTagByLabel($label) ?? $this->createTag($label, $lang);
+            if ($tagId !== null) {
+                $this->linkToImage($tagId, $imageId, $userId);
+                $changed = true;
+            }
+        }
+        return $changed;
+    }
+
     public function linkToImage(int $tagId, int $imgId, int $userId): void
     {
         $this->db->prepare(
@@ -363,6 +384,68 @@ class TagRepository
     }
 
     /**
+     * Pills for a list of sites, keyed by site id: tags on the site itself
+     * first, then those of its visible images. Strict tags only count when
+     * they are on the site, as in the tag filter.
+     */
+    public function getPillsForSites(array $siteIds, array $langChain): array
+    {
+        if ($siteIds === []) {
+            return [];
+        }
+        $list = implode(',', array_map('intval', $siteIds));
+        $rows = $this->db->query(
+            "SELECT site_id, tag_id, MAX(direct) AS direct FROM (
+                 SELECT ptl_pnt AS site_id, ptl_tag AS tag_id, 1 AS direct
+                 FROM pnt_tag_lnk WHERE ptl_pnt IN ($list)
+                 UNION ALL
+                 SELECT pil_pnt, itl_tag, 0
+                 FROM pnt_img_lnk
+                 JOIN images ON img_id = pil_img AND img_hide = 0 AND img_path <> ''
+                 JOIN img_tag_lnk ON itl_img = img_id
+                 JOIN tags t ON t.tag_id = itl_tag AND t.tag_img_strict = 0
+                 WHERE pil_pnt IN ($list)
+             ) site_tags GROUP BY site_id, tag_id"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $pills = $this->getPillsForTags(array_values(array_unique(array_column($rows, 'tag_id'))), $langChain);
+        $bySite = [];
+        foreach ($rows as $row) {
+            if (isset($pills[$row['tag_id']])) {
+                $bySite[$row['site_id']][] = $pills[$row['tag_id']] + ['direct' => (int)$row['direct']];
+            }
+        }
+        foreach ($bySite as &$sitePills) {
+            usort($sitePills, fn($a, $b) => $b['direct'] <=> $a['direct'] ?: strcasecmp($a['label'], $b['label']));
+        }
+        return $bySite;
+    }
+
+    /**
+     * Every tag with its preferred label and slug, by tag id and sorted by
+     * label: the choices of the search filters.
+     */
+    public function getSearchOptions(array $langChain): array
+    {
+        $rows = $this->db->query(
+            "SELECT tl_tag, tl_lang, tl_label, tl_slug FROM tag_labels"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $byTag = [];
+        foreach ($rows as $row) {
+            $byTag[$row['tl_tag']][] = $row;
+        }
+        $options = [];
+        foreach ($byTag as $tagId => $labels) {
+            $withSlug = array_filter($labels, fn($l) => (string)$l['tl_slug'] !== '');
+            $options[$tagId] = [
+                'label' => $this->preferredRow($labels, $langChain)['tl_label'],
+                'slug' => $this->preferredRow($withSlug, $langChain)['tl_slug'] ?? (string)$tagId,
+            ];
+        }
+        uasort($options, fn($a, $b) => strcasecmp($a['label'], $b['label']));
+        return $options;
+    }
+
+    /**
      * Co-occurrence on published points: [other_tag => shared site count]
      * for the "related tags" block on /tag pages (see RelatedTags).
      */
@@ -464,38 +547,21 @@ class TagRepository
     }
 
     /**
-     * A representative image for the theme page (og:image, JSON-LD): the
-     * default image of the first published site carrying the tag.
+     * Prefer a tagged image on a published site eligible for this tag page.
      */
     public function getRepresentativeImage(int $tagId): ?string
     {
-        if ($this->isImgStrict($tagId)) {
-            // strict tags: the representative image must carry the tag too;
-            // take the first tagged image of a tagged site (default first)
-            $stmt = $this->db->prepare(
-                "SELECT i.img_path
-                 FROM pnt_tag_lnk t
-                 JOIN points p ON p.pnt_id = t.ptl_pnt AND p.pnt_hide = 0
-                 JOIN pnt_img_lnk l ON l.pil_pnt = t.ptl_pnt
-                 JOIN img_tag_lnk it ON it.itl_img = l.pil_img AND it.itl_tag = t.ptl_tag
-                 JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
-                 WHERE t.ptl_tag = :tag
-                 ORDER BY t.ptl_pnt, l.pil_dflt DESC, l.pil_img
-                 LIMIT 1"
-            );
-        } else {
-            $stmt = $this->db->prepare(
-                "SELECT i.img_path
-                 FROM pnt_tag_lnk t
-                 JOIN points p ON p.pnt_id = t.ptl_pnt AND p.pnt_hide = 0
-                 JOIN pnt_img_lnk l ON l.pil_pnt = t.ptl_pnt AND l.pil_dflt = 1
-                 JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
-                 WHERE t.ptl_tag = :tag
-                 ORDER BY t.ptl_pnt
-                 LIMIT 1"
-            );
-        }
-        $stmt->execute(['tag' => $tagId]);
+        $strict = $this->isImgStrict($tagId);
+        $eligible = $strict ? 'it.itl_img IS NOT NULL' : '(it.itl_img IS NOT NULL OR l.pil_dflt = 1)';
+        $stmt = $this->db->query(
+            "SELECT i.img_path FROM points p
+             JOIN pnt_img_lnk l ON l.pil_pnt = p.pnt_id
+             JOIN images i ON i.img_id = l.pil_img AND i.img_hide = 0 AND i.img_path <> ''
+             LEFT JOIN img_tag_lnk it ON it.itl_img = l.pil_img AND it.itl_tag = $tagId
+             WHERE p.pnt_hide = 0 AND $eligible
+               AND p.pnt_id IN (" . TagSelection::siteIds($tagId, $strict) . ")
+             ORDER BY it.itl_img IS NULL, p.pnt_id, l.pil_dflt DESC, l.pil_img LIMIT 1"
+        );
         $path = $stmt->fetchColumn();
         return $path !== false ? $path : null;
     }
@@ -507,15 +573,15 @@ class TagRepository
      */
     public function getSitesForTag(int $tagId, string $lang): array
     {
+        $siteIds = TagSelection::siteIds($tagId, $this->isImgStrict($tagId));
         $stmt = $this->db->prepare(
             "SELECT p.pnt_id, COALESCE(s.psum_pnt_name, p.pnt_name) AS title
-             FROM pnt_tag_lnk l
-             JOIN points p ON p.pnt_id = l.ptl_pnt
+             FROM points p
              LEFT JOIN psummaries s ON s.psum_pnt_id = p.pnt_id AND s.psum_lang = :lang
-             WHERE l.ptl_tag = :tag AND p.pnt_hide = 0
+             WHERE p.pnt_hide = 0 AND p.pnt_id IN ($siteIds)
              ORDER BY title, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
         );
-        $stmt->execute(['tag' => $tagId, 'lang' => $lang]);
+        $stmt->execute(['lang' => $lang]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -597,6 +663,31 @@ class TagRepository
     }
 
     /**
+     * Image-tag counterpart of getForRdfBatch(): for the given point ids,
+     * returns tag rows for their linked images, grouped by image id.
+     */
+    public function getForRdfImageBatch(array $pntIds): array
+    {
+        $grouped = [];
+        foreach (array_chunk($pntIds, 500) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = $this->db->prepare(
+                "SELECT DISTINCT l.itl_img, t.tag_predicate, t.tag_object, tl.tl_label, tl.tl_lang
+                 FROM img_tag_lnk l
+                 JOIN pnt_img_lnk pil ON pil.pil_img = l.itl_img
+                 JOIN tags t ON t.tag_id = l.itl_tag
+                 LEFT JOIN tag_labels tl ON tl.tl_tag = l.itl_tag
+                 WHERE pil.pil_pnt IN ($placeholders)"
+            );
+            $stmt->execute($chunk);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $grouped[(int)$row['itl_img']][] = $row;
+            }
+        }
+        return $grouped;
+    }
+
+    /**
      * Entries for the theme-page sitemap: every language version with text.
      */
     public function getThemeSitemapEntries(): array
@@ -658,8 +749,7 @@ class TagRepository
     }
 
     /**
-     * Strict tag pages only show images that carry the tag themselves
-     * (highlights, slideshow, marker image, og:image). Off by default.
+     * Strict tag pages require a direct tag on places and on any images shown.
      */
     public function isImgStrict(int $tagId): bool
     {

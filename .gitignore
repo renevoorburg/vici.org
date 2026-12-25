@@ -12,6 +12,7 @@
 /geo_*.sql.gz
 plan.md
 /tmp/
+/work/
 /public/js/vici-2.latest.js
 /public/uploads/*
 !/public/uploads/.gitkeep

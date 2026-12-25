@@ -29,18 +29,24 @@ class ItemPage extends PageRenderer
         $siteRepo = new \Vici\Model\Site\SiteRepository($db);
         $site = $siteRepo->findById($session->getRequestedItem());
 
-        // hidden sites are only visible to admins
-        $isAdmin = $session->hasUser() && $session->getUser()->isAdmin();
+        // hidden sites are only visible to admins and their confirmed creator
+        $user = $session->hasUser() ? $session->getUser() : null;
+        $isAdmin = $user !== null && $user->isAdmin();
+        $isCreator = $user !== null && $site !== null && $site->creator !== null
+            && $site->creator->getId() === $user->getId();
+        $canHide = $site !== null && ($isAdmin
+            || ($isCreator && $user->isConfirmed()));
 
-        // admin-only visibility toggle (POST to avoid accidental triggers via prefetch/links)
-        if ($isAdmin && $site !== null && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_hidden'])
+        // visibility toggle (POST to avoid accidental triggers via prefetch/links)
+        if ($canHide && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_hidden'])
             && $session->isCsrfTokenValid($_POST['csrf_token'] ?? null)) {
-            $siteRepo->setHidden($site->id, $site->isPublished);
+            $siteRepo->setHidden($site->id, $site->isPublished, $user->getId());
             header('Location: /vici/' . $site->id);
             exit;
         }
         $this->assign('is_admin', $isAdmin);
-        if ($site === null || (!$site->isPublished && !$isAdmin)) {
+        $this->assign('can_hide', $canHide);
+        if ($site === null || (!$site->isPublished && !$canHide)) {
             http_response_code(404);
             $this->setTemplate('notfound.tpl');
             $this->assign('title', $this->session->translator->get('Place not found.'));
@@ -54,7 +60,6 @@ class ItemPage extends PageRenderer
         // only when the user explicitly saves. Labels unknown to the tag
         // set become new tags in the current UI language.
         $tagRepo = new \Vici\Model\Site\Tag\TagRepository($db);
-        $user = $session->hasUser() ? $session->getUser() : null;
         $canAddTags = $user !== null && $user->isConfirmed();
         if ($canAddTags && $_SERVER['REQUEST_METHOD'] === 'POST'
             && (isset($_POST['add_tags']) || isset($_POST['remove_tags']))
@@ -90,14 +95,15 @@ class ItemPage extends PageRenderer
         $preferredLocaleLanguage = $site->locales->preferredLocaleLanguage($session->getLanguageChain());
 
         $this->assign('mainSite', $site);
-        if ($isAdmin) {
-            // hidden linked images, so admins can find and unhide them
+        if ($canHide) {
+            // hidden linked images, so admins and the creator can find and unhide them
             $imageRepo = new \Vici\Model\Site\Image\ImageRepository($db);
             $this->assign('hidden_images', $imageRepo->findHiddenBySite($site->id));
         }
         $this->assign('preferredLocaleLanguage', $preferredLocaleLanguage);
         $this->assign('nearbySites', $nearbySites);
         $this->assign('relevantMuseums', $relevantMuseums);
+        $this->assignSiteResults([...$nearbySites, ...$relevantMuseums]);
 
         $this->assign('site_tags', $tagRepo->getForSite($site->id, $session->getLanguageChain()));
         $this->assign('site_type', $site->type);

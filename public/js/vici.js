@@ -238,6 +238,7 @@ function ViciWidget(element, options) {
         })(),
         tagParam : (options.tagFilter) ? '&tag=' + parseInt(options.tagFilter) : '',
         identifierParam : (options.identifierFilter) ? '&identifier=' + encodeURIComponent(options.identifierFilter) : '',
+        searchParam : (options.searchFilter) ? '&search=' + encodeURIComponent(options.searchFilter) : '',
         requireParam : (options.focus) ? '&require=' + options.focus : '',
         alwaysLargeIcons : (options.alwaysLargeIcons === true)
     };
@@ -647,10 +648,10 @@ function ViciWidget(element, options) {
     let geojsonAbort = null;
     let detailAbort = null;
     const light = options.light === true;
-    const dataParams = mapState.perspectiveParam + mapState.langReq + mapState.tagParam + mapState.identifierParam;
+    const dataParams = mapState.perspectiveParam + mapState.langReq + mapState.tagParam + mapState.identifierParam + mapState.searchParam;
     const lightParams = light ? '&light' + (options.followFocus ? '&urls' : '')
         + (options.slideshowFunc ? '&photos' : '') : '&pointsOnly';
-    const collection = options.model === 'flat' && (mapState.tagParam || mapState.identifierParam);
+    const collection = options.model === 'flat' && (mapState.tagParam || mapState.identifierParam || mapState.searchParam);
     const markerStyles = new Map();
 
     // Icons are shared per kind and selection state. Reuse their styles on zoom.
@@ -731,7 +732,7 @@ function ViciWidget(element, options) {
         lineRequest = {key, controller};
         try {
             const url = baseUrl + '/geojson.php?lines&bounds=' + bounds + '&zoom=' + zoom
-                + mapState.tagParam + mapState.identifierParam + mapState.perspectiveParam
+                + mapState.tagParam + mapState.identifierParam + mapState.searchParam + mapState.perspectiveParam
                 + (options.followFocus ? '&urls' : '');
             const response = await fetch(url, {
                 headers: {'X-Vici-Token': options.viciToken}, signal: controller.signal
@@ -1031,14 +1032,16 @@ function ViciWidget(element, options) {
 
                     for (let i in highlights) {
                         let highlight = highlights[i];
+                        const summary = esc(highlight.properties.summary || '').trim();
+                        const description = summary === esc(highlight.properties.title).trim() ? '' : summary;
 
                         highlightText += '<div style="padding:5px; min-height: 36px;" class="highclick" id="high_'+esc(highlight.properties.id)+'"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAP//////zCH5BAEHAAAALAAAAAABAAEAAAICRAEAOw==" class="marker infomarker icon'+esc(highlight.properties.kind)+'" width="32" height="37"><div style="font-weight:bold">'+esc(highlight.properties.title)+'</div>';
                         if (highlight.properties.img) {
                             highlightText += '<div style="margin:2px 0px 0px 37px;position:relative;cursor: pointer"><img id="vici_high_image'+i+'" src="'+window.location.protocol+'//images.vici.org/crop/w220xh124'+esc(highlight.properties.img)+'" width="220" height="124" loading="lazy">';
-                            highlightText += '<div style="position: absolute; bottom:3px; left:0px; width:220px; background-color: rgba(0, 60, 136, 0.7);">'+esc(highlight.properties.summary)+' [&nbsp;<a class="vici_box" href="#" id="vici_high_link'+i+'">'+txt["show"]+'</a>&nbsp;]</div>';
+                            highlightText += '<div style="position: absolute; bottom:3px; left:0px; width:220px; background-color: rgba(0, 60, 136, 0.7);">'+description+' [&nbsp;<a class="vici_box" href="#" id="vici_high_link'+i+'">'+txt["show"]+'</a>&nbsp;]</div>';
                             highlightText += '</div>';
                         } else {
-                            highlightText += '<div style="margin-left:37px">'+esc(highlight.properties.summary)+' [&nbsp;<a class="vici_box" href="#" id="vici_high_link'+i+'">'+txt["show"]+'</a>&nbsp;]</div>';
+                            highlightText += '<div style="margin-left:37px">'+description+' [&nbsp;<a class="vici_box" href="#" id="vici_high_link'+i+'">'+txt["show"]+'</a>&nbsp;]</div>';
                         }
                         highlightText += '</div>'
                     }
@@ -1080,7 +1083,7 @@ function ViciWidget(element, options) {
             }
             let bounds = SW[1] + "," + SW[0] + "," + NE[1] + "," + NE[0];
 
-            let requrl = baseUrl + "/highlight.php?numeric" + mapState.perspectiveParam + "&bounds=" + bounds + "&zoom=" + zoomlevel + "&n=" + mapState.numHighlights + "&era=" + session.filter.era + "&visibility=" + session.filter.visibility + mapState.langReq + mapState.tagParam + mapState.identifierParam;
+            let requrl = baseUrl + "/highlight.php?numeric" + mapState.perspectiveParam + "&bounds=" + bounds + "&zoom=" + zoomlevel + "&n=" + mapState.numHighlights + "&era=" + session.filter.era + "&visibility=" + session.filter.visibility + mapState.langReq + mapState.tagParam + mapState.identifierParam + mapState.searchParam;
             
             if (session.selectedMarkerId && vectorSourceMarkers.getFeatureById(session.selectedMarkerId)) {
                 let extent = ol.proj.toLonLat(vectorSourceMarkers.getFeatureById(session.selectedMarkerId).getGeometry().getExtent());

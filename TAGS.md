@@ -48,7 +48,7 @@ bevestigde gebruikers. Bevestigde gebruikers kunnen:
 
 Vertrouwde (trusted) gebruikers kunnen daarnaast:
 
-- aangeven dat een tagpagina alleen afbeeldingen toont die zelf de tag dragen (`tag_img_strict`).
+- de strikte modus voor plaatsen en afbeeldingen instellen (`tag_img_strict`).
 
 Beheerders (admins) kunnen daarnaast:
 
@@ -101,10 +101,12 @@ klikbaar:
   `/tag/{id}` of naar een andere actieve taalversie; `/tag/{id}`
   redirect op zijn beurt naar de meest passende slug zodra curated tekst
   bestaat.
-- De kaart toont alle gepubliceerde punten met de tag, ongeacht het
-  zoomniveau. De lijst en de JSON-LD `ItemList` tonen voorlopig maximaal
-  200 plaatsen, net als bij identifiers. Ook `/search` begrenst de
-  plaatsenlijst op 200. Bij meer resultaten verschijnt een melding.
+- Standaard toont de kaart alle gepubliceerde punten met de tag op het punt zelf
+  of op een gekoppelde, zichtbare afbeelding met een bestandspad.
+  Een punt telt eenmaal, ongeacht het aantal treffers of het zoomniveau.
+  De lijst en de JSON-LD `ItemList` tonen voorlopig maximaal
+  200 plaatsen, net als bij identifiers. Bij meer resultaten verschijnt
+  een melding.
 - De homepage, tag- en identifierkaarten gebruiken `light: true`.
   `geojson.php?light` geeft `points` als `[id, kind, lng, lat, flags]` en
   `kinds` met zoomgrenzen, tekenvolgorde en `contemporary` per type.
@@ -123,8 +125,13 @@ klikbaar:
   zonder de volledige lijn opnieuw te laden. De widget bewaart deze op
   de marker. Zonder `light`, `lines` of `pointsOnly` blijft de bestaande
   gecombineerde GeoJSON beschikbaar.
-- `tags.tag_img_strict` (toggle voor tagbeheerders, standaard uit): dan mogen op de
-  tagpagina alleen afbeeldingen verschijnen die zélf de tag dragen —
+- Bij punten die uitsluitend via een afbeelding overeenkomen, verschijnen
+  alleen getagde afbeeldingen. Bij rechtstreeks getagde punten krijgen
+  getagde afbeeldingen voorrang op de standaardafbeelding.
+- In strikte modus (`tags.tag_img_strict`, standaard uit) moet het punt
+  zelf de tag hebben. Een getagde afbeelding alleen is niet voldoende.
+  Een getagd punt zonder getagde afbeelding blijft zichtbaar op de kaart
+  en in de lijst. Alleen afbeeldingen die zelf de tag dragen verschijnen
   in de highlights, de Look-around-slideshow, de markerafbeelding en
   og:image. Een highlight toont dan de getagde default-image van de
   plek, anders een andere getagde image, anders geen afbeelding.
@@ -146,9 +153,42 @@ klikbaar:
 
 ## Zoekfunctie
 
-De zoekfunctie gebruikt voortaan ook het tag-label (in de actuele taal),
-met een lager gewicht dan de sitenaam. De detailpillen gebruiken de
-automatische `/tag/{id}`-pagina als fallback, niet de zoekresultaten.
+De zoekterm doorzoekt geen tags; daarvoor zijn de tagfilters. Wel toont
+de zoekpagina bovenaan themapagina's waarvan het taglabel op de zoekterm
+lijkt. De detailpillen gebruiken de automatische `/tag/{id}`-pagina als
+fallback, niet de zoekresultaten.
+
+`/search` heeft de opzet van een tag-pagina: de kaart toont alle
+resultaten, de lijst eronder is verdeeld in pagina's van 25. De filters
+staan leesbaar in de URL, bijvoorbeeld
+`/search?q=tempel&type=temple&tag=mithras,limes&not=replica&page=2`:
+
+- `type` — naam van het soort plaats (`pkinds.pkind_name`), hoogstens één;
+- `tag` — vereiste tags, gecombineerd met AND;
+- `not` — uitgesloten tags, gecombineerd met OR: één ervan is genoeg om
+  een plaats weg te laten. De oude naam `skiptag` blijft werken;
+- tags staan er als slug; een tag-ID mag ook;
+- `identifier` en `not-identifier` — vereiste (AND) en uitgesloten (OR)
+  identifiertypes, als `ext_key` (IDENTIFIERS.md), bijvoorbeeld
+  `identifier=pleiades&not-identifier=dare`.
+
+Een zoekterm is niet verplicht, maar alleen uitsluiten is geen
+zoekopdracht. Tags van gekoppelde, zichtbare afbeeldingen tellen mee, voor
+zowel `tag` als `not`, behalve bij tags in strikte modus. Een vereiste tag,
+identifier of soort die niet bestaat, geeft geen resultaten.
+
+De kaart, highlights en Look-around krijgen dezelfde zoekopdracht mee als
+`&search={querystring}`; `SiteSearch` verwerkt beide. De lijst toont per
+plaats de tags van de plaats en haar afbeeldingen, gezochte tags eerst, en
+bij voorkeur een foto met een gezochte tag. Anders dan op tag-pagina's
+vallen lijst en highlights ook bij een strikte tag terug op de
+standaardfoto.
+
+Dezelfde lijstweergave (`include/site_results.tpl`) staat op `/tag/{id}`,
+`/identifier/{key}`, `/vici/{id}`, `/image/{id}`, `/additions` en
+`/changes`. Op een tag-pagina
+ontbreekt de tag van de pagina zelf in de lijst, omdat elke plaats die
+heeft.
 
 ## RDF-export
 
@@ -166,8 +206,8 @@ Search Console.
 ## Datamodel (schets)
 
 - `tags` — tag_id, predicaat (uit beheerde vocabulaire, nullable),
-  object-URI (nullable), tag_img_strict (alleen getagde afbeeldingen
-  op de tagpagina), tag_promo (promotie in de homepage promo-box)
+  object-URI (nullable), tag_img_strict (alleen rechtstreeks getagde plaatsen
+  en afbeeldingen), tag_promo (promotie in de homepage promo-box)
 - `tag_labels` — tag_id, lang, label, slug (nullable → default label),
   titel (nullable → default label als kop van de themapagina),
   beschrijving (kort, nullable), thematekst (nullable; aanwezigheid
@@ -175,6 +215,5 @@ Search Console.
 - `pnt_tag_lnk` — tag_id, pnt_id, toegevoegd door/wanneer
 - `img_tag_lnk` — tag_id, img_id, toegevoegd door/wanneer; tags op
   `/image/{id}` werken identiek (zelfde pill-editor, zelfde rechten:
-  confirmed users). Image-tags staan los van site-tags en doen pas iets
-  op tagpagina's als `tag_img_strict` aan staat (zie boven)
+  confirmed users). Afbeeldingstags maken geen plaats-tags aan.
 - vocabulaire-tabel voor de toegestane predicaten

@@ -31,6 +31,7 @@
                 value="{$query|default:''|escape:'html'}"
                 placeholder="{$search_placeholder|default:"search"|escape:'html'}..." 
             />
+            <button type="submit" title="{$search_submit|default:"search"|escape}" aria-label="{$search_submit|default:"search"|escape}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></button>
         </form>
         <a href="/add">{$add_menu_item|default:"Add"}</a>
         {if isset($username)}
@@ -48,6 +49,9 @@
                     {if $is_admin}
                     <a href="/accesscontrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> {$accesscontrol_menu_item|default:"IP blocks"}</a>
                     <a href="/extids"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> {$extids_menu_item|default:"Identifier types"}</a>
+                    {/if}
+                    {if $is_trusted}
+                    <a href="/images"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 18 5-5 3 3 5-6 5 6"/></svg> {$library_menu|default:"Photo library"}</a>
                     {/if}
                     {if $is_confirmed}
                     <a href="/tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> {$tags_menu_item|default:"Tags"}</a>
@@ -74,6 +78,9 @@
         <a href="/accesscontrol">{$accesscontrol_menu_item|default:"IP blocks"}</a>
         <a href="/extids">{$extids_menu_item|default:"Identifier types"}</a>
         {/if}
+        {if $is_trusted}
+        <a href="/images">{$library_menu|default:"Photo library"}</a>
+        {/if}
         {if $is_confirmed}
         <a href="/tags">{$tags_menu_item|default:"Tags"}</a>
         {/if}
@@ -87,6 +94,7 @@
             value="{$query|default:''|escape:'html'}"
             placeholder="{$search_placeholder|default:"search"|escape:'html'}..."
         />
+        <button type="submit" title="{$search_submit|default:"search"|escape}" aria-label="{$search_submit|default:"search"|escape}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></button>
     </form>
 </div>
 
@@ -140,6 +148,14 @@
     }
     const menuButton = document.getElementById('menu-button');
     menuButton.addEventListener('click', toggleMobileMenu);
+
+    // the button without a search term just opens the search page
+    document.querySelectorAll('.search-form').forEach(form => form.addEventListener('submit', event => {
+        if (form.elements.q.value.trim() === '') {
+            event.preventDefault();
+            window.location.href = '/search';
+        }
+    }));
 
     const siteSubtitle = document.querySelector('header .subtitle');
     const mainMenu = document.getElementById('main-menu');
