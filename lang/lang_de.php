@@ -500,6 +500,7 @@ return [
     'Theme page' => 'Themenseite',
     'Nearby places' => 'Orte in der Nähe',
     'Places with this tag' => 'Orte mit diesem Tag',
+    'Tag on a linked image' => 'Tag an einem verknüpften Bild',
     'A place appears here when the tag is on the place itself or on a linked image.' => 'Ein Ort erscheint hier, wenn der Tag am Ort selbst oder an einem verknüpften Bild hängt.',
     'Only the first %d places are listed.' => 'Die Liste zeigt nur die ersten %d Orte.',
     'The map shows places where the place or a linked image carries this tag.' => 'Die Karte zeigt Orte, bei denen der Ort selbst oder ein verknüpftes Bild diesen Tag trägt.',

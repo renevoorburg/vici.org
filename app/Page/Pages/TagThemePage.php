@@ -253,7 +253,7 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_descr', $intro);
         $this->assign('tag_id', $tagId);
         $this->assign('tag_sites', $sites);
-        $this->assignSiteResults($sites, TagSelection::imagePath($tagId, $strict), [], $tagId);
+        $this->assignSiteResults($sites, TagSelection::imagePath($tagId, $strict), [$tagId]);
         $this->assignRelatedTags($session, $tagId);
         $this->assign('tag_sites_heading', $session->translator->get('Places with this tag'));
         if (!$strict) {

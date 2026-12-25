@@ -101,9 +101,8 @@ class PageRenderer extends Smarty
      * @param iterable<\Vici\Model\Site\Site> $sites
      * @param string|null $imageSql photo choice, the default photo when null
      * @param int[] $firstTags tags to show first, so they are never cut off
-     * @param int|null $hiddenTag tag every site on the page has anyway
      */
-    protected function assignSiteResults(iterable $sites, ?string $imageSql = null, array $firstTags = [], ?int $hiddenTag = null): void
+    protected function assignSiteResults(iterable $sites, ?string $imageSql = null, array $firstTags = []): void
     {
         $byId = [];
         foreach ($sites as $site) {
@@ -121,7 +120,7 @@ class PageRenderer extends Smarty
             $title = trim((string)$locale?->title) ?: (string)$site->defaultTitle;
             $summary = trim((string)$locale?->summary) ?: trim((string)$site->defaultSummary);
 
-            $tags = array_filter($pills[$id] ?? [], fn($tag) => $tag['ptl_tag'] !== $hiddenTag);
+            $tags = $pills[$id] ?? [];
             usort($tags, fn($a, $b) =>
                 in_array($b['ptl_tag'], $firstTags, true) <=> in_array($a['ptl_tag'], $firstTags, true));
             $cut = array_slice($tags, self::MAX_RESULT_PILLS);
@@ -138,6 +137,7 @@ class PageRenderer extends Smarty
                 'more_tags_title' => implode(', ', array_column($cut, 'label')),
             ];
         }
+        $this->assign('tag_indirect_hint', $translator->get('Tag on a linked image'));
         $this->assign('site_results', $results);
     }
 

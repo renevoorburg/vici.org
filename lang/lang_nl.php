@@ -527,6 +527,7 @@ return [
     'Theme page' => 'Themapagina',
     'Nearby places' => 'Plaatsen in de buurt',
     'Places with this tag' => 'Plaatsen met deze tag',
+    'Tag on a linked image' => 'Tag op een gekoppelde afbeelding',
     'A place appears here when the tag is on the place itself or on a linked image.' => 'Een plaats staat hier als de tag aan de plaats zelf of aan een gekoppelde afbeelding hangt.',
     'Only the first %d places are listed.' => 'De lijst toont alleen de eerste %d plaatsen.',
     'The map shows places where the place or a linked image carries this tag.' => 'De kaart toont plaatsen waar de plaats zelf of een gekoppelde afbeelding deze tag heeft.',

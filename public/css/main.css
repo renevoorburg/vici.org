@@ -2350,6 +2350,10 @@ main.tagsadmin .stats-table td:last-child {
 .identifier-list li.pill-tag a {
     font-family: inherit;
 }
+/* a tag the place carries only through a linked image */
+.identifier-list li.pill-tag.pill-tag--indirect {
+    background: #eef4fb;
+}
 
 /* inline tag editing on the item page: a dashed toggle pill that expands
    into edit mode — existing pills gain an ×, new tags go through a
