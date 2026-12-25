@@ -92,15 +92,9 @@
 
 
     {if $image->sites->count() > 0}
-        <div class="sitelist">
+        <div class="site-list">
             <h2>{$used_in_label|default:"Used in"}</h2>
-            <ul>
-                {foreach $image->sites as $site}
-                    <li>
-                        {include file="include/site_list_item.tpl"}
-                    </li>
-                {/foreach}
-            </ul>
+            {include file="include/site_results.tpl" sites=$image->sites}
         </div>
     {/if}
     </main>

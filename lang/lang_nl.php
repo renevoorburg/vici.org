@@ -588,4 +588,16 @@ return [
     'The slug may not consist only of digits.' => 'De slug mag niet alleen uit cijfers bestaan.',
     'Label "%s" is already used by tag %d (%s).' => 'Label "%s" wordt al gebruikt door tag %d (%s).',
     'Slug "%s" is already used by tag %d (%s).' => 'Slug "%s" wordt al gebruikt door tag %d (%s).',
+
+    // search page:
+    'with identifier' => 'met identifier',
+    'excluding identifier' => 'zonder identifier',
+    'Search places' => 'Zoek plaatsen',
+    'Search term' => 'Zoekterm',
+    'Type of place' => 'Soort plaats',
+    'Remove filter' => 'Filter verwijderen',
+    'Unknown filter' => 'Onbekend filter',
+    'Result pages' => 'Resultaatpagina’s',
+    'Enter a search term, or choose a type, tag or identifier.' => 'Vul een zoekterm in, of kies een soort plaats, tag of identifier.',
+    '%d–%d of %d' => '%d–%d van %d',
 ];

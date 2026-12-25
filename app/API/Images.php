@@ -6,6 +6,7 @@ use PDO;
 use Vici\Session\Session;
 use Vici\DB\DBConnector;
 use Vici\Identifiers\IdentifierTypeRepository;
+use Vici\Model\Site\SiteSearch;
 use Vici\Model\Site\Tag\TagSelection;
 use Vici\Service\ReverseGeocoder;
 
@@ -77,6 +78,13 @@ class Images extends APICall
             $st = $this->db->prepare("SELECT tag_img_strict FROM tags WHERE tag_id = ?");
             $st->execute([$tagId]);
             $filterSQL .= ' AND ' . TagSelection::imageFilter($tagId, (bool)$st->fetchColumn());
+        }
+
+        // search results (/search): photos of the matching places
+        $search = SiteSearch::fromFeed($this->db, $_GET);
+        if ($search !== null) {
+            $useZoomRestriction = false;
+            $filterSQL .= ' AND p2.pnt_id IN (' . $search->siteIdsSql() . ')' . $search->imageFilterSql();
         }
 
         // identifier collection pages (/identifier/{key}): the slideshow is
@@ -158,7 +166,7 @@ class Images extends APICall
 
         $images = [];
         foreach ($rows as $row) {
-            // same toponym as site_list_item.tpl: localized country + place
+            // same toponym as include/site_results.tpl: localized country + place
             $toponym = ReverseGeocoder::countryNameFor($row['pnt_country'] ?? '', $lang);
             if (!empty($row['pnt_place'])) {
                 $toponym .= ($toponym !== '' ? ', ' : '') . $row['pnt_place'];

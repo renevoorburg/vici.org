@@ -217,86 +217,39 @@ class SiteRepository
         return new SiteCollection($sites);
     }
 
-    /**
-     * Optional tag filters for the tagging workflow: $onlyTag limits to
-     * places carrying that tag, $skipTag excludes places carrying it
-     * (/search?q=…&tag={id}&skiptag={id}).
-     */
-    public function search(string $query, ?int $onlyTag = null, ?int $skipTag = null): SiteCollection
+    /** Sites by id, in the given order; for one page of search results. */
+    public function findByIds(array $ids): SiteCollection
     {
-        // UNION of fulltext searches plus a place-name (toponym) match:
-        // each leg uses its own fulltext index instead of evaluating
-        // MATCH over a row product of points x ptexts x psummaries x images.
-        // pnt_place has no fulltext index; LIKE with OR'd terms mirrors
-        // boolean mode, which treats unmarked terms as optional too.
-        $terms = array_values(array_filter(
-            preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY),
-            fn($t) => mb_strlen($t) >= 2
-        ));
-        $placeClause = '0';
-        $placeParams = [];
-        if ($terms) {
-            $placeClause = implode(' OR ', array_fill(0, count($terms), "pnt_place LIKE ? ESCAPE '\\\\'"));
-            foreach ($terms as $t) {
-                $placeParams[] = '%' . addcslashes($t, '%_\\') . '%';
+        if ($ids === []) {
+            return new SiteCollection();
+        }
+        $list = implode(',', array_map('intval', $ids));
+        $rows = $this->db->query(self::getBaseSelect() . " WHERE p.pnt_id IN ($list)")->fetchAll(PDO::FETCH_ASSOC);
+        $rows = array_column($rows, null, 'pnt_id');
+        $sites = [];
+        foreach ($ids as $id) {
+            if (isset($rows[$id])) {
+                $sites[] = $this->mapRowToSite($rows[$id], $id);
             }
         }
-        $sql = "
-            SELECT 
-                " . self::BASE_COLUMNS . ",
-                rs.relevance_score
-            FROM points p
-            LEFT JOIN pmetadata m ON p.pnt_id = m.pmeta_pnt_id
-            INNER JOIN (
-                SELECT pnt_id, SUM(score) AS relevance_score FROM (
-                    SELECT pnt_id, MATCH(pnt_name, pnt_dflt_short) AGAINST (? IN BOOLEAN MODE) * 4 AS score
-                    FROM points
-                    WHERE pnt_hide = 0 AND MATCH(pnt_name, pnt_dflt_short) AGAINST (? IN BOOLEAN MODE)
-                    UNION ALL
-                    SELECT psum_pnt_id, MATCH(psum_short, psum_pnt_name) AGAINST (? IN BOOLEAN MODE) * 2
-                    FROM psummaries
-                    WHERE MATCH(psum_short, psum_pnt_name) AGAINST (? IN BOOLEAN MODE)
-                    UNION ALL
-                    SELECT ptxt_pnt_id, MATCH(ptxt_full) AGAINST (? IN BOOLEAN MODE)
-                    FROM ptexts
-                    WHERE MATCH(ptxt_full) AGAINST (? IN BOOLEAN MODE)
-                    UNION ALL
-                    SELECT l.pil_pnt, MATCH(d.imgd_title, d.imgd_description) AGAINST (? IN BOOLEAN MODE)
-                    FROM img_data d
-                    JOIN pnt_img_lnk l ON l.pil_img = d.imgd_imgid
-                    WHERE MATCH(d.imgd_title, d.imgd_description) AGAINST (? IN BOOLEAN MODE)
-                    UNION ALL
-                    -- tag labels in any language (a label in another language
-                    -- is the same tag; the pills on the detail page fall back
-                    -- to it too), weight below the site name (TAGS.md)
-                    SELECT ptl.ptl_pnt, MATCH(tl.tl_label) AGAINST (? IN BOOLEAN MODE)
-                    FROM tag_labels tl
-                    JOIN pnt_tag_lnk ptl ON ptl.ptl_tag = tl.tl_tag
-                    WHERE MATCH(tl.tl_label) AGAINST (? IN BOOLEAN MODE)
-                    UNION ALL
-                    SELECT pnt_id, 3
-                    FROM points
-                    WHERE pnt_hide = 0 AND pnt_place <> '' AND ({$placeClause})
-                ) s
-                GROUP BY pnt_id
-            ) rs ON p.pnt_id = rs.pnt_id
-            WHERE pnt_hide = 0
-            " . ($onlyTag !== null
-                ? "AND p.pnt_id IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ?)"
-                : "") . "
-            " . ($skipTag !== null
-                ? "AND p.pnt_id NOT IN (SELECT ptl_pnt FROM pnt_tag_lnk WHERE ptl_tag = ?)"
-                : "") . "
-            ORDER BY rs.relevance_score DESC, p.pnt_id
-            LIMIT " . SiteCollection::LIST_FETCH;
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([$query, $query, $query, $query, $query, $query, $query, $query, $query, $query, ...$placeParams, ...($onlyTag !== null ? [$onlyTag] : []), ...($skipTag !== null ? [$skipTag] : [])]);
-        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $sites = [];
-        foreach ($result as $row) {
-            $sites[] = $this->mapRowToSite($row, $row['pnt_id']);
-        }
         return new SiteCollection($sites);
+    }
+
+    /**
+     * One photo per site for a list, chosen by a subquery on pnt_id such as
+     * TagSelection::imagePath().
+     *
+     * @return array<int, string> image path by site id
+     */
+    public function getListImages(array $ids, string $imageSql): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $list = implode(',', array_map('intval', $ids));
+        return array_filter($this->db->query(
+            "SELECT pnt_id, $imageSql FROM points WHERE pnt_id IN ($list)"
+        )->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 
     public function findRecentlyAdded(int $limit = 25): SiteCollection

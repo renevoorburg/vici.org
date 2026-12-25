@@ -8,6 +8,7 @@ use Vici\Session\Session;
 use Vici\Model\Site\SiteRepository;
 use Vici\Model\Site\Tag\TagRepository;
 use Vici\Model\Site\Tag\RelatedTags;
+use Vici\Model\Site\Tag\TagSelection;
 
 /**
  * Tag landing page (see TAGS.md): curated theme texts live on /tag/{slug};
@@ -252,6 +253,7 @@ class TagThemePage extends PageRenderer
         $this->assign('tag_descr', $intro);
         $this->assign('tag_id', $tagId);
         $this->assign('tag_sites', $sites);
+        $this->assignSiteResults($sites, TagSelection::imagePath($tagId, $strict), [], $tagId);
         $this->assignRelatedTags($session, $tagId);
         $this->assign('tag_sites_heading', $session->translator->get('Places with this tag'));
         if (!$strict) {

@@ -8,6 +8,7 @@ use Vici\DB\DBConnector;
 use Vici\Geometries\Line;
 use Vici\Identifiers\IdentifierType;
 use Vici\Identifiers\IdentifierTypeRepository;
+use Vici\Model\Site\SiteSearch;
 use Vici\Model\Site\Tag\TagSelection;
 
 class GeoJSON extends APICall
@@ -99,6 +100,23 @@ class GeoJSON extends APICall
             }
         }
 
+        // search results (/search) map the whole result, not just one page
+        $search = SiteSearch::fromFeed($this->db, $_GET);
+        if (isset($_GET['search']) && $search === null) {
+            $this->invalidRequest();
+            return;
+        }
+        if ($search !== null) {
+            $searchSites = $search->siteIdsSql();
+            $tagPointRestrictSQL .= " AND pnt_id IN ($searchSites) ";
+            $tagLineRestrictSQL .= " AND line_pnt_id IN ($searchSites) ";
+            if (!$linesOnly) {
+                $tagImgStrictSQL .= $search->imageFilterSql() . ' ';
+                $imgSelect = $search->imagePathSql() . ' AS img_path';
+                $imgJoins = '';
+            }
+        }
+
         // identifier collection pages (/identifier/{key}) restrict the map
         // to points carrying the given identifier type; unlike 'perspective'
         // the markers keep their internal /vici/ links, so this is a plain
@@ -128,7 +146,7 @@ class GeoJSON extends APICall
 
         $showZoomedArea = !isset($_GET['focus']) && isset($_GET['zoom']) && isset($_GET['bounds']);
         // Collection maps fit the entire result, independent of the initial viewport.
-        if (isset($_GET['flat']) && ($tagId > 0 || $identifierTypeId > 0)) {
+        if (isset($_GET['flat']) && ($tagId > 0 || $identifierTypeId > 0 || $search !== null)) {
             $showZoomedArea = false;
         }
 

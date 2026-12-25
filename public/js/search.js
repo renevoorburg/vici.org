@@ -1,0 +1,172 @@
+// Search filters. Tags and identifier types are picked like in the tag editor of the place and
+// image pages: a dashed pill opens a small input with suggestions, and a
+// picked value becomes a pill. Submitting goes straight to the readable URL.
+// Without this script, or for a value the list does not know, the form
+// submits and the server does the same.
+(function () {
+    const form = document.getElementById('search-filters');
+    if (!form) {
+        return;
+    }
+    // a list this short is shown in full as soon as the input opens
+    const SHOW_ALL_LIMIT = 20;
+    const optionLists = new Map(Array.from(form.querySelectorAll('datalist'), list => [list.id, Array.from(list.children,
+        option => ({label: option.value, lower: option.value.toLowerCase(), slug: option.dataset.slug}))]));
+    // legio-i-minervia is found by "min" as well
+    const startsWord = (label, text) => label.startsWith(text)
+        || [' ', '-', '_', '('].some(separator => label.includes(separator + text));
+    const groups = Array.from(form.querySelectorAll('.search-tags'), setUpGroup);
+
+    function setUpGroup(list) {
+        const {target, label} = list.dataset;
+        const options = optionLists.get(list.dataset.options);
+        const showAll = options.length <= SHOW_ALL_LIMIT;
+        const addItem = list.querySelector('.pill-tag-add');
+        const details = addItem.querySelector('details');
+        const input = addItem.querySelector('.tag-add-input');
+        const box = addItem.querySelector('.tag-add-suggestions');
+        let active = -1;
+        let shown = [];
+
+        input.removeAttribute('list');
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-autocomplete', 'list');
+        input.setAttribute('aria-controls', box.id);
+
+        const slugs = () => Array.from(list.querySelectorAll('li[data-slug]'), pill => pill.dataset.slug);
+        const sync = () => {
+            form.elements[target].value = slugs().join(',');
+        };
+
+        function setActive(index) {
+            active = index;
+            Array.from(box.children).forEach((row, i) => row.setAttribute('aria-selected', String(i === active)));
+            const row = box.children[active];
+            if (row) {
+                input.setAttribute('aria-activedescendant', row.id);
+                row.scrollIntoView({block: 'nearest'});
+            } else {
+                input.removeAttribute('aria-activedescendant');
+            }
+        }
+
+        function showSuggestions(matches) {
+            box.replaceChildren(...matches.map((tag, i) => {
+                const row = document.createElement('div');
+                row.className = 'tag-suggestion';
+                row.id = box.id + '-' + i;
+                row.setAttribute('role', 'option');
+                row.textContent = tag.label;
+                row.addEventListener('mousedown', event => {
+                    // keep the focus in the input, so blur does not close it first
+                    event.preventDefault();
+                    add(tag);
+                });
+                return row;
+            }));
+            input.setAttribute('aria-expanded', String(matches.length > 0));
+            shown = matches;
+            // nothing typed: Enter searches, unless an arrow key picked a row
+            setActive(matches.length > 0 && input.value.trim() !== '' ? 0 : -1);
+        }
+
+        function suggest() {
+            const text = input.value.trim().toLowerCase();
+            const chosen = slugs();
+            const matches = text === '' && !showAll ? [] : options
+                .filter(tag => startsWord(tag.lower, text) && !chosen.includes(tag.slug))
+                // labels starting with the text first; the list is sorted already
+                .sort((a, b) => b.lower.startsWith(text) - a.lower.startsWith(text));
+            showSuggestions(matches.slice(0, showAll ? SHOW_ALL_LIMIT : 10));
+        }
+
+        function add(tag) {
+            input.value = '';
+            showSuggestions([]);
+            if (!slugs().includes(tag.slug)) {
+                const pill = document.createElement('li');
+                pill.className = 'search-chip--pending ' + list.dataset.pill;
+                pill.dataset.slug = tag.slug;
+                pill.title = label + ': ' + tag.label;
+                const hidden = document.createElement('span');
+                hidden.className = 'visually-hidden';
+                hidden.textContent = label + ': ';
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'tag-pill-remove';
+                remove.title = form.dataset.removeTitle;
+                remove.setAttribute('aria-label', form.dataset.removeTitle + ': ' + tag.label);
+                remove.textContent = '\u00d7';
+                remove.addEventListener('click', () => {
+                    pill.remove();
+                    sync();
+                });
+                pill.append(hidden, tag.label, remove);
+                addItem.before(pill);
+                sync();
+            }
+            input.focus();
+        }
+
+        // x on an applied filter searches again at once, with whatever else changed
+        list.querySelectorAll('a.tag-pill-remove').forEach(link => link.addEventListener('click', event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey) {
+                return;
+            }
+            event.preventDefault();
+            link.closest('li').remove();
+            sync();
+            form.requestSubmit();
+        }));
+
+        details.addEventListener('toggle', () => {
+            if (details.open) {
+                input.focus();
+                suggest();
+            }
+        });
+        input.addEventListener('input', suggest);
+        input.addEventListener('blur', () => {
+            showSuggestions([]);
+            if (input.value.trim() === '') {
+                details.open = false;
+            }
+        });
+        input.addEventListener('keydown', event => {
+            const count = box.children.length;
+            if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && count > 0) {
+                event.preventDefault();
+                setActive(event.key === 'ArrowDown' ? (active + 1) % count : (active <= 0 ? count : active) - 1);
+            } else if (event.key === 'Enter' && active >= 0) {
+                event.preventDefault();
+                add(shown[active]);
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                input.value = '';
+                details.open = false;
+                details.querySelector('summary').focus();
+            }
+        });
+
+        return {target, options, input, slugs, add};
+    }
+
+    form.addEventListener('submit', event => {
+        for (const {options, input, add} of groups) {
+            const text = input.value.trim().toLowerCase();
+            const tag = options.find(candidate => candidate.lower === text);
+            if (tag) {
+                add(tag);
+            } else if (text !== '') {
+                return; // the server looks it up, in every language
+            }
+        }
+        event.preventDefault();
+        const params = [
+            ['q', encodeURIComponent(form.elements.q.value.trim()).replace(/%20/g, '+')],
+            ['type', encodeURIComponent(form.elements.type.value)],
+            ...groups.map(({target, slugs}) => [target, slugs().map(encodeURIComponent).join(',')])
+        ].filter(([, value]) => value !== '').map(pair => pair.join('='));
+        window.location.href = '/search' + (params.length ? '?' + params.join('&') : '');
+    });
+})();

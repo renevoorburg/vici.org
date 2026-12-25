@@ -105,8 +105,8 @@ klikbaar:
   of op een gekoppelde, zichtbare afbeelding met een bestandspad.
   Een punt telt eenmaal, ongeacht het aantal treffers of het zoomniveau.
   De lijst en de JSON-LD `ItemList` tonen voorlopig maximaal
-  200 plaatsen, net als bij identifiers. Ook `/search` begrenst de
-  plaatsenlijst op 200. Bij meer resultaten verschijnt een melding.
+  200 plaatsen, net als bij identifiers. Bij meer resultaten verschijnt
+  een melding.
 - De homepage, tag- en identifierkaarten gebruiken `light: true`.
   `geojson.php?light` geeft `points` als `[id, kind, lng, lat, flags]` en
   `kinds` met zoomgrenzen, tekenvolgorde en `contemporary` per type.
@@ -156,6 +156,38 @@ klikbaar:
 De zoekfunctie gebruikt voortaan ook het tag-label (in de actuele taal),
 met een lager gewicht dan de sitenaam. De detailpillen gebruiken de
 automatische `/tag/{id}`-pagina als fallback, niet de zoekresultaten.
+
+`/search` heeft de opzet van een tag-pagina: de kaart toont alle
+resultaten, de lijst eronder is verdeeld in pagina's van 25. De filters
+staan leesbaar in de URL, bijvoorbeeld
+`/search?q=tempel&type=temple&tag=mithras,limes&not=replica&page=2`:
+
+- `type` — naam van het soort plaats (`pkinds.pkind_name`), hoogstens één;
+- `tag` — vereiste tags, gecombineerd met AND;
+- `not` — uitgesloten tags, gecombineerd met OR: één ervan is genoeg om
+  een plaats weg te laten. De oude naam `skiptag` blijft werken;
+- tags staan er als slug; een tag-ID mag ook;
+- `identifier` en `not-identifier` — vereiste (AND) en uitgesloten (OR)
+  identifiertypes, als `ext_key` (IDENTIFIERS.md), bijvoorbeeld
+  `identifier=pleiades&not-identifier=dare`.
+
+Een zoekterm is niet verplicht, maar alleen uitsluiten is geen
+zoekopdracht. Tags van gekoppelde, zichtbare afbeeldingen tellen mee, voor
+zowel `tag` als `not`, behalve bij tags in strikte modus. Een vereiste tag,
+identifier of soort die niet bestaat, geeft geen resultaten.
+
+De kaart, highlights en Look-around krijgen dezelfde zoekopdracht mee als
+`&search={querystring}`; `SiteSearch` verwerkt beide. De lijst toont per
+plaats de tags van de plaats en haar afbeeldingen, gezochte tags eerst, en
+bij voorkeur een foto met een gezochte tag. Anders dan op tag-pagina's
+vallen lijst en highlights ook bij een strikte tag terug op de
+standaardfoto.
+
+Dezelfde lijstweergave (`include/site_results.tpl`) staat op `/tag/{id}`,
+`/identifier/{key}`, `/vici/{id}`, `/image/{id}`, `/additions` en
+`/changes`. Op een tag-pagina
+ontbreekt de tag van de pagina zelf in de lijst, omdat elke plaats die
+heeft.
 
 ## RDF-export
 

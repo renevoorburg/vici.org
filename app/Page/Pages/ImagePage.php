@@ -79,6 +79,7 @@ class ImagePage extends PageRenderer
         }
 
         $this->assign('image', $image);
+        $this->assignSiteResults($image->sites);
         $this->assign('image_tags', $tagRepo->getForImage($image->id, $session->getLanguageChain()));
         $this->assign('can_add_tags', $canAddTags);
         $this->assign('can_edit', $canEdit);

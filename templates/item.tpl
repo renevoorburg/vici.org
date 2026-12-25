@@ -165,27 +165,15 @@
 
                 <div class="sitelist-container-flex">
                     {if $relevantMuseums->count() > 0 && !$site_type->isContemporary}
-                        <div class="sitelist">
+                        <div class="site-list">
                             <h2>{$relevant_museums_label|default:"Relevant museums"}</h2>
-                            <ul>
-                                {foreach from=$relevantMuseums item=site}
-                                    <li>
-                                        {include file="include/site_list_item.tpl"}
-                                    </li>
-                                {/foreach}
-                            </ul>
+                            {include file="include/site_results.tpl" sites=$relevantMuseums}
                         </div>
                     {/if}
                     {if $nearbySites->count() > 0}
-                        <div class="sitelist">
+                        <div class="site-list">
                             <h2>{$nearby_sites_label|default:"Nearby places"}</h2>
-                            <ul>
-                                {foreach from=$nearbySites item=site}
-                                    <li>
-                                        {include file="include/site_list_item.tpl"}
-                                    </li>
-                                {/foreach}
-                            </ul>
+                            {include file="include/site_results.tpl" sites=$nearbySites}
                         </div>
                     {/if}
                 </div>

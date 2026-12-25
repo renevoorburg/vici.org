@@ -33,6 +33,11 @@ class DBConnector
         return $this->pdo->query($query);
     }
     
+    public function quote(string $value): string
+    {
+        return $this->pdo->quote($value);
+    }
+    
     public function lastInsertId($name = null)
     {
         return $this->pdo->lastInsertId($name);

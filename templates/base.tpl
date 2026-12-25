@@ -31,6 +31,7 @@
                 value="{$query|default:''|escape:'html'}"
                 placeholder="{$search_placeholder|default:"search"|escape:'html'}..." 
             />
+            <button type="submit" title="{$search_submit|default:"search"|escape}" aria-label="{$search_submit|default:"search"|escape}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></button>
         </form>
         <a href="/add">{$add_menu_item|default:"Add"}</a>
         {if isset($username)}
@@ -93,6 +94,7 @@
             value="{$query|default:''|escape:'html'}"
             placeholder="{$search_placeholder|default:"search"|escape:'html'}..."
         />
+        <button type="submit" title="{$search_submit|default:"search"|escape}" aria-label="{$search_submit|default:"search"|escape}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></button>
     </form>
 </div>
 
@@ -146,6 +148,14 @@
     }
     const menuButton = document.getElementById('menu-button');
     menuButton.addEventListener('click', toggleMobileMenu);
+
+    // the button without a search term just opens the search page
+    document.querySelectorAll('.search-form').forEach(form => form.addEventListener('submit', event => {
+        if (form.elements.q.value.trim() === '') {
+            event.preventDefault();
+            window.location.href = '/search';
+        }
+    }));
 
     const siteSubtitle = document.querySelector('header .subtitle');
     const mainMenu = document.getElementById('main-menu');

@@ -103,6 +103,7 @@ class ItemPage extends PageRenderer
         $this->assign('preferredLocaleLanguage', $preferredLocaleLanguage);
         $this->assign('nearbySites', $nearbySites);
         $this->assign('relevantMuseums', $relevantMuseums);
+        $this->assignSiteResults([...$nearbySites, ...$relevantMuseums]);
 
         $this->assign('site_tags', $tagRepo->getForSite($site->id, $session->getLanguageChain()));
         $this->assign('site_type', $site->type);

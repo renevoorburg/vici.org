@@ -562,4 +562,17 @@ return [
     'The slug may not consist only of digits.' => 'Le slug ne peut pas être composé uniquement de chiffres.',
     'Label "%s" is already used by tag %d (%s).' => 'Le libellé « %s » est déjà utilisé par le tag %d (%s).',
     'Slug "%s" is already used by tag %d (%s).' => 'Le slug « %s » est déjà utilisé par le tag %d (%s).',
+
+    // search page:
+    'with identifier' => 'avec l’identifiant',
+    'excluding identifier' => 'sans l’identifiant',
+    'all types' => 'tous les types',
+    'Search places' => 'Rechercher des lieux',
+    'Search term' => 'Terme de recherche',
+    'Type of place' => 'Type de lieu',
+    'Remove filter' => 'Supprimer le filtre',
+    'Unknown filter' => 'Filtre inconnu',
+    'Result pages' => 'Pages de résultats',
+    'Enter a search term, or choose a type, tag or identifier.' => 'Saisissez un terme de recherche, ou choisissez un type, un tag ou un identifiant.',
+    '%d–%d of %d' => '%d–%d sur %d',
 ];

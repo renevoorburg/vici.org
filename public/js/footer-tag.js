@@ -22,6 +22,7 @@ document.addEventListener('DOMContentLoaded', function () {
         light: true,
         tagFilter: window.tagFilter,
         identifierFilter: window.identifierFilter,
+        searchFilter: window.searchFilter,
         fitToData: true,
         showFilter: false,
         filter: { visibility: "anyVisibility", era: "anyEra" },

@@ -43,25 +43,6 @@ class ImageRepository
         return null;
     }
 
-    public function findRecentlyAdded(int $limit = 40): ImageCollection
-    {
-        $stmt = $this->db->prepare("
-            SELECT * 
-            FROM images i
-            LEFT JOIN img_data d ON i.img_id = d.imgd_imgid
-            WHERE i.img_hide = 0
-            ORDER BY d.imgd_date DESC
-            LIMIT :limit
-        ");
-        $stmt->bindValue('limit', (int)$limit, PDO::PARAM_INT);
-        $stmt->execute();
-        $images = [];
-        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $images[] = $this->mapRowToImage($row);
-        }
-        return new ImageCollection($images);
-    }
-
     public function findByUploader(int $userId, int $limit = 10): ImageCollection
     {
         $stmt = $this->db->prepare("

@@ -6,6 +6,7 @@ use PDO;
 use Vici\Session\Session;
 use Vici\DB\DBConnector;
 use Vici\Identifiers\IdentifierTypeRepository;
+use Vici\Model\Site\SiteSearch;
 use Vici\Model\Site\Tag\TagSelection;
 
 class Highlights extends APICall
@@ -97,6 +98,13 @@ class Highlights extends APICall
             $extraSQL .= ' AND pnt_id IN (' . TagSelection::siteIds($tagId, $strictTag) . ')';
         }
 
+        // search results (/search) restrict highlights the same way
+        $search = SiteSearch::fromFeed($this->db, $_GET);
+        if ($search !== null) {
+            $extraSQL .= ' AND pnt_id IN (' . $search->siteIdsSql() . ')';
+            $useZoomRestriction = false;
+        }
+
         //  A 'perspective' shows only markers that have a specified external identifier.
         //  Markers always link to the vici record; the GeoJSON feed swaps in
         //  the related external URL instead.
@@ -139,6 +147,11 @@ class Highlights extends APICall
             ? TagSelection::imagePath($tagId, $strictTag) . " AS img_path, "
             : "(SELECT i.img_path FROM pnt_img_lnk pl JOIN images i ON i.img_id = pl.pil_img AND i.img_hide = 0 "
               . "WHERE pl.pil_pnt = pnt_id AND pl.pil_dflt = 1 ORDER BY pl.pil_img LIMIT 1) AS img_path, ";
+
+        if ($search !== null) {
+            $eligible = '(pnt_promote = 1 OR ' . $search->hasImageSql() . ')';
+            $imgSubquery = $search->imagePathSql() . ' AS img_path, ';
+        }
 
         $sql  = "SELECT pnt_id, pnt_name, pnt_lng, pnt_lat, pnt_kind, pnt_dflt_short, pkind_zindex, psum_pnt_name, psum_short, "
                 . $imgSubquery

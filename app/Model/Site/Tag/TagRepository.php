@@ -384,6 +384,68 @@ class TagRepository
     }
 
     /**
+     * Pills for a list of sites, keyed by site id: tags on the site itself
+     * first, then those of its visible images. Strict tags only count when
+     * they are on the site, as in the tag filter.
+     */
+    public function getPillsForSites(array $siteIds, array $langChain): array
+    {
+        if ($siteIds === []) {
+            return [];
+        }
+        $list = implode(',', array_map('intval', $siteIds));
+        $rows = $this->db->query(
+            "SELECT site_id, tag_id, MAX(direct) AS direct FROM (
+                 SELECT ptl_pnt AS site_id, ptl_tag AS tag_id, 1 AS direct
+                 FROM pnt_tag_lnk WHERE ptl_pnt IN ($list)
+                 UNION ALL
+                 SELECT pil_pnt, itl_tag, 0
+                 FROM pnt_img_lnk
+                 JOIN images ON img_id = pil_img AND img_hide = 0 AND img_path <> ''
+                 JOIN img_tag_lnk ON itl_img = img_id
+                 JOIN tags t ON t.tag_id = itl_tag AND t.tag_img_strict = 0
+                 WHERE pil_pnt IN ($list)
+             ) site_tags GROUP BY site_id, tag_id"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $pills = $this->getPillsForTags(array_values(array_unique(array_column($rows, 'tag_id'))), $langChain);
+        $bySite = [];
+        foreach ($rows as $row) {
+            if (isset($pills[$row['tag_id']])) {
+                $bySite[$row['site_id']][] = $pills[$row['tag_id']] + ['direct' => (int)$row['direct']];
+            }
+        }
+        foreach ($bySite as &$sitePills) {
+            usort($sitePills, fn($a, $b) => $b['direct'] <=> $a['direct'] ?: strcasecmp($a['label'], $b['label']));
+        }
+        return $bySite;
+    }
+
+    /**
+     * Every tag with its preferred label and slug, by tag id and sorted by
+     * label: the choices of the search filters.
+     */
+    public function getSearchOptions(array $langChain): array
+    {
+        $rows = $this->db->query(
+            "SELECT tl_tag, tl_lang, tl_label, tl_slug FROM tag_labels"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $byTag = [];
+        foreach ($rows as $row) {
+            $byTag[$row['tl_tag']][] = $row;
+        }
+        $options = [];
+        foreach ($byTag as $tagId => $labels) {
+            $withSlug = array_filter($labels, fn($l) => (string)$l['tl_slug'] !== '');
+            $options[$tagId] = [
+                'label' => $this->preferredRow($labels, $langChain)['tl_label'],
+                'slug' => $this->preferredRow($withSlug, $langChain)['tl_slug'] ?? (string)$tagId,
+            ];
+        }
+        uasort($options, fn($a, $b) => strcasecmp($a['label'], $b['label']));
+        return $options;
+    }
+
+    /**
      * Co-occurrence on published points: [other_tag => shared site count]
      * for the "related tags" block on /tag pages (see RelatedTags).
      */

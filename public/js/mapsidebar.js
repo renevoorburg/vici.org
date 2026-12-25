@@ -107,6 +107,9 @@ async function openSlideshow(bounds, zoom, filter, lang) {
         if (window.identifierFilter) {
             url += `&identifier=${encodeURIComponent(window.identifierFilter)}`;
         }
+        if (window.searchFilter) {
+            url += `&search=${encodeURIComponent(window.searchFilter)}`;
+        }
         const res = await fetch(url, {
             headers: { 'X-Vici-Token': window.viciToken }
         });
@@ -161,7 +164,7 @@ async function openSlideshow(bounds, zoom, filter, lang) {
                 const d = slide.data;
                 let html = '';
                 if (d.siteId) {
-                    // same structure as templates/include/site_list_item.tpl
+                    // marker, title, summary and toponym of the site
                     const lines = [`<a href="/vici/${esc(String(d.siteId))}">${esc(d.siteTitle)}</a>`];
                     if (d.siteSummary) {
                         lines.push(esc(d.siteSummary));
