@@ -187,7 +187,12 @@ class PageRenderer extends Smarty
 
         $baseVars = [];
         $templateFile = $this->getTemplateDir()[0] . '/' . $template;
-        if (!file_exists($cacheFile) || filemtime($cacheFile) < filemtime($templateFile)) {
+        // the cache also holds the variables of included templates, so a change
+        // in any template makes it stale
+        $templateDir = $this->getTemplateDir()[0];
+        $changed = max(array_map('filemtime', array_merge(
+            glob($templateDir . '/*.tpl'), glob($templateDir . '/include/*.tpl'))));
+        if (!file_exists($cacheFile) || filemtime($cacheFile) <= $changed) {
             $baseVars = $this->createDefaultTemplateVarsCache($templateFile, $cacheFile);
         } else {
             $baseVars = include($cacheFile);
