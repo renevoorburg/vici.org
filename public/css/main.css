@@ -2528,7 +2528,11 @@ main.tagsadmin .stats-table td:last-child {
 }
 /* tags of the photos, above the gallery: they filter the photos below */
 .image-tags {
-    margin-bottom: 0.6rem;
+    /* the line starts level with the top of the map and ties the pills,
+       however few, to the photos below */
+    border-top: 2px solid #ccc;
+    padding-top: 0.5rem;
+    margin-bottom: 0.5rem;
 }
 .image-tags .identifier-list {
     gap: 0.35em;

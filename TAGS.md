@@ -87,8 +87,7 @@ klikbaar:
 Boven de fotokolom staan de tags van de zichtbare foto's, de meest
 gebruikte eerst, met het aantal foto's (`include/image_tags.tpl`). Een klik
 toont alleen de foto's met die tag, ook in de lightbox; er is één tag
-tegelijk actief. Bij meer dan negen tags staan er acht, met de rest achter
-"+N". Heeft de plaats maar één foto, dan linken de pillen naar de tag-pagina.
+tegelijk actief. Bij meer dan twintig tags staat de rest achter "+N". Heeft de plaats maar één foto, dan linken de pillen naar de tag-pagina.
 
 ## Themapagina's
 
