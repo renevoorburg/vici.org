@@ -184,9 +184,12 @@
         {if $mainSite->images->count() > 0 || ($can_hide && isset($hidden_images) && $hidden_images|@count > 0)}
             <div class="image-column">
                 {if $mainSite->images->count() > 0}
+                {if !empty($image_tags)}
+                {include file="include/image_tags.tpl" image_count=$mainSite->images->count()}
+                {/if}
                 <div id="my-gallery">
                     {foreach from=$mainSite->images item=image}
-                        <div class="img-brick">
+                        <div class="img-brick"{if isset($tags_by_image[$image->id])} data-tags="{' '|implode:$tags_by_image[$image->id]}"{/if}>
                             {include file="include/lightbox_image.tpl" image=$image imageSizeUrlPrefix="size/w800"}
                             <a class="img-info" href="/image/{$image->id|escape}" title="{if $image->license}{$image->license->shortName|escape:'html'}{else}{$image_info_label|default:"Image info"}{/if}" aria-label="{if $image->license}{$image->license->shortName|escape:'html'}{else}{$image_info_label|default:"Image info"}{/if}"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="8.5" fill="rgba(0,0,0,0.45)"/><path d="M9 8.5v4M9 5.5v.01" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></a>
                         </div>

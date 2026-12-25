@@ -84,6 +84,12 @@ klikbaar:
   taalversie `/tag/{slug}`;
 - anders linkt de pill naar de automatische tag-pagina `/tag/{id}`.
 
+Boven de fotokolom staan de tags van de zichtbare foto's, de meest
+gebruikte eerst, met het aantal foto's (`include/image_tags.tpl`). Een klik
+toont alleen de foto's met die tag, ook in de lightbox; er is één tag
+tegelijk actief. Bij meer dan negen tags staan er acht, met de rest achter
+"+N". Heeft de plaats maar één foto, dan linken de pillen naar de tag-pagina.
+
 ## Themapagina's
 
 - Een curated themapagina gebruikt `/tag/{slug}` — geen taalparameter;
@@ -187,8 +193,8 @@ standaardfoto.
 Dezelfde lijstweergave (`include/site_results.tpl`) staat op `/tag/{id}`,
 `/identifier/{key}`, `/vici/{id}`, `/image/{id}`, `/additions` en
 `/changes`. Op een tag-pagina
-ontbreekt de tag van de pagina zelf in de lijst, omdat elke plaats die
-heeft.
+staat de tag van de pagina zelf vooraan. Tags die een plaats alleen via een
+gekoppelde afbeelding heeft, krijgen een lichtere pil met tooltip.
 
 ## RDF-export
 

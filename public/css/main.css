@@ -2526,6 +2526,57 @@ main.tagsadmin .stats-table td:last-child {
         margin-left: 0;
     }
 }
+/* tags of the photos, above the gallery: they filter the photos below */
+.image-tags {
+    margin-bottom: 0.6rem;
+}
+.image-tags .identifier-list {
+    gap: 0.35em;
+}
+.image-tags [hidden],
+#my-gallery > .img-brick[hidden] {
+    display: none;
+}
+.image-tags button {
+    border: none;
+    background: transparent;
+    color: #333;
+    font: inherit;
+    font-size: 0.8em;
+    cursor: pointer;
+}
+.image-tags li button {
+    /* the button fills the pill, so all of it can be clicked */
+    padding: 0.125em 0.625em;
+    border-radius: 0.625em;
+}
+.image-tags li:has(button) {
+    padding: 0;
+}
+.image-tags li button:hover {
+    background: #c5daee;
+}
+.image-tags li button[aria-pressed="true"] {
+    background: #1e3a8a;
+    color: #fff;
+}
+.image-tag-count {
+    margin-left: 0.15em;
+    font-size: 0.85em;
+    opacity: 0.7;
+}
+.image-tags-status {
+    margin: 0.4rem 0 0;
+    font-size: 0.85rem;
+    color: #555;
+}
+.image-tags-status a,
+.image-tags-status button {
+    padding: 0;
+    font-size: inherit;
+    color: #1e3a8a;
+    text-decoration: underline;
+}
 /* vertical masonry: images flow down the columns; each anchor is one
    indivisible brick. Column count is width-dependent (see media queries) */
 #my-gallery {

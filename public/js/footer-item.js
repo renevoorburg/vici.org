@@ -53,6 +53,44 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
 
+    // Image tags: filter the gallery on one tag at a time
+    const imageTags = document.getElementById('image-tags');
+    const tagStatus = document.getElementById('image-tags-status');
+    if (imageTags && tagStatus) {
+        const bricks = document.querySelectorAll('#my-gallery > .img-brick');
+        const pills = imageTags.querySelectorAll('button[data-tag-id]');
+
+        function filterImages(pill) {
+            let shown = 0;
+            bricks.forEach(brick => {
+                brick.hidden = pill !== null
+                    && !(brick.dataset.tags || '').split(' ').includes(pill.dataset.tagId);
+                shown += brick.hidden ? 0 : 1;
+            });
+            pills.forEach(other => other.setAttribute('aria-pressed', String(other === pill)));
+            tagStatus.hidden = pill === null;
+            if (pill) {
+                const numbers = [shown, tagStatus.dataset.total];
+                tagStatus.querySelector('span').textContent = tagStatus.dataset.text.replace(/%d/g, () => numbers.shift());
+                tagStatus.querySelector('a').href = pill.dataset.tagUrl;
+            }
+        }
+
+        pills.forEach(pill => pill.addEventListener('click', () =>
+            filterImages(pill.getAttribute('aria-pressed') === 'true' ? null : pill)));
+        tagStatus.querySelector('button').addEventListener('click', () => {
+            const active = imageTags.querySelector('button[aria-pressed="true"]');
+            filterImages(null);
+            active?.focus();
+        });
+        document.getElementById('image-tags-more')?.addEventListener('click', event => {
+            const more = imageTags.querySelectorAll('li[data-more]');
+            more.forEach(item => { item.hidden = false; });
+            event.currentTarget.parentElement.remove();
+            more[0].querySelector('button').focus();
+        });
+    }
+
     let mapOptions = {  
         defaultMap: "OSM",
         useMaps: ["AWMC", "OSM", "DARE", "ESRI"],

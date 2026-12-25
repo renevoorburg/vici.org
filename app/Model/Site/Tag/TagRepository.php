@@ -298,6 +298,28 @@ class TagRepository
     }
 
     /**
+     * Tags of a set of images, most used first. Each pill has the ids of
+     * the images that carry it in 'images'.
+     */
+    public function getForImages(array $imageIds, array $langChain): array
+    {
+        if ($imageIds === []) {
+            return [];
+        }
+        $list = implode(',', array_map('intval', $imageIds));
+        $images = [];
+        foreach ($this->db->query("SELECT DISTINCT itl_tag, itl_img FROM img_tag_lnk WHERE itl_img IN ($list)")->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $images[(int)$row['itl_tag']][] = (int)$row['itl_img'];
+        }
+        $pills = [];
+        foreach ($this->getPillsForTags(array_keys($images), $langChain) as $tagId => $pill) {
+            $pills[] = $pill + ['images' => $images[$tagId]];
+        }
+        usort($pills, fn($a, $b) => count($b['images']) <=> count($a['images']) ?: strcasecmp($a['label'], $b['label']));
+        return $pills;
+    }
+
+    /**
      * Shared body for getForSite/getForImage. The label is resolved along
      * $langChain (active language, then browser preferences, then any
      * language — see Session::getLanguageChain). page_url points to the most

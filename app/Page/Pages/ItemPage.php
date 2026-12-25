@@ -106,6 +106,19 @@ class ItemPage extends PageRenderer
         $this->assignSiteResults([...$nearbySites, ...$relevantMuseums]);
 
         $this->assign('site_tags', $tagRepo->getForSite($site->id, $session->getLanguageChain()));
+        $imageIds = [];
+        foreach ($site->images as $image) {
+            $imageIds[] = (int)$image->id;
+        }
+        $imageTags = $tagRepo->getForImages($imageIds, $session->getLanguageChain());
+        $tagsByImage = [];
+        foreach ($imageTags as $tag) {
+            foreach ($tag['images'] as $imageId) {
+                $tagsByImage[$imageId][] = $tag['ptl_tag'];
+            }
+        }
+        $this->assign('image_tags', $imageTags);
+        $this->assign('tags_by_image', $tagsByImage);
         $this->assign('site_type', $site->type);
         $this->assign('classification_description', $this->session->translator->get("markerdef." . $site->type->id));  
         $this->assign('classification_title', $this->session->translator->get($site->type->title));
