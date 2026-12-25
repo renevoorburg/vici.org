@@ -2564,6 +2564,11 @@ main.tagsadmin .stats-table td:last-child {
     background: #1e3a8a;
     color: #fff;
 }
+/* not a tag, so no tag colour */
+.identifier-list li.image-tags-none {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px #ccc;
+}
 .image-tag-count {
     margin-left: 0.15em;
     font-size: 0.85em;

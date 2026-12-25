@@ -1,6 +1,8 @@
-{* tags of the images in the gallery below; needs $image_tags and $image_count.
-   With several images the pills filter the gallery (footer-item.js) *}
+{* tags of the images in the gallery below; needs $image_tags, $tags_by_image and $image_count.
+   With several images the pills filter the gallery (footer-item.js); the pill for
+   untagged images is only for users who can tag them ($can_add_tags) *}
 {$max_pills = 20}
+{$untagged = $image_count - $tags_by_image|@count}
 <div class="image-tags" id="image-tags">
     <ul class="identifier-list" aria-label="{$image_tags_label|default:"Tags on the photos"}">
     {foreach $image_tags as $tag}
@@ -13,8 +15,11 @@
     {if $image_count > 1 && $image_tags|@count > $max_pills}
         <li class="image-tags-more"><button type="button" id="image-tags-more" aria-label="{$image_tags_more|default:"Show all tags"}" title="{$image_tags_more|default:"Show all tags"}">+{$image_tags|@count - $max_pills}</button></li>
     {/if}
+    {if $can_add_tags && $image_count > 1 && $untagged > 0}
+        <li class="image-tags-none"><button type="button" data-tag-id="" aria-pressed="false" title="{$image_tags_none_hint|default:"Show only photos without tags"}">{$image_tags_none|default:"untagged"} <span class="image-tag-count">{$untagged}</span></button></li>
+    {/if}
     </ul>
     {if $image_count > 1}
-    <p class="image-tags-status" id="image-tags-status" role="status" data-text="{$image_tags_status|default:"%d of %d photos"}" data-total="{$image_count}" hidden><span></span> · <a href="">{$image_tags_places|default:"Places with this tag"}</a> · <button type="button">{$image_tags_reset|default:"show all"}</button></p>
+    <p class="image-tags-status" id="image-tags-status" role="status" data-text="{$image_tags_status|default:"%d of %d photos"}" data-total="{$image_count}" hidden><span></span><span> · <a href="">{$image_tags_places|default:"Places with this tag"}</a></span> · <button type="button">{$image_tags_reset|default:"show all"}</button></p>
     {/if}
 </div>

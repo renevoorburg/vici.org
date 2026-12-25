@@ -503,6 +503,8 @@ return [
     'Tag on a linked image' => 'Tag an einem verknüpften Bild',
     'Tags on the photos' => 'Tags der Fotos',
     'Show only photos with this tag' => 'Nur Fotos mit diesem Tag zeigen',
+    'untagged' => 'ohne Tag',
+    'Show only photos without tags' => 'Nur Fotos ohne Tags zeigen',
     'Show all tags' => 'Alle Tags zeigen',
     '%d of %d photos' => '%d von %d Fotos',
     'A place appears here when the tag is on the place itself or on a linked image.' => 'Ein Ort erscheint hier, wenn der Tag am Ort selbst oder an einem verknüpften Bild hängt.',
