@@ -2530,7 +2530,7 @@ main.tagsadmin .stats-table td:last-child {
 .image-tags {
     /* the line starts level with the top of the map and ties the pills,
        however few, to the photos below */
-    border-top: 2px solid #ccc;
+    border-top: 1px solid #e2e8f0;
     padding-top: 0.5rem;
     margin-bottom: 0.5rem;
 }
@@ -2892,6 +2892,9 @@ main > .meta-identifiers {
 }
 .search-themes {
     margin-bottom: 1.5rem;
+}
+.search-themes .site-results {
+    border-bottom: 1px solid #e2e8f0;
 }
 
 /* standard list of places: marker, text with tags, small photo
