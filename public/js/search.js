@@ -10,11 +10,24 @@
     }
     // a list this short is shown in full as soon as the input opens
     const SHOW_ALL_LIMIT = 20;
+    // like the database: case and accents make no difference
+    const searchKey = text => text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const optionLists = new Map(Array.from(form.querySelectorAll('datalist'), list => [list.id, Array.from(list.children,
-        option => ({label: option.value, lower: option.value.toLowerCase(), slug: option.dataset.slug}))]));
+        option => ({
+            label: option.value,
+            slug: option.dataset.slug,
+            // the label itself first, then those in other languages
+            names: [option.value, ...JSON.parse(option.dataset.aliases || '[]')].map(name => ({name, key: searchKey(name)}))
+        }))]));
     // legio-i-minervia is found by "min" as well
     const startsWord = (label, text) => label.startsWith(text)
         || [' ', '-', '_', '('].some(separator => label.includes(separator + text));
+    // the best matching name of an option: one starting with the text beats a
+    // later word, and then the label itself beats another language
+    function findMatch(tag, text) {
+        const name = tag.names.find(({key}) => key.startsWith(text)) || tag.names.find(({key}) => startsWord(key, text));
+        return name && {tag, name: name.name, rank: (name.key.startsWith(text) ? 0 : 2) + (name === tag.names[0] ? 0 : 1)};
+    }
     const groups = Array.from(form.querySelectorAll('.search-tags'), setUpGroup);
 
     function setUpGroup(list) {
@@ -51,12 +64,12 @@
         }
 
         function showSuggestions(matches) {
-            box.replaceChildren(...matches.map((tag, i) => {
+            box.replaceChildren(...matches.map(({tag, name}, i) => {
                 const row = document.createElement('div');
                 row.className = 'tag-suggestion';
                 row.id = box.id + '-' + i;
                 row.setAttribute('role', 'option');
-                row.textContent = tag.label;
+                row.textContent = tag.label + (name !== tag.label ? ` (${name})` : '');
                 row.addEventListener('mousedown', event => {
                     // keep the focus in the input, so blur does not close it first
                     event.preventDefault();
@@ -71,12 +84,14 @@
         }
 
         function suggest() {
-            const text = input.value.trim().toLowerCase();
+            const text = searchKey(input.value);
             const chosen = slugs();
             const matches = text === '' && !showAll ? [] : options
-                .filter(tag => startsWord(tag.lower, text) && !chosen.includes(tag.slug))
-                // labels starting with the text first; the list is sorted already
-                .sort((a, b) => b.lower.startsWith(text) - a.lower.startsWith(text));
+                .filter(tag => !chosen.includes(tag.slug))
+                .map(tag => findMatch(tag, text))
+                .filter(Boolean)
+                // the list is sorted by label already
+                .sort((a, b) => a.rank - b.rank);
             showSuggestions(matches.slice(0, showAll ? SHOW_ALL_LIMIT : 10));
         }
 
@@ -139,7 +154,7 @@
                 setActive(event.key === 'ArrowDown' ? (active + 1) % count : (active <= 0 ? count : active) - 1);
             } else if (event.key === 'Enter' && active >= 0) {
                 event.preventDefault();
-                add(shown[active]);
+                add(shown[active].tag);
             } else if (event.key === 'Escape') {
                 event.preventDefault();
                 input.value = '';
@@ -153,8 +168,8 @@
 
     form.addEventListener('submit', event => {
         for (const {options, input, add} of groups) {
-            const text = input.value.trim().toLowerCase();
-            const tag = options.find(candidate => candidate.lower === text);
+            const text = searchKey(input.value);
+            const tag = options.find(candidate => candidate.names.some(({key}) => key === text));
             if (tag) {
                 add(tag);
             } else if (text !== '') {

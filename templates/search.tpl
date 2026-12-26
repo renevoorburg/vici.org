@@ -50,7 +50,7 @@
                         {foreach $filter_options as $id => $options}
                         <datalist id="{$id}">
                             {foreach $options as $option}
-                            <option value="{$option.label|escape}" data-slug="{$option.slug|escape}"></option>
+                            <option value="{$option.label|escape}" data-slug="{$option.slug|escape}"{if !empty($option.aliases)} data-aliases="{$option.aliases|json_encode|escape}"{/if}></option>
                             {/foreach}
                         </datalist>
                         {/foreach}

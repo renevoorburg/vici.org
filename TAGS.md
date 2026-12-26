@@ -176,6 +176,7 @@ staan leesbaar in de URL, bijvoorbeeld
 - `type` — naam van het soort plaats (`pkinds.pkind_name`), hoogstens één;
 - `tag` — vereiste tags, gecombineerd met AND;
 - `not` — uitgesloten tags, gecombineerd met OR: één ervan is genoeg om
+  een plaats weg te laten;
 - tags staan er als slug; een tag-ID mag ook;
 - `identifier` en `not-identifier` — vereiste (AND) en uitgesloten (OR)
   identifiertypes, als `ext_key` (IDENTIFIERS.md), bijvoorbeeld
@@ -185,6 +186,10 @@ Een zoekterm is niet verplicht, maar alleen uitsluiten is geen
 zoekopdracht. Tags van gekoppelde, zichtbare afbeeldingen tellen mee, voor
 zowel `tag` als `not`, behalve bij tags in strikte modus. Een vereiste tag,
 identifier of soort die niet bestaat, geeft geen resultaten.
+
+Het tagveld doorzoekt de labels in alle talen, net als de tag-editor. Een
+suggestie toont het label in de taal van de bezoeker, met het gevonden label
+erachter als dat anders is: "mozaïek (mosaic)".
 
 De kaart, highlights en Look-around krijgen dezelfde zoekopdracht mee als
 `&search={querystring}`; `SiteSearch` verwerkt beide. De lijst toont per

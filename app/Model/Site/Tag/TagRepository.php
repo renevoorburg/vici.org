@@ -444,7 +444,8 @@ class TagRepository
 
     /**
      * Every tag with its preferred label and slug, by tag id and sorted by
-     * label: the choices of the search filters.
+     * label: the choices of the search filters. aliases has the labels in
+     * the other languages, so a tag can be found in any of them.
      */
     public function getSearchOptions(array $langChain): array
     {
@@ -458,8 +459,10 @@ class TagRepository
         $options = [];
         foreach ($byTag as $tagId => $labels) {
             $withSlug = array_filter($labels, fn($l) => (string)$l['tl_slug'] !== '');
+            $label = $this->preferredRow($labels, $langChain)['tl_label'];
             $options[$tagId] = [
-                'label' => $this->preferredRow($labels, $langChain)['tl_label'],
+                'label' => $label,
+                'aliases' => array_values(array_diff(array_unique(array_column($labels, 'tl_label')), [$label])),
                 'slug' => $this->preferredRow($withSlug, $langChain)['tl_slug'] ?? (string)$tagId,
             ];
         }
