@@ -506,7 +506,8 @@ class TagRepository
      * theme page, and display is that page's heading (tl_title or, when
      * unset, its own label) — so the result reads like the page it links
      * to. display_lang is the page's language, for marking. Tags without
-     * any theme page are left out. Scored: exact label match beats
+     * any theme page are left out; img is the banner photo of the page.
+     * Scored: exact label match beats
      * prefix match, which beats substring match.
      */
     public function searchThemePages(string $q, array $langChain, int $limit = 5): array
@@ -536,6 +537,7 @@ class TagRepository
             $tagId = $row['tl_tag'];
             if (!isset($byTag[$tagId])) {
                 $byTag[$tagId] = [
+                    'tag_id' => (int)$tagId,
                     'label' => $row['tl_label'], 'label_lang' => $row['tl_lang'],
                     'title' => null, 'page_lang' => null,
                     'slug' => null, 'descr' => null, 'score' => 0,
@@ -565,7 +567,8 @@ class TagRepository
         }, array_filter($byTag, fn($t) => $t['slug'] !== null));
         usort($pages, fn($a, $b) =>
             $b['score'] <=> $a['score'] ?: strcasecmp($a['display'], $b['display']));
-        return array_slice(array_values($pages), 0, $limit);
+        return array_map(fn($t) => $t + ['img' => $this->getRepresentativeImage($t['tag_id'])],
+            array_slice($pages, 0, $limit));
     }
 
     /**

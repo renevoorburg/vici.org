@@ -60,9 +60,8 @@ final class SiteSearch
             }
         }
 
-        // skiptag is the former name of not
         $this->tags = $this->resolveTags($text('tag'), true);
-        $this->notTags = $this->resolveTags($text('not') !== '' ? $text('not') : $text('skiptag'), false);
+        $this->notTags = $this->resolveTags($text('not'), false);
 
         $this->identifiers = $this->resolveIdentifiers($text('identifier'), true);
         $this->notIdentifiers = $this->resolveIdentifiers($text('not-identifier'), false);

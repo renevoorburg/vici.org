@@ -176,7 +176,6 @@ staan leesbaar in de URL, bijvoorbeeld
 - `type` — naam van het soort plaats (`pkinds.pkind_name`), hoogstens één;
 - `tag` — vereiste tags, gecombineerd met AND;
 - `not` — uitgesloten tags, gecombineerd met OR: één ervan is genoeg om
-  een plaats weg te laten. De oude naam `skiptag` blijft werken;
 - tags staan er als slug; een tag-ID mag ook;
 - `identifier` en `not-identifier` — vereiste (AND) en uitgesloten (OR)
   identifiertypes, als `ext_key` (IDENTIFIERS.md), bijvoorbeeld

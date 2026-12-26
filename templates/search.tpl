@@ -61,13 +61,21 @@
             {if $total > 0}<div id="map"></div>{/if}
             <div class="tagpage-results" id="results">
                 {if !empty($tag_pages)}
-                <div class="sitelist search-themes">
+                <div class="search-themes">
                     <h2>{$search_tagpages_label|default:"Theme pages"}</h2>
-                    <ul>
+                    <ul class="site-results">
                         {foreach $tag_pages as $tp}
                         <li>
-                            <a href="/tag/{$tp.slug|escape:'url'}">{$tp.display|escape}</a>{if $tp.display_lang ne $sessionLanguage} <span class="tag-lang">({$tp.display_lang})</span>{/if}
-                            {if $tp.descr}<span class="toponym">{$tp.descr|escape}</span>{/if}
+                            <div class="site-result">
+                                <span class="marker-icon marker-icon--tag" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
+                                <div class="site-result-text">
+                                    <h3><a href="/tag/{$tp.slug|escape:'url'}">{$tp.display|escape}</a>{if $tp.display_lang ne $sessionLanguage} <span class="tag-lang">({$tp.display_lang})</span>{/if}</h3>
+                                    {if $tp.descr}<p>{$tp.descr|escape}</p>{/if}
+                                </div>
+                                {if $tp.img}
+                                <a href="/tag/{$tp.slug|escape:'url'}" class="site-result-photo" tabindex="-1" aria-hidden="true"><img src="https://images.vici.org/crop/w220xh124{$tp.img|escape}" width="220" height="124" loading="lazy" alt=""></a>
+                                {/if}
+                            </div>
                         </li>
                         {/foreach}
                     </ul>
