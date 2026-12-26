@@ -48,6 +48,10 @@
 .library-filters { flex-wrap: wrap; gap: .25rem; padding-top: .75rem; }
 .library-filters b { font-size: .8rem; margin-left: .2rem; }
 .library-scope { font-size: .8rem; text-decoration: underline; margin-left: auto; }
+.library-photos .search-filters { gap: .4rem .6rem; margin: .5rem 0 0; }
+/* a removed filter applies at once, so only new ones need the button */
+.library-photos .search-filters:not(:has(.search-chip--pending)) > .vici-btn { display: none; }
+.library-photos .search-filters > .vici-btn { padding: .2rem .6rem; }
 .library-actions {
     position: sticky; top: 0; z-index: 2; background: white; flex-wrap: wrap;
     padding: .75rem 0; font-size: .85rem; color: #475569;
@@ -68,6 +72,15 @@
 .library-expand:hover { background: var(--ink); }
 .library-linked { bottom: 2.35rem; pointer-events: none; padding: 0 .3rem; }
 #place-panel { border-left: 1px solid var(--line); padding: 1rem; }
+.library-tabs { display: flex; gap: .25rem; margin-bottom: .9rem; border-bottom: 1px solid var(--line); }
+.library-tabs button {
+    padding: .4rem .8rem; margin-bottom: -1px; color: #53647d; background: none; font: inherit;
+    border: 0; border-bottom: 3px solid transparent;
+}
+.library-tabs button:hover { color: var(--ink); }
+.library-tabs button[aria-selected=true] { color: var(--ink); border-color: var(--ink); font-weight: bold; }
+#tag-picker { margin: .65rem 0; font-size: 1rem; }
+#tag-photos { width: 100%; }
 #place-search { margin: .65rem 0; }
 #place-map { height: clamp(210px,32vh,440px); background: var(--wash); }
 #map-note { text-align: center; }

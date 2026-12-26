@@ -248,6 +248,66 @@ class TagRepository
     }
 
     /**
+     * Give every image every tag. Throws a DomainException when an image or
+     * tag is no longer available.
+     *
+     * @return array<int, int[]> images by tag id, only the links that are new
+     */
+    public function tagImages(array $tagIds, array $imageIds, int $userId): array
+    {
+        $images = implode(',', array_map('intval', $imageIds));
+        $tags = implode(',', array_map('intval', $tagIds));
+        $this->db->beginTransaction();
+        try {
+            $available = fn(string $sql, array $ids) =>
+                count($this->db->query($sql)->fetchAll(PDO::FETCH_COLUMN)) === count($ids);
+            if (!$available("SELECT img_id FROM images WHERE img_id IN ($images) AND img_hide = 0 FOR UPDATE", $imageIds)
+                || !$available("SELECT tag_id FROM tags WHERE tag_id IN ($tags) FOR UPDATE", $tagIds)) {
+                throw new \DomainException('Image or tag unavailable');
+            }
+            $insert = $this->db->prepare('INSERT IGNORE INTO img_tag_lnk (itl_tag, itl_img, itl_user) VALUES (?, ?, ?)');
+            $added = [];
+            foreach ($tagIds as $tagId) {
+                foreach ($imageIds as $imageId) {
+                    $insert->execute([$tagId, $imageId, $userId]);
+                    if ($insert->rowCount() === 1) {
+                        $added[$tagId][] = $imageId;
+                    }
+                }
+            }
+            $this->db->commit();
+            return $added;
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Undo tagImages(): removes these links as far as this user made them.
+     *
+     * @param array<int, int[]> $links images by tag id
+     */
+    public function untagImages(array $links, int $userId): int
+    {
+        $removed = 0;
+        $this->db->beginTransaction();
+        try {
+            foreach ($links as $tagId => $imageIds) {
+                $stmt = $this->db->prepare('DELETE FROM img_tag_lnk WHERE itl_tag = ? AND itl_user = ?
+                    AND itl_img IN (' . implode(',', array_map('intval', $imageIds)) . ')');
+                $stmt->execute([$tagId, $userId]);
+                $removed += $stmt->rowCount();
+            }
+            $this->db->commit();
+            return $removed;
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
      * Images attached to sites carrying the tag but not carrying it
      * themselves — the candidates for linkAllSiteImages().
      */

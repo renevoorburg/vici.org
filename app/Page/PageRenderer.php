@@ -96,6 +96,27 @@ class PageRenderer extends Smarty
     }
 
     /**
+     * One picker of include/filter_groups.tpl.
+     *
+     * @param string $target URL parameter; not… excludes, …identifier picks identifier types
+     * @param array<array{slug: string, label: string, remove_url: string}> $chips applied values
+     */
+    protected function filterGroup(string $target, string $label, array $chips): array
+    {
+        $isIdentifier = str_ends_with($target, 'identifier');
+        return [
+            'target' => $target,
+            'label' => $this->session->translator->get($label),
+            'excludes' => str_starts_with($target, 'not'),
+            'list' => $isIdentifier ? 'search-identifiers' : 'search-tags',
+            'pill' => $isIdentifier ? 'pill-identifier' : 'pill-tag',
+            'placeholder' => $this->session->translator->get($isIdentifier ? 'Identifier type' : 'Search tag'),
+            'chips' => $chips,
+            'value' => implode(',', array_column($chips, 'slug')),
+        ];
+    }
+
+    /**
      * What include/pager.tpl and the range above the list show: the first
      * and last page and those around the current one; gap marks a jump.
      *

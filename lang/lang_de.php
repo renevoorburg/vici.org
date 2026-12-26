@@ -42,6 +42,15 @@ return [
     'Unlink' => 'Verknüpfung lösen',
     'Remove this link?' => 'Diese Verknüpfung entfernen?',
     'Undo' => 'Rückgängig machen',
+    'Place' => 'Ort',
+    'Place or tags' => 'Ort oder Tags',
+    'Choose tags' => 'Tags wählen',
+    'The chosen tags stay ready for the next photos, also on other pages and in other folders.' => 'Die gewählten Tags bleiben für die nächsten Fotos bereit, auch auf anderen Seiten und in anderen Ordnern.',
+    'Tag photos' => 'Fotos taggen',
+    'Photos tagged' => 'Fotos getaggt',
+    'Already tagged' => 'Bereits getaggt',
+    'Tags removed' => 'Tags entfernt',
+    'add tag' => 'Tag hinzufügen',
     'Links removed' => 'Verknüpfungen entfernt',
 
     // defaults from base.tpl:

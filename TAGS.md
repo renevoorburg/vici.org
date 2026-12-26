@@ -36,6 +36,14 @@ die begintekens en hoe vaak ze gebruikt zijn (populairste boven).
 
 Alleen gebruikers met een bevestigd account kunnen tags koppelen.
 
+In de fotoverkenner (`/images`, vertrouwde gebruikers) kunnen in één keer
+bestaande tags aan alle geselecteerde foto's gekoppeld worden, hoogstens
+tien tags tegelijk. De gekozen tags blijven binnen het browsertabblad
+klaarstaan. "Ongedaan maken" verwijdert alleen de koppelingen die nieuw
+waren (`/api/bulk-image-tags`). De foto's zijn te filteren met `tag` en
+`not`, met dezelfde logica en invoer als op `/search`, maar alleen op de
+tags van de foto zelf.
+
 ## Beheer
 
 Tagbeheer gebeurt op de `/tags`-pagina, zichtbaar in het menu voor

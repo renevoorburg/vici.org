@@ -16,8 +16,35 @@
 
     const selected = () => cards.filter((card, i) => checks[i].checked);
     const pending = () => selected().filter(card => !card.dataset.links.split(',').includes(String(target.id)));
+
+    // Tags to give to the selection. They stay chosen until removed.
+    const tagPicker = $('#tag-picker').pickers[0];
+    const tagButton = $('#tag-photos');
+    const tagError = $('#panel-tags .vici-error');
+    const chosenTags = () => tagPicker.slugs().map(slug => tagPicker.options.find(tag => tag.slug === slug));
+    const toTag = () => {
+        const ids = chosenTags().map(tag => tag.id);
+        return selected().filter(card => ids.some(id => !card.dataset.tags.split(',').includes(id)));
+    };
+    async function saveTags(params) {
+        const body = new URLSearchParams({csrf_token: library.csrf, ...params});
+        const response = await fetch('/api/bulk-image-tags', {method: 'POST', body});
+        if (!response.ok || response.redirected) {
+            throw new Error(response.status === 409 ? library.changed : library.failed);
+        }
+        return response.json();
+    }
+    function finish(message) {
+        sessionStorage.setItem('library-feedback', JSON.stringify(message));
+        location.reload();
+    }
+
     function update() {
         const count = selected().length;
+        const tagging = toTag().length;
+        tagButton.disabled = !tagging;
+        tagButton.querySelector('span').textContent = tagging ? `(${tagging})`
+            : count && chosenTags().length ? library.sameTags : '';
         if (all) {
             all.checked = count === cards.length;
             all.indeterminate = count > 0 && !all.checked;
@@ -27,6 +54,52 @@
         review.disabled = !target || !added;
         review.querySelector('span').textContent = added ? `(${added})` : count ? library.same : '';
     }
+
+    for (const id of JSON.parse(sessionStorage.getItem('library-tags')) || []) {
+        const tag = tagPicker.options.find(option => option.id === id);
+        if (tag) tagPicker.add(tag, false);
+    }
+    $('#tag-picker').addEventListener('pickerchange', () => {
+        sessionStorage.setItem('library-tags', JSON.stringify(chosenTags().map(tag => tag.id)));
+        update();
+    });
+    $('#tag-picker').addEventListener('submit', e => e.preventDefault());
+    tagButton.addEventListener('click', async () => {
+        tagButton.disabled = true;
+        tagError.textContent = '';
+        const chosen = chosenTags();
+        try {
+            const {added} = await saveTags({
+                action: 'add', tags: chosen.map(tag => tag.id).join(','), images: toTag().map(card => card.dataset.id).join(',')
+            });
+            finish({
+                text: `${library.tagged}: ${new Set(Object.values(added).flat()).size} → ${chosen.map(tag => tag.label).join(', ')}`,
+                tagLinks: added
+            });
+        } catch (error) {
+            tagError.textContent = error.message === library.changed ? library.changed : library.failed;
+            update();
+        }
+    });
+
+    const tabs = [...document.querySelectorAll('.library-tabs [role=tab]')];
+    function openTab(tab) {
+        for (const other of tabs) {
+            other.setAttribute('aria-selected', String(other === tab));
+            other.tabIndex = other === tab ? 0 : -1;
+            $('#' + other.getAttribute('aria-controls')).hidden = other !== tab;
+        }
+        sessionStorage.setItem('library-tab', tab.id);
+    }
+    tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => openTab(tab));
+        tab.addEventListener('keydown', e => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            openTab(tabs[1 - i]);
+            tabs[1 - i].focus();
+        });
+    });
+    openTab(tabs.find(tab => tab.id === sessionStorage.getItem('library-tab')) || tabs[0]);
 
     all?.addEventListener('change', () => {
         checks.forEach(box => box.checked = all.checked);
@@ -111,6 +184,8 @@
             const items = await response.json();
             tagForm.reset();
             showTags(items);
+            cards[index].dataset.tags = items.map(item => item.ptl_tag).join(',');
+            update();
             tagStatus.textContent = '✓';
         } catch {
             tagStatus.textContent = library.failed;
@@ -361,15 +436,16 @@
         feedback.hidden = false;
         sessionStorage.removeItem('library-feedback');
     }
-    if (saved?.ids) {
+    if (saved?.ids || Object.keys(saved?.tagLinks || {}).length) {
         const undo = document.createElement('button');
         undo.textContent = library.undo;
         undo.onclick = async () => {
             undo.disabled = true;
             try {
-                const result = await unlink(saved.site, saved.ids);
-                sessionStorage.setItem('library-feedback', JSON.stringify({text: `${library.undone}: ${result.removed}`}));
-                location.reload();
+                const result = saved.ids ? await unlink(saved.site, saved.ids)
+                    : await saveTags({action: 'remove', ...Object.fromEntries(
+                        Object.entries(saved.tagLinks).map(([tag, images]) => [`links[${tag}]`, images.join(',')]))});
+                finish({text: `${saved.ids ? library.undone : library.untagged}: ${result.removed}`});
             } catch (e) {
                 undo.disabled = false;
                 window.alert(e.message === library.changed ? library.changed : library.failed);
@@ -392,11 +468,10 @@
         for (const card of linking) body.set(`selected[${card.dataset.id}]`,card.dataset.links);
         try {
             const result = await request({}, {method:'POST', body});
-            sessionStorage.setItem('library-feedback', JSON.stringify({
+            finish({
                 text: `${library.done}: ${result.added} → ${title(target)}`,
                 site: target.id, ids: linking.map(card => card.dataset.id)
-            }));
-            location.reload();
+            });
         } catch (e) {
             $('#confirm-link .vici-error').textContent = e.message === library.changed ? library.changed : library.failed;
             save.disabled = false;

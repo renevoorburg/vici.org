@@ -135,16 +135,7 @@ class SearchPage extends PageRenderer
                     'remove_url' => $this->url($without),
                 ];
             }
-            $groups[] = [
-                'target' => $target,
-                'label' => $this->session->translator->get($label),
-                'excludes' => str_starts_with($target, 'not'),
-                'list' => $isIdentifier ? 'search-identifiers' : 'search-tags',
-                'pill' => $isIdentifier ? 'pill-identifier' : 'pill-tag',
-                'placeholder' => $this->session->translator->get($isIdentifier ? 'Identifier type' : 'Search tag'),
-                'chips' => $chips,
-                'value' => implode(',', array_column($chips, 'slug')),
-            ];
+            $groups[] = $this->filterGroup($target, $label, $chips);
         }
 
         $this->assign('types', $types);

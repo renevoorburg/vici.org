@@ -42,6 +42,15 @@ return [
     'Unlink' => 'Dissocier',
     'Remove this link?' => 'Supprimer ce lien ?',
     'Undo' => 'Annuler l’opération',
+    'Place' => 'Lieu',
+    'Place or tags' => 'Lieu ou tags',
+    'Choose tags' => 'Choisir des tags',
+    'The chosen tags stay ready for the next photos, also on other pages and in other folders.' => 'Les tags choisis restent prêts pour les photos suivantes, y compris sur d’autres pages et dans d’autres dossiers.',
+    'Tag photos' => 'Taguer les photos',
+    'Photos tagged' => 'Photos taguées',
+    'Already tagged' => 'Déjà taguées',
+    'Tags removed' => 'Tags supprimés',
+    'add tag' => 'ajouter un tag',
     'Links removed' => 'Liens supprimés',
 
     // defaults from base.tpl:

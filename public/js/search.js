@@ -3,17 +3,16 @@
 // picked value becomes a pill. Submitting goes straight to the readable URL.
 // Without this script, or for a value the list does not know, the form
 // submits and the server does the same.
-(function () {
-    const form = document.getElementById('search-filters');
-    if (!form) {
-        return;
-    }
+// A form without an action only picks: its page listens to 'pickerchange' and
+// reads form.pickers (the photo library).
+document.querySelectorAll('form.search-filters').forEach(form => {
     // a list this short is shown in full as soon as the input opens
     const SHOW_ALL_LIMIT = 20;
     // like the database: case and accents make no difference
     const searchKey = text => text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const optionLists = new Map(Array.from(form.querySelectorAll('datalist'), list => [list.id, Array.from(list.children,
+    const optionLists = new Map(Array.from(document.querySelectorAll('datalist'), list => [list.id, Array.from(list.children,
         option => ({
+            id: option.dataset.id,
             label: option.value,
             slug: option.dataset.slug,
             // the label itself first, then those in other languages
@@ -49,6 +48,7 @@
         const slugs = () => Array.from(list.querySelectorAll('li[data-slug]'), pill => pill.dataset.slug);
         const sync = () => {
             form.elements[target].value = slugs().join(',');
+            form.dispatchEvent(new Event('pickerchange'));
         };
 
         function setActive(index) {
@@ -95,7 +95,7 @@
             showSuggestions(matches.slice(0, showAll ? SHOW_ALL_LIMIT : 10));
         }
 
-        function add(tag) {
+        function add(tag, focus = true) {
             input.value = '';
             showSuggestions([]);
             if (!slugs().includes(tag.slug)) {
@@ -120,7 +120,9 @@
                 addItem.before(pill);
                 sync();
             }
-            input.focus();
+            if (focus) {
+                input.focus();
+            }
         }
 
         // x on an applied filter searches again at once, with whatever else changed
@@ -166,6 +168,11 @@
         return {target, options, input, slugs, add};
     }
 
+    form.pickers = groups;
+    if (!form.hasAttribute('action')) {
+        return;
+    }
+    const pickerFields = groups.flatMap(({target}) => [target, 'add-' + target]);
     form.addEventListener('submit', event => {
         for (const {options, input, add} of groups) {
             const text = searchKey(input.value);
@@ -178,10 +185,10 @@
         }
         event.preventDefault();
         const params = [
-            ['q', encodeURIComponent(form.elements.q.value.trim()).replace(/%20/g, '+')],
-            ['type', encodeURIComponent(form.elements.type.value)],
+            ...Array.from(new FormData(form)).filter(([name]) => !pickerFields.includes(name))
+                .map(([name, value]) => [name, encodeURIComponent(value.trim()).replace(/%20/g, '+')]),
             ...groups.map(({target, slugs}) => [target, slugs().map(encodeURIComponent).join(',')])
         ].filter(([, value]) => value !== '').map(pair => pair.join('='));
-        window.location.href = '/search' + (params.length ? '?' + params.join('&') : '');
+        window.location.href = form.getAttribute('action') + (params.length ? '?' + params.join('&') : '');
     });
-})();
+});

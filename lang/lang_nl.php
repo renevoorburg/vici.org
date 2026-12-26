@@ -42,6 +42,15 @@ return [
     'Unlink' => 'Ontkoppel',
     'Remove this link?' => 'Deze koppeling verwijderen?',
     'Undo' => 'Ongedaan maken',
+    'Place' => 'Plaats',
+    'Place or tags' => 'Plaats of tags',
+    'Choose tags' => 'Kies tags',
+    'The chosen tags stay ready for the next photos, also on other pages and in other folders.' => 'De gekozen tags blijven klaarstaan voor de volgende foto’s, ook op andere pagina’s en in andere mappen.',
+    'Tag photos' => 'Foto’s taggen',
+    'Photos tagged' => 'Foto’s getagd',
+    'Already tagged' => 'Al getagd',
+    'Tags removed' => 'Tags verwijderd',
+    'add tag' => 'tag toevoegen',
     'Links removed' => 'Koppelingen verwijderd',
 
     // defaults from base.tpl:

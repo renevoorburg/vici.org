@@ -12,8 +12,14 @@ class ImageLibraryRepository
 
     public function __construct(private DBConnector $db) {}
 
-    /** Only fetch metadata for the current page. Paths are case-sensitive S3 keys. */
-    public function browse(string $folder, string $status, string $search, int $page, bool $recursive): array
+    /**
+     * Only fetch metadata for the current page. Paths are case-sensitive S3 keys.
+     *
+     * @param int[] $tags tags a photo must all have itself
+     * @param int[] $notTags tags of which it may have none
+     */
+    public function browse(string $folder, string $status, string $search, int $page, bool $recursive,
+        array $tags = [], array $notTags = []): array
     {
         $prefix = '/' . $folder . '/';
         $parent = str_contains($folder, '/') ? '/' . dirname($folder) . '/' : $prefix;
@@ -25,6 +31,11 @@ class ImageLibraryRepository
                     SELECT 1 FROM img_tag_lnk JOIN tag_labels ON tl_tag = itl_tag
                     WHERE itl_img = i.img_id AND INSTR(tl_label, ?)))";
             array_push($params, ...array_fill(0, 5, $search));
+        }
+        foreach ([['IN', $tags], ['NOT IN', $notTags]] as [$operator, $tagIds]) {
+            foreach ($tagIds as $tagId) {
+                $filter .= " AND i.img_id $operator (SELECT itl_img FROM img_tag_lnk WHERE itl_tag = " . (int)$tagId . ')';
+            }
         }
         $join = $search !== '' ? 'JOIN img_data d ON d.imgd_imgid = i.img_id' : '';
         $stmt = $this->db->prepare(
@@ -94,6 +105,7 @@ class ImageLibraryRepository
             $row['url'] = implode('/', array_map('rawurlencode', explode('/', $row['img_path'])));
             $row['file'] = basename($row['img_path']);
             $row['places'] = [];
+            $row['tags'] = [];
             $images[$row['img_id']] = $row;
         }
         foreach ($this->db->query(
@@ -102,6 +114,11 @@ class ImageLibraryRepository
         ) as $r) {
             if (isset($images[$r['pil_img']])) {
                 $images[$r['pil_img']]['places'][$r['pnt_id']] = $r['pnt_name'];
+            }
+        }
+        foreach ($this->db->query("SELECT itl_img,itl_tag FROM img_tag_lnk WHERE itl_img IN ($in)") as $r) {
+            if (isset($images[$r['itl_img']])) {
+                $images[$r['itl_img']]['tags'][] = $r['itl_tag'];
             }
         }
         foreach ($images as &$image) {

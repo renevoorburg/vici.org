@@ -2,12 +2,15 @@
 
 namespace Vici\Page\Api;
 
+use Vici\Model\Site\Image\ImageLibraryRepository;
 use Vici\Session\Session;
 use Vici\Model\Site\Tag\TagRepository;
 use Vici\Security\AccessControl;
 
 class TagApiController
 {
+    private const MAX_BULK_TAGS = 10;
+
     private Session $session;
 
     public function __construct(Session $session)
@@ -51,6 +54,61 @@ class TagApiController
             $repo->editImageTags($id, $this->session->getUser()->getId(), $this->session->getLanguage(), $add, $remove);
         }
         echo json_encode($repo->getForImage($id, $this->session->getLanguageChain()), JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    /**
+     * POST /api/bulk-image-tags — the photo library gives existing tags to
+     * the selected photos. Action add takes tags and images (ids with
+     * commas) and answers with the new links, as image ids by tag id;
+     * remove takes those as links[tag id] to undo it.
+     */
+    public function bulkImageTags(): void
+    {
+        header('Cache-Control: private, no-store');
+        header('Content-Type: application/json; charset=utf-8');
+        $csrf = $_POST['csrf_token'] ?? null;
+        if (!$this->session->hasUser() || !$this->session->getUser()->isTrusted()
+            || !is_string($csrf) || !$this->session->isCsrfTokenValid($csrf)) {
+            AccessControl::denyAccess();
+        }
+        $repo = new TagRepository($this->session->getDBConnector());
+        $user = $this->session->getUser()->getId();
+        try {
+            $result = match ($_POST['action'] ?? null) {
+                'add' => ['added' => (object)$repo->tagImages(
+                    $this->idList($_POST['tags'] ?? null, self::MAX_BULK_TAGS),
+                    $this->idList($_POST['images'] ?? null, ImageLibraryRepository::PAGE_SIZE), $user)],
+                'remove' => ['removed' => $repo->untagImages($this->linkList($_POST['links'] ?? null), $user)],
+                default => throw new \InvalidArgumentException(),
+            };
+            echo json_encode($result);
+        } catch (\InvalidArgumentException $e) {
+            http_response_code(400);
+            echo '{"error":"invalid"}';
+        } catch (\DomainException $e) {
+            http_response_code(409);
+            echo '{"error":"changed"}';
+        }
+    }
+
+    /** @return int[] */
+    private function idList(mixed $list, int $max): array
+    {
+        if (!is_string($list) || preg_match('/^[1-9]\d{0,8}(,[1-9]\d{0,8})*$/D', $list) !== 1) {
+            throw new \InvalidArgumentException();
+        }
+        $ids = array_values(array_unique(array_map('intval', explode(',', $list))));
+        return count($ids) <= $max ? $ids : throw new \InvalidArgumentException();
+    }
+
+    /** @return array<int, int[]> */
+    private function linkList(mixed $links): array
+    {
+        if (!is_array($links) || !$links || count($links) > self::MAX_BULK_TAGS
+            || array_filter(array_keys($links), static fn($id) => !is_int($id) || $id < 1)) {
+            throw new \InvalidArgumentException();
+        }
+        return array_map(fn($list) => $this->idList($list, ImageLibraryRepository::PAGE_SIZE), $links);
     }
 
     /**
