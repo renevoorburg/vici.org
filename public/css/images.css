@@ -59,6 +59,9 @@
 .library-actions nav { margin-left: auto; white-space: nowrap; }
 .library-actions a { padding: .25rem; color: var(--ink); font-weight: bold; }
 .library-jump { display: none; }
+.library-pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem 1rem; white-space: nowrap; padding: 1rem 0 0; color: #475569; }
+.library-pages a { padding: .5rem .9rem; color: var(--ink); font-weight: bold; border: 1px solid #bdcce0; border-radius: .25rem; }
+.library-pages a:hover { background: var(--wash); }
 .library-empty { padding: 2rem 0; }
 .library-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(150px,100%),1fr)); gap: .7rem; }
 .library-grid article { position: relative; min-width: 0; background: var(--wash); border-radius: .3rem; }

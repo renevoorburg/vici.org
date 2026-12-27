@@ -119,6 +119,13 @@
                 </article>
                 {/foreach}
             </div>
+            {if $pages > 1}
+            <nav class="library-pages">
+                {if $page > 1}<a href="{$previous|escape}" rel="prev">&larr; {$lib_prev|default:"Previous"}</a>{/if}
+                <span>{$page} / {$pages}</span>
+                {if $page < $pages}<a href="{$next|escape}" rel="next">{$lib_next|default:"Next"} &rarr;</a>{/if}
+            </nav>
+            {/if}
             {else}
                 <p class="library-empty">{$lib_empty|default:"No photos match these filters."}</p>
             {/if}
