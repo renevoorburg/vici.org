@@ -116,7 +116,7 @@ document.querySelectorAll('form.search-filters').forEach(form => {
                     pill.remove();
                     sync();
                 });
-                pill.append(hidden, tag.label, remove);
+                pill.append(hidden, document.createTextNode(tag.label), remove);
                 addItem.before(pill);
                 sync();
             }

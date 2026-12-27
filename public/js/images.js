@@ -332,7 +332,7 @@
     }
     function choose(site) {
         target = site;
-        $('#target-site').replaceChildren(site ? placeLink(site) : instruction);
+        $('#target-site').replaceChildren(site ? placeLink(site) : document.createTextNode(instruction));
         renderMarkers();
         update();
     }
@@ -429,30 +429,6 @@
         }
     }
 
-    const feedback = $('#library-message');
-    const saved = JSON.parse(sessionStorage.getItem('library-feedback'));
-    if (saved) {
-        feedback.textContent = saved.text;
-        feedback.hidden = false;
-        sessionStorage.removeItem('library-feedback');
-    }
-    if (saved?.ids || Object.keys(saved?.tagLinks || {}).length) {
-        const undo = document.createElement('button');
-        undo.textContent = library.undo;
-        undo.onclick = async () => {
-            undo.disabled = true;
-            try {
-                const result = saved.ids ? await unlink(saved.site, saved.ids)
-                    : await saveTags({action: 'remove', ...Object.fromEntries(
-                        Object.entries(saved.tagLinks).map(([tag, images]) => [`links[${tag}]`, images.join(',')]))});
-                finish({text: `${saved.ids ? library.undone : library.untagged}: ${result.removed}`});
-            } catch (e) {
-                undo.disabled = false;
-                window.alert(e.message === library.changed ? library.changed : library.failed);
-            }
-        };
-        feedback.append(' ', undo);
-    }
     review.onclick = () => {
         $('#confirm-summary').textContent = `${pending().length} → ${title(target)}`;
         $('#confirm-link .vici-error').textContent = '';
@@ -479,4 +455,31 @@
         }
     };
     update();
+
+    const feedback = $('#library-message');
+    const saved = JSON.parse(sessionStorage.getItem('library-feedback'));
+    if (saved) {
+        feedback.textContent = saved.text;
+        feedback.hidden = false;
+        sessionStorage.removeItem('library-feedback');
+    }
+    if (saved?.ids || Object.keys(saved?.tagLinks || {}).length) {
+        const undo = document.createElement('button');
+        undo.textContent = library.undo;
+        undo.onclick = async () => {
+            undo.disabled = true;
+            try {
+                const result = saved.ids ? await unlink(saved.site, saved.ids)
+                    : await saveTags({action: 'remove', ...Object.fromEntries(
+                        Object.entries(saved.tagLinks).map(([tag, images]) => [`links[${tag}]`, images.join(',')]))});
+                finish({text: `${saved.ids ? library.undone : library.untagged}: ${result.removed}`});
+            } catch (e) {
+                undo.disabled = false;
+                window.alert(e.message === library.changed ? library.changed : library.failed);
+            }
+        };
+        // no strings in append() and the like: some browser extensions
+        // intercept those and expect an element
+        feedback.append(undo);
+    }
 })();
