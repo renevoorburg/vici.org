@@ -16,7 +16,7 @@ use Vici\I18n\Translator;
  * that have no links. Trusted users additionally manage the strict mode
  * toggle (tag_img_strict). Admins additionally manage slugs, theme
  * texts, the visibility toggle, predicate/object, homepage promotion,
- * bulk image tagging, merge and delete.
+ * bulk tagging of images and places, merge and delete.
  */
 class TagsAdminPage extends PageRenderer
 {
@@ -122,6 +122,7 @@ class TagsAdminPage extends PageRenderer
             $this->assign('use_count', $repo->getUseCount($tagId));
             if ($this->getTemplateVars('is_admin')) {
                 $this->assign('taggable_images', $repo->countSiteImagesWithoutTag($tagId));
+                $this->assign('taggable_sites', $repo->countImageSitesWithoutTag($tagId));
             }
         } else {
             $this->assign('tag_id', 0);
@@ -253,6 +254,13 @@ class TagsAdminPage extends PageRenderer
                         return $this->translator->get('Only admins can tag all images.');
                     }
                     $repo->linkAllSiteImages($tagId, $userId);
+                    return null;
+
+                case 'tag_all_sites':
+                    if (!$isAdmin) {
+                        return $this->translator->get('Only admins can tag all places.');
+                    }
+                    $repo->linkAllImageSites($tagId, $userId);
                     return null;
 
                 case 'merge':

@@ -69,7 +69,9 @@ Beheerders (admins) kunnen daarnaast:
 - een tag voor promotie op de homepage aanmerken (`tag_promo`);
 - in één keer alle afbeeldingen van getagde plaatsen de tag geven
   (bulk-actie onder "Afbeeldingen", rode knop met het aantal
-  kandidaten; er is geen bulk-ongedaan-maken).
+  kandidaten; er is geen bulk-ongedaan-maken);
+- omgekeerd de tag geven aan alle plaatsen van zichtbare afbeeldingen met
+  de tag, ook zonder bulk-ongedaan-maken.
 
 De slug-default is het label. De slug is globaal uniek (de URL
 `/tag/{slug}` bevat geen taal); bij een conflict krijgt een automatisch

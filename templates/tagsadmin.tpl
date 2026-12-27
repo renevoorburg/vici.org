@@ -39,6 +39,12 @@
                     <input type="hidden" name="action" value="tag_all_images">
                     <button type="submit" class="edit-menu-btn" title="{$tagsadmin_tag_all_images_hint|default:"Adds this tag to every image attached to a tagged place — as if you tagged each image on its own page. There is no bulk undo."|escape:'html'}"{if !$taggable_images} disabled{/if}>{$tagsadmin_tag_all_images|default:"Copy to images"} ({$taggable_images|default:0})</button>
                 </form>
+                <form method="post" action="/tags?id={$tag_id|escape}" onsubmit="return confirm('{$tagsadmin_tag_all_sites_confirm|default:"Give this tag to the places of all images with this tag?"|escape:'javascript'|escape:'html'}');">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                    <input type="hidden" name="action" value="tag_all_sites">
+                    <button type="submit" class="edit-menu-btn" title="{$tagsadmin_tag_all_sites_hint|default:"Adds this tag to every place linked to an image with this tag. There is no bulk undo."|escape:'html'}"{if !$taggable_sites} disabled{/if}>{$tagsadmin_tag_all_sites|default:"Copy to places"} ({$taggable_sites|default:0})</button>
+                </form>
                 <form method="post" action="/tags?id={$tag_id|escape}" class="edit-menu-form" onsubmit="return confirm('{$tagsadmin_delete_confirm|default:"Delete this tag and all its links?"|escape:'javascript'|escape:'html'}');">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">

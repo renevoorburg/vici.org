@@ -341,6 +341,37 @@ class TagRepository
         return $stmt->rowCount();
     }
 
+    /** Published places without the tag that have a visible image with it. */
+    private const IMAGE_SITES_WITHOUT_TAG = "
+        FROM img_tag_lnk it
+        JOIN images i ON i.img_id = it.itl_img AND i.img_hide = 0 AND i.img_path <> ''
+        JOIN pnt_img_lnk l ON l.pil_img = it.itl_img
+        JOIN points p ON p.pnt_id = l.pil_pnt AND p.pnt_hide = 0
+        LEFT JOIN pnt_tag_lnk pt ON pt.ptl_pnt = p.pnt_id AND pt.ptl_tag = it.itl_tag
+        WHERE it.itl_tag = :tag AND pt.ptl_pnt IS NULL";
+
+    /** The candidates for linkAllImageSites(). */
+    public function countImageSitesWithoutTag(int $tagId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(DISTINCT p.pnt_id)' . self::IMAGE_SITES_WITHOUT_TAG);
+        $stmt->execute(['tag' => $tagId]);
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * Admin bulk action, the reverse of linkAllSiteImages(): gives the tag
+     * to the places of its images. Returns the number of links added.
+     */
+    public function linkAllImageSites(int $tagId, int $userId): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT IGNORE INTO pnt_tag_lnk (ptl_tag, ptl_pnt, ptl_user)
+             SELECT DISTINCT it.itl_tag, p.pnt_id, :user' . self::IMAGE_SITES_WITHOUT_TAG
+        );
+        $stmt->execute(['tag' => $tagId, 'user' => $userId]);
+        return $stmt->rowCount();
+    }
+
     /**
      * Tags linked to a site, for the pills on the detail page.
      */
