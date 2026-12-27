@@ -49,6 +49,8 @@
 .library-filters b { font-size: .8rem; margin-left: .2rem; }
 .library-scope { font-size: .8rem; text-decoration: underline; margin-left: auto; }
 .library-photos .search-filters { gap: .4rem .6rem; margin: .5rem 0 0; }
+/* the term that was searched for, sized like the tag filters beside it */
+.library-find li { font-size: .8em; padding: .1em .625em; white-space: normal; overflow-wrap: anywhere; }
 /* a removed filter applies at once, so only new ones need the button */
 .library-photos .search-filters:not(:has(.search-chip--pending)) > .vici-btn { display: none; }
 .library-photos .search-filters > .vici-btn { padding: .2rem .6rem; }

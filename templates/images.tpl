@@ -78,12 +78,16 @@
                 <input type="hidden" name="status" value="{$status|escape}">
                 <input type="hidden" name="find" value="{$find|escape}">
                 {if !$recursive}<input type="hidden" name="scope" value="direct">{/if}
+                {if $find ne ''}
+                <ul class="identifier-list library-find">
+                    <li>{$search_term_label|default:"Search term"}: {$find|escape} <a class="tag-pill-remove" href="{$clear|escape}" title="{$search_remove_filter|default:"Remove filter"|escape}" aria-label="{$search_remove_filter|default:"Remove filter"|escape}: {$find|escape}">&times;</a></li>
+                </ul>
+                {/if}
                 {include file="include/filter_groups.tpl" groups=$filter_groups}
                 <button class="vici-btn">{$search_placeholder|default:"search"}</button>
             </form>
             {include file="include/filter_options.tpl"}
             {if $unknown_filters ne ''}<p class="vici-error" role="status">{$search_unknown|default:"Unknown filter"}: {$unknown_filters|escape}</p>{/if}
-            {if $find ne ''}<a class="vici-link" href="{$clear|escape}">&times; {$find|escape}</a>{/if}
             {if $images}
             <div class="library-actions">
                 <label title="{$lib_shift|default:"Shift-click to select a range"}"><input type="checkbox" id="select-page"> {$lib_page|default:"Select this page"}</label>
