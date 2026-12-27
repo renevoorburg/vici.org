@@ -16,7 +16,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const submitBtn = form.querySelector('.tag-add-submit');
         const removeTitle = form.dataset.removeTitle || 'Remove tag';
         const createLabel = form.dataset.createLabel || '';
-        const addLi = document.querySelector('.pill-tag-add');
+        // only this row: a page can have more tag fields (the photo library)
+        const addLi = toggle.closest('.pill-tag-add');
+        const row = addLi.parentNode;
         const marked = new Set();   // existing tag ids pending removal
         const added = new Map();    // lowercased label → typed label, pending addition
         let timer = null;
@@ -52,7 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
         function findLinkedPill(label) {
             const lower = label.toLowerCase();
             let found = null;
-            document.querySelectorAll('.pill-tag[data-tag-id]').forEach(function (li) {
+            row.querySelectorAll('.pill-tag[data-tag-id]').forEach(function (li) {
                 const a = li.querySelector('a');
                 if (a && a.textContent.trim().toLowerCase() === lower) {
                     found = li;
@@ -94,35 +96,35 @@ document.addEventListener('DOMContentLoaded', function () {
                 updateSubmitVisibility();
                 input.focus();
             }));
-            addLi.parentNode.insertBefore(li, addLi);
+            row.insertBefore(li, addLi);
             updateSubmitVisibility();
             input.focus();
         }
 
         function open() {
-            toggle.hidden = true;
             toggle.setAttribute('aria-expanded', 'true');
             form.hidden = false;
             updateSubmitVisibility();
             input.focus();
-            document.querySelectorAll('.pill-tag[data-tag-id]').forEach(function (li) {
+            row.querySelectorAll('.pill-tag[data-tag-id]').forEach(function (li) {
                 li.appendChild(makeX(function () { toggleMark(li); }));
             });
+            // the counterpart of the form's reset event
+            form.dispatchEvent(new Event('tageditstart'));
         }
         function close() {
             clearTimeout(timer);
             form.hidden = true;
-            toggle.hidden = false;
             toggle.setAttribute('aria-expanded', 'false');
             box.innerHTML = '';
             input.value = '';
             marked.clear();
             added.clear();
-            document.querySelectorAll('.pill-tag .tag-pill-remove').forEach(function (x) { x.remove(); });
-            document.querySelectorAll('.pill-tag.tag-pill--marked').forEach(function (li) {
+            row.querySelectorAll('.pill-tag .tag-pill-remove').forEach(function (x) { x.remove(); });
+            row.querySelectorAll('.pill-tag.tag-pill--marked').forEach(function (li) {
                 li.classList.remove('tag-pill--marked');
             });
-            document.querySelectorAll('.pill-tag--new').forEach(function (li) { li.remove(); });
+            row.querySelectorAll('.pill-tag--new').forEach(function (li) { li.remove(); });
         }
         function suggest() {
             const q = input.value.trim();
@@ -173,7 +175,8 @@ document.addEventListener('DOMContentLoaded', function () {
             }).catch(function () {});
         }
 
-        toggle.addEventListener('click', open);
+        // the pencil stays in view and also cancels
+        toggle.addEventListener('click', () => form.hidden ? open() : form.reset());
         form.addEventListener('reset', close);
         form.addEventListener('formdata', function (event) {
             // Used by native form submissions and the library's in-place save.

@@ -111,9 +111,11 @@
 }
 .library-photo-place button:hover { color: #a12622; border-color: currentColor; }
 #library-message button { margin-left: .5rem; }
-#preview-tags { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .4rem 1rem; font-size: 1rem; }
+/* baseline: the heading lines up with the first row of pills */
+#preview-tags { display: flex; align-items: baseline; gap: .6rem; padding: .4rem 1rem; }
+#preview-tags h3 { margin: 0; }
 #preview-tags [hidden] { display: none; }
-#preview-tags .tag-add-toggle { padding: .2rem .7rem; font-size: 1rem; }
+#preview-tags .pill-tag-add { gap: .4rem; align-items: flex-start; }
 #preview-tags .tag-add-form { flex-wrap: wrap; gap: .25rem; max-width: 100%; }
 #preview-tags .tag-add-input { width: 10em; }
 #preview-tags .tag-cancel { background: none; border: 0; color: var(--ink); }

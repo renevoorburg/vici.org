@@ -171,7 +171,7 @@
         $('#preview .close-dialog').disabled = editing;
         tagStatus.textContent = '';
     }
-    $('#tag-add-toggle').addEventListener('click', () => editingTags(true));
+    tagForm.addEventListener('tageditstart', () => editingTags(true));
     tagForm.addEventListener('reset', () => editingTags(false));
     tagForm.addEventListener('submit', async e => {
         e.preventDefault();

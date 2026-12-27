@@ -2388,6 +2388,12 @@ main.tagsadmin .stats-table td:last-child {
 /* a freshly picked tag is pending addition — green until saved */
 .identifier-list li.pill-tag--new {
     background: #d6f5dc;
+    /* its label is plain text: as small as the links in the other pills */
+    font-size: 0.8em;
+    padding: 0.125em 0.625em;
+}
+.pill-tag--new .tag-pill-remove {
+    font-size: 1.25em;
 }
 .tag-add-toggle {
     display: inline-flex;
