@@ -15,6 +15,8 @@ document.querySelectorAll('form.search-filters').forEach(form => {
             id: option.dataset.id,
             label: option.value,
             slug: option.dataset.slug,
+            // in how many results it occurs, when the page knows
+            count: 'count' in option.dataset ? Number(option.dataset.count) : null,
             // the label itself first, then those in other languages
             names: [option.value, ...JSON.parse(option.dataset.aliases || '[]')].map(name => ({name, key: searchKey(name)}))
         }))]));
@@ -39,13 +41,27 @@ document.querySelectorAll('form.search-filters').forEach(form => {
         const box = addItem.querySelector('.tag-add-suggestions');
         let active = -1;
         let shown = [];
+        // a picker of tags to add, not a filter: the ids to list first
+        const firstIds = 'first' in list.dataset ? JSON.parse(list.dataset.first).map(String) : null;
+        const isFirst = tag => firstIds !== null && firstIds.includes(tag.id);
+        // what to offer before anything is typed: when adding everything,
+        // when filtering what occurs in the results
+        function initial() {
+            if (firstIds) {
+                const first = firstIds.map(id => options.find(tag => tag.id === id)).filter(Boolean);
+                return [...first, ...options.filter(tag => !first.includes(tag))];
+            }
+            return showAll ? options : options.filter(tag => tag.count > 0).sort((a, b) => b.count - a.count);
+        }
 
         input.removeAttribute('list');
         input.setAttribute('role', 'combobox');
         input.setAttribute('aria-autocomplete', 'list');
         input.setAttribute('aria-controls', box.id);
 
-        const slugs = () => Array.from(list.querySelectorAll('li[data-slug]'), pill => pill.dataset.slug);
+        function slugs() {
+            return Array.from(list.querySelectorAll('li[data-slug]'), pill => pill.dataset.slug);
+        }
         const sync = () => {
             form.elements[target].value = slugs().join(',');
             form.dispatchEvent(new Event('pickerchange'));
@@ -67,14 +83,18 @@ document.querySelectorAll('form.search-filters').forEach(form => {
             box.replaceChildren(...matches.map(({tag, name}, i) => {
                 const row = document.createElement('div');
                 row.className = 'tag-suggestion';
+                if (i > 0 && input.value.trim() === '' && isFirst(matches[i - 1].tag) && !isFirst(tag)) {
+                    row.classList.add('tag-suggestion--rest');
+                }
                 row.id = box.id + '-' + i;
                 row.setAttribute('role', 'option');
                 row.textContent = tag.label + (name !== tag.label ? ` (${name})` : '');
-                row.addEventListener('mousedown', event => {
-                    // keep the focus in the input, so blur does not close it first
-                    event.preventDefault();
-                    add(tag);
-                });
+                if (firstIds === null && tag.count !== null) {
+                    const count = document.createElement('small');
+                    count.textContent = ' ' + tag.count;
+                    row.append(count);
+                }
+                row.addEventListener('mousedown', () => add(tag));
                 return row;
             }));
             input.setAttribute('aria-expanded', String(matches.length > 0));
@@ -86,8 +106,13 @@ document.querySelectorAll('form.search-filters').forEach(form => {
         function suggest() {
             const text = searchKey(input.value);
             const chosen = slugs();
-            const matches = text === '' && !showAll ? [] : options
-                .filter(tag => !chosen.includes(tag.slug))
+            const free = tag => !chosen.includes(tag.slug);
+            if (text === '') {
+                showSuggestions(initial().filter(free).map(tag => ({tag, name: tag.label})));
+                return;
+            }
+            const matches = options
+                .filter(free)
                 .map(tag => findMatch(tag, text))
                 .filter(Boolean)
                 // the list is sorted by label already
@@ -114,13 +139,17 @@ document.querySelectorAll('form.search-filters').forEach(form => {
                 remove.textContent = '\u00d7';
                 remove.addEventListener('click', () => {
                     pill.remove();
+                    details.open = false;
                     sync();
                 });
                 pill.append(hidden, document.createTextNode(tag.label), remove);
                 addItem.before(pill);
                 sync();
             }
-            if (focus) {
+            // the field of a single value is hidden once it has one
+            if (focus && 'single' in list.dataset) {
+                form.querySelector('[type=submit]').focus();
+            } else if (focus) {
                 input.focus();
             }
         }
@@ -143,6 +172,10 @@ document.querySelectorAll('form.search-filters').forEach(form => {
             }
         });
         input.addEventListener('input', suggest);
+        // the list closes after a choice; a click opens it for the next one
+        input.addEventListener('click', suggest);
+        // keep the focus in the input, so blur does not close the list first
+        box.addEventListener('mousedown', event => event.preventDefault());
         input.addEventListener('blur', () => {
             showSuggestions([]);
             if (input.value.trim() === '') {

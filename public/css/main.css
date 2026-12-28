@@ -2467,6 +2467,16 @@ main.tagsadmin .stats-table td:last-child {
     border-radius: 0.25rem;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
+.tag-add-suggestions {
+    max-height: min(20rem, 50vh);
+    overflow-y: auto;
+}
+/* the first tag after the last used ones */
+.tag-suggestion--rest {
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid #e2e8f0;
+}
 .tag-add-suggestions:empty {
     display: none;
 }
@@ -2882,8 +2892,15 @@ main > .meta-identifiers {
     border-color: #9b2c2c;
     background: #f5dcdc;
 }
+.search-tags[data-single]:has(li[data-slug]) .pill-tag-add {
+    display: none;
+}
 .search-tags .tag-suggestion {
     font-size: 0.85rem;
+}
+.search-tags .tag-suggestion small {
+    margin-left: 0.5em;
+    color: #64748b;
 }
 .search-tags .tag-suggestion[aria-selected="true"] {
     background: #dce9f5;

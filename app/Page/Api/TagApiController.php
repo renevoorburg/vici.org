@@ -113,11 +113,18 @@ class TagApiController
 
     /**
      * GET /api/tags?q=… — label suggestions starting at 2 characters,
-     * most-used first, in the active language.
+     * most-used first, in the active language. GET /api/tags?all gives
+     * every tag, for the editor before anything is typed.
      */
     public function suggest(): void
     {
         header('Content-Type: application/json; charset=utf-8');
+        if (isset($_GET['all'])) {
+            $choices = (new TagRepository($this->session->getDBConnector()))
+                ->getEditorChoices($this->session->getLanguageChain(), $this->session->getUser()->getId());
+            echo json_encode($choices, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+            return;
+        }
         $q = trim((string)($_GET['q'] ?? ''));
         if (mb_strlen($q) < 2) {
             echo '[]';

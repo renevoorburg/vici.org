@@ -34,13 +34,18 @@ class ImageLibraryPage extends PageRenderer
         $tagOptions = $tagRepo->getSearchOptions($session->getLanguageChain());
         [$tags, $unknown] = $this->resolveTags('tag', $tagRepo, $tagOptions);
         [$notTags, $unknownNot] = $this->resolveTags('not', $tagRepo, $tagOptions);
+        $tagged = in_array($_GET['tagged'] ?? '', ['yes','no'], true) ? $_GET['tagged'] : '';
+        if ($tagged === 'no') {
+            $tags = $notTags = $unknown = $unknownNot = [];
+        }
         // like on /search an unknown required tag matches nothing
         $result = $repo->browse($folder, $status, $search, (int)($_GET['page'] ?? 1), $recursive,
-            $unknown ? [...$tags, 0] : $tags, $notTags);
+            $unknown ? [...$tags, 0] : $tags, $notTags, $tagged);
+        $tagOptions = $this->withCounts($tagOptions, $result['tagCounts']);
         $slugs = static fn(array $ids) => implode(',', array_map(static fn($id) => $tagOptions[$id]['slug'], $ids)) ?: null;
         $url = static fn(array $change) => '/images?' . str_replace('%2C', ',', http_build_query($change + [
             'folder'=>$folder, 'status'=>$status, 'find'=>$search ?: null, 'scope'=>$recursive ? null : 'direct',
-            'tag'=>$slugs($tags), 'not'=>$slugs($notTags),
+            'tagged'=>$tagged ?: null, 'tag'=>$slugs($tags), 'not'=>$slugs($notTags),
         ]));
         $chips = static fn(string $target, array $ids) => array_map(static fn($id) => [
             'slug'=>$tagOptions[$id]['slug'], 'label'=>$tagOptions[$id]['label'],
@@ -58,6 +63,11 @@ class ImageLibraryPage extends PageRenderer
         foreach (['unlinked'=>'Unlinked','linked'=>'Linked','all'=>'All photos'] as $key=>$text) {
             $filters[$key] = ['url'=>$url(['status'=>$key]),'label'=>$session->translator->get($text)];
         }
+        $taggedFilters = [];
+        foreach ([''=>'all', 'yes'=>'tagged', 'no'=>'untagged'] as $key=>$text) {
+            $change = ['tagged'=>$key ?: null] + ($key === 'no' ? ['tag'=>null, 'not'=>null] : []);
+            $taggedFilters[$key] = ['url'=>$url($change), 'label'=>$session->translator->get($text)];
+        }
         $this->assign($result + [
             'title'=>$session->translator->get('Photo library'),
             'folder'=>$folder, 'collection'=>$parts[0], 'crumbs'=>$crumbs, 'filters'=>$filters,
@@ -66,11 +76,12 @@ class ImageLibraryPage extends PageRenderer
             'next_folder_url'=>$result['nextFolder'] ? $url(['folder'=>$result['nextFolder']]) : null,
             'previous'=>$url(['page'=>$result['page']-1]), 'next'=>$url(['page'=>$result['page']+1]),
             'suggestions'=>$repo->suggestions($folder),
-            'filter_groups'=>[
+            'tagged'=>$tagged, 'tagged_filters'=>$taggedFilters,
+            'filter_groups'=>$tagged === 'no' ? [] : [
                 $this->filterGroup('tag', 'with tag', $chips('tag', $tags)),
                 $this->filterGroup('not', 'excluding tag', $chips('not', $notTags)),
             ],
-            'tagging_groups'=>[$this->filterGroup('apply', 'add tag', [])],
+            'tagging_groups'=>[$this->filterGroup('apply', 'add tag', [], $tagRepo->getRecentTags($session->getUser()->getId()))],
             'filter_options'=>['search-tags'=>$tagOptions],
             'unknown_filters'=>implode(', ', [...$unknown, ...$unknownNot]),
         ]);
@@ -88,9 +99,8 @@ class ImageLibraryPage extends PageRenderer
         $list = is_string($_GET[$target] ?? null) ? explode(',', $_GET[$target]) : [];
         $list[] = is_string($_GET["add-$target"] ?? null) ? $_GET["add-$target"] : '';
         foreach (array_slice(array_unique(array_filter(array_map('trim', $list))), 0, 10) as $value) {
-            $id = ctype_digit($value) ? (int)$value
-                : (int)($repo->resolveSlug($value)['tl_tag'] ?? $repo->findTagByLabel($value));
-            if (isset($options[$id])) {
+            $id = $repo->findTag($value);
+            if ($id !== null && isset($options[$id])) {
                 $ids[] = $id;
             } else {
                 $unknown[] = $value;

@@ -32,7 +32,9 @@ In het bewerkscherm worden tags gekoppeld aan een plaats of afbeelding.
 Invoer van een bestaand label (in welke taal dan ook) koppelt die tag;
 een onbekend label maakt een nieuwe tag aan in de actieve taal. Bij
 invoer ziet de gebruiker na 2 of meer tekens welke tags al bestaan met
-die begintekens en hoe vaak ze gebruikt zijn (populairste boven).
+die begintekens en hoe vaak ze gebruikt zijn (populairste boven). Zolang
+er niets is getypt, staan alle tags er: eerst de laatst gebruikte van de
+gebruiker, daarna de rest op alfabet.
 
 Alleen gebruikers met een bevestigd account kunnen tags koppelen.
 
@@ -42,7 +44,10 @@ tien tags tegelijk. De gekozen tags blijven binnen het browsertabblad
 klaarstaan. "Ongedaan maken" verwijdert alleen de koppelingen die nieuw
 waren (`/api/bulk-image-tags`). De foto's zijn te filteren met `tag` en
 `not`, met dezelfde logica en invoer als op `/search`, maar alleen op de
-tags van de foto zelf.
+tags van de foto zelf. Daarnaast is te kiezen tussen alle, getagde en
+ongetagde foto's (`tagged=yes` of `tagged=no`); bij ongetagd vervallen de
+tagfilters. Een geopend filterveld toont eerst de tags van de gevonden
+foto's met hun aantal.
 
 ## Beheer
 
@@ -98,7 +103,7 @@ Boven de fotokolom staan de tags van de zichtbare foto's, de meest
 gebruikte eerst, met het aantal foto's (`include/image_tags.tpl`). Een klik
 toont alleen de foto's met die tag, ook in de lightbox; er is één tag
 tegelijk actief. Bij meer dan twintig tags staat de rest achter "+N".
-De laatste pil, "zonder tag", toont de foto's die nog geen tag hebben;
+De laatste pil, "ongetagd", toont de foto's die nog geen tag hebben;
 alleen bevestigde gebruikers zien die, want zij kunnen taggen. Bij een actieve tag staat een
 link naar zijn themapagina of, zonder eigen tekst, naar de automatische
 tag-pagina. Heeft de plaats maar één foto, dan linken de pillen naar de tag-pagina.
@@ -199,7 +204,9 @@ identifier of soort die niet bestaat, geeft geen resultaten.
 
 Het tagveld doorzoekt de labels in alle talen, net als de tag-editor. Een
 suggestie toont het label in de taal van de bezoeker, met het gevonden label
-erachter als dat anders is: "mozaïek (mosaic)".
+erachter als dat anders is: "mozaïek (mosaic)". Zolang er niets is getypt,
+staan er de tags van de gevonden plaatsen, met het aantal plaatsen en de
+meest voorkomende eerst; zonder resultaten die van alle plaatsen.
 
 De kaart, highlights en Look-around krijgen dezelfde zoekopdracht mee als
 `&search={querystring}`; `SiteSearch` verwerkt beide. De lijst toont per

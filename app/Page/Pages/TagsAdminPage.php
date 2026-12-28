@@ -122,6 +122,11 @@ class TagsAdminPage extends PageRenderer
             $this->assign('use_count', $repo->getUseCount($tagId));
             if ($this->getTemplateVars('is_admin')) {
                 $this->assign('taggable_images', $repo->countSiteImagesWithoutTag($tagId));
+                $options = $repo->getSearchOptions($session->getLanguageChain());
+                $this->assign('tag_name', $options[$tagId]['label'] ?? '#' . $tagId);
+                unset($options[$tagId]);
+                $this->assign('merge_groups', [$this->filterGroup('merge_into', 'choose tag', [], [], true)]);
+                $this->assign('filter_options', ['search-tags' => $options]);
                 $this->assign('taggable_sites', $repo->countImageSitesWithoutTag($tagId));
             }
         } else {
@@ -267,7 +272,9 @@ class TagsAdminPage extends PageRenderer
                     if (!$isAdmin) {
                         return $this->translator->get('Only admins can merge tags.');
                     }
-                    $into = (int)($_POST['merge_into'] ?? 0);
+                    $value = ($_POST['merge_into'] ?? '') ?: ($_POST['add-merge_into'] ?? '');
+                    $into = is_string($value) ? (int)$repo->findTag(trim($value)) : 0;
+                    $_POST['merge_into'] = $into;
                     if ($into <= 0 || $into === $tagId || $repo->getTag($into) === null) {
                         return $this->translator->get('Unknown target tag for merge.');
                     }

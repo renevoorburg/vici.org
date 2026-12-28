@@ -100,8 +100,10 @@ class PageRenderer extends Smarty
      *
      * @param string $target URL parameter; not… excludes, …identifier picks identifier types
      * @param array<array{slug: string, label: string, remove_url: string}> $chips applied values
+     * @param int[]|null $firstTags null on a filter; a field that picks from all tags lists these first
+     * @param bool $single at most one value
      */
-    protected function filterGroup(string $target, string $label, array $chips): array
+    protected function filterGroup(string $target, string $label, array $chips, ?array $firstTags = null, bool $single = false): array
     {
         $isIdentifier = str_ends_with($target, 'identifier');
         return [
@@ -113,7 +115,18 @@ class PageRenderer extends Smarty
             'placeholder' => $this->session->translator->get($isIdentifier ? 'Identifier type' : 'Search tag'),
             'chips' => $chips,
             'value' => implode(',', array_column($chips, 'slug')),
+            'first' => $firstTags,
+            'single' => $single,
         ];
+    }
+
+    /** Options for include/filter_options.tpl with the number of results per option. */
+    protected function withCounts(array $options, array $counts): array
+    {
+        foreach ($options as $id => &$option) {
+            $option['count'] = (int)($counts[$id] ?? 0);
+        }
+        return $options;
     }
 
     /**

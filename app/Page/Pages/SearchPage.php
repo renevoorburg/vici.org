@@ -66,6 +66,8 @@ class SearchPage extends PageRenderer
         $this->assign('search_filter', $search->queryString([]));
         $this->assign('unknown_filters', implode(', ', $search->unknown));
 
+        // without results the filters start from all places again
+        $tagOptions = $this->withCounts($tagOptions, $this->tagRepo->countForSites($ids ?: null));
         $this->assignFilters($search, $tagOptions, new SiteTypeRepository($db));
     }
 

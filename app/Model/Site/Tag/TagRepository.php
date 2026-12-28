@@ -104,6 +104,17 @@ class TagRepository
         return $tagId ? (int)$tagId : null;
     }
 
+    /** The tag meant by an id, a slug or a label in any language; an id need not exist. */
+    public function findTag(string $value): ?int
+    {
+        // slugs are never all digits (TAGS.md), so numbers are always ids
+        if (ctype_digit($value)) {
+            return (int)$value;
+        }
+        $row = $this->resolveSlug($value);
+        return $row !== null ? (int)$row['tl_tag'] : $this->findTagByLabel($value);
+    }
+
     private function insertLabel(int $tagId, string $lang, string $label, ?string $descr = null): void
     {
         $base = self::slugBaseForLabel($label);
@@ -231,6 +242,75 @@ class TagRepository
             }
         }
         return $changed;
+    }
+
+    /** @return int[] tags this user gave to places and images, the last used first */
+    public function getRecentTags(int $userId, int $limit = 10): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tag FROM (
+                 SELECT itl_tag AS tag, MAX(itl_added) AS used FROM img_tag_lnk WHERE itl_user = ? GROUP BY itl_tag
+                 UNION ALL
+                 SELECT ptl_tag, MAX(ptl_added) FROM pnt_tag_lnk WHERE ptl_user = ? GROUP BY ptl_tag
+             ) recent GROUP BY tag ORDER BY MAX(used) DESC, tag LIMIT $limit"
+        );
+        $stmt->execute([$userId, $userId]);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /**
+     * Every tag for the tag editor, before anything is typed: the ones this
+     * user last used first, then the others by label. Rows as in suggest().
+     */
+    public function getEditorChoices(array $langChain, int $userId): array
+    {
+        $counts = $this->db->query(
+            'SELECT tag, SUM(n) FROM (
+                 SELECT ptl_tag AS tag, COUNT(*) AS n FROM pnt_tag_lnk GROUP BY ptl_tag
+                 UNION ALL
+                 SELECT itl_tag, COUNT(*) FROM img_tag_lnk GROUP BY itl_tag
+             ) links GROUP BY tag'
+        )->fetchAll(PDO::FETCH_KEY_PAIR);
+        $options = $this->getSearchOptions($langChain);
+        $recent = array_filter($this->getRecentTags($userId), fn($id) => isset($options[$id]));
+        $choices = [];
+        foreach ([...$recent, ...array_diff(array_keys($options), $recent)] as $id) {
+            $choices[] = [
+                'tag_id' => $id,
+                'tl_label' => $options[$id]['label'],
+                'tl_lang' => $options[$id]['lang'],
+                'use_count' => (int)($counts[$id] ?? 0),
+                'recent' => in_array($id, $recent, true),
+            ];
+        }
+        return $choices;
+    }
+
+    /**
+     * In how many of these places each tag occurs, by the rule of the tag
+     * filter: on the place, or on a visible image unless the tag is strict.
+     *
+     * @param int[]|null $siteIds null for all published places
+     * @return array<int, int> number of places by tag id
+     */
+    public function countForSites(?array $siteIds): array
+    {
+        if ($siteIds === []) {
+            return [];
+        }
+        $sites = $siteIds === null ? 'SELECT pnt_id FROM points WHERE pnt_hide = 0'
+            : implode(',', array_map('intval', $siteIds));
+        return $this->db->query(
+            "SELECT tag_id, COUNT(*) FROM (
+                 SELECT ptl_tag AS tag_id, ptl_pnt AS site_id FROM pnt_tag_lnk WHERE ptl_pnt IN ($sites)
+                 UNION
+                 SELECT itl_tag, pil_pnt FROM img_tag_lnk
+                 JOIN images ON img_id = itl_img AND img_hide = 0 AND img_path <> ''
+                 JOIN pnt_img_lnk ON pil_img = img_id
+                 JOIN tags t ON t.tag_id = itl_tag AND t.tag_img_strict = 0
+                 WHERE pil_pnt IN ($sites)
+             ) site_tags GROUP BY tag_id"
+        )->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
     public function linkToImage(int $tagId, int $imgId, int $userId): void
@@ -550,9 +630,11 @@ class TagRepository
         $options = [];
         foreach ($byTag as $tagId => $labels) {
             $withSlug = array_filter($labels, fn($l) => (string)$l['tl_slug'] !== '');
-            $label = $this->preferredRow($labels, $langChain)['tl_label'];
+            $preferred = $this->preferredRow($labels, $langChain);
+            $label = $preferred['tl_label'];
             $options[$tagId] = [
                 'label' => $label,
+                'lang' => $preferred['tl_lang'],
                 'aliases' => array_values(array_diff(array_unique(array_column($labels, 'tl_label')), [$label])),
                 'slug' => $this->preferredRow($withSlug, $langChain)['tl_slug'] ?? (string)$tagId,
             ];

@@ -34,6 +34,7 @@
             <input type="hidden" name="folder" value="{$folder|escape}">
             <input type="hidden" name="status" value="{$status|escape}">
             {if !$recursive}<input type="hidden" name="scope" value="direct">{/if}
+            {if $tagged ne ''}<input type="hidden" name="tagged" value="{$tagged}">{/if}
             {foreach $filter_groups as $group}{if $group.value ne ''}<input type="hidden" name="{$group.target}" value="{$group.value|escape}">{/if}{/foreach}
             <input type="search" class="vici-input" name="find" maxlength="100" value="{$find|escape}"
                    placeholder="{$lib_search|default:"Title, file, creator or tag"}" aria-label="{$lib_search}">
@@ -78,6 +79,13 @@
                 <input type="hidden" name="status" value="{$status|escape}">
                 <input type="hidden" name="find" value="{$find|escape}">
                 {if !$recursive}<input type="hidden" name="scope" value="direct">{/if}
+                {if $tagged ne ''}<input type="hidden" name="tagged" value="{$tagged}">{/if}
+                <nav class="library-tagged" aria-label="{$tags_label|default:"Tags"}">
+                    <span>{$tags_label|default:"Tags"}:</span>
+                    {foreach $tagged_filters as $key=>$filter}
+                    <a href="{$filter.url|escape}"{if $tagged === $key} aria-current="true"{/if}>{$filter.label|escape}{if $key ne ''} <b>{$taggedTotals[$key]}</b>{/if}</a>
+                    {/foreach}
+                </nav>
                 {if $find ne ''}
                 <ul class="identifier-list library-find">
                     <li>{$search_term_label|default:"Search term"}: {$find|escape} <a class="tag-pill-remove" href="{$clear|escape}" title="{$search_remove_filter|default:"Remove filter"|escape}" aria-label="{$search_remove_filter|default:"Remove filter"|escape}: {$find|escape}">&times;</a></li>
