@@ -9,7 +9,7 @@ use Vici\Security\AccessControl;
 
 class TagApiController
 {
-    private const MAX_BULK_TAGS = 10;
+    private const MAX_BULK_TAGS = 100;
 
     private Session $session;
 
@@ -57,10 +57,10 @@ class TagApiController
     }
 
     /**
-     * POST /api/bulk-image-tags — the photo library gives existing tags to
-     * the selected photos. Action add takes tags and images (ids with
-     * commas) and answers with the new links, as image ids by tag id;
-     * remove takes those as links[tag id] to undo it.
+     * POST /api/bulk-image-tags — the photo library changes the tags of the
+     * selected photos. Action change takes images, add and remove (ids with
+     * commas) and answers with an undo token. Action undo takes that token;
+     * only the last change of the session can be undone.
      */
     public function bulkImageTags(): void
     {
@@ -75,10 +75,8 @@ class TagApiController
         $user = $this->session->getUser()->getId();
         try {
             $result = match ($_POST['action'] ?? null) {
-                'add' => ['added' => (object)$repo->tagImages(
-                    $this->idList($_POST['tags'] ?? null, self::MAX_BULK_TAGS),
-                    $this->idList($_POST['images'] ?? null, ImageLibraryRepository::PAGE_SIZE), $user)],
-                'remove' => ['removed' => $repo->untagImages($this->linkList($_POST['links'] ?? null), $user)],
+                'change' => $this->changeImageTags($repo, $user),
+                'undo' => $this->undoImageTags($repo, $user),
                 default => throw new \InvalidArgumentException(),
             };
             echo json_encode($result);
@@ -101,14 +99,30 @@ class TagApiController
         return count($ids) <= $max ? $ids : throw new \InvalidArgumentException();
     }
 
-    /** @return array<int, int[]> */
-    private function linkList(mixed $links): array
+    private function changeImageTags(TagRepository $repo, int $user): array
     {
-        if (!is_array($links) || !$links || count($links) > self::MAX_BULK_TAGS
-            || array_filter(array_keys($links), static fn($id) => !is_int($id) || $id < 1)) {
+        $images = $this->idList($_POST['images'] ?? null, ImageLibraryRepository::PAGE_SIZE);
+        $add = isset($_POST['add']) ? $this->idList($_POST['add'], self::MAX_BULK_TAGS) : [];
+        $remove = isset($_POST['remove']) ? $this->idList($_POST['remove'], self::MAX_BULK_TAGS) : [];
+        if ((!$add && !$remove) || array_intersect($add, $remove)) {
             throw new \InvalidArgumentException();
         }
-        return array_map(fn($list) => $this->idList($list, ImageLibraryRepository::PAGE_SIZE), $links);
+        $change = $repo->changeImageTags($add, $remove, $images, $user);
+        $token = bin2hex(random_bytes(8));
+        $_SESSION['image_tags_undo'] = ['token' => $token] + $change;
+        $changed = array_unique([...array_merge([], ...$change['added']), ...array_column($change['removed'], 'itl_img')]);
+        return ['images' => count($changed), 'undo' => $token];
+    }
+
+    private function undoImageTags(TagRepository $repo, int $user): array
+    {
+        $change = $_SESSION['image_tags_undo'] ?? null;
+        if ($change === null || $change['token'] !== ($_POST['token'] ?? null)) {
+            throw new \DomainException('Nothing to undo');
+        }
+        $repo->undoImageTags($change, $user);
+        unset($_SESSION['image_tags_undo']);
+        return ['undone' => true];
     }
 
     /**

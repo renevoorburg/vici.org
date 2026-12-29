@@ -20,9 +20,12 @@
       data-unlink="{$lib_unlink_confirm|default:"Remove this link?"}"
       data-undo="{$lib_undo|default:"Undo"}"
       data-undone="{$lib_undone|default:"Links removed"}"
-      data-tagged="{$lib_tagged|default:"Photos tagged"}"
+      data-tagged="{$lib_tagged|default:"Tags updated"}"
       data-same-tags="{$lib_same_tags|default:"Already tagged"}"
-      data-untagged="{$lib_untagged|default:"Tags removed"}">
+      data-tags-undone="{$lib_tags_undone|default:"Tag changes undone"}"
+      data-remove-from="{$lib_remove_from|default:"Remove from the selected photos"}"
+      data-keep-tag="{$lib_keep_tag|default:"Do not remove"}"
+      data-all-tags="{$lib_all_tags|default:"Show all tags"}">
     <div class="library-bar">
         <h1>{$library_menu|default:"Photo library"}</h1>
         <nav class="library-crumbs">
@@ -148,12 +151,12 @@
                 <button type="button" role="tab" id="tab-tags" aria-controls="panel-tags" aria-selected="false" tabindex="-1">{$tags_label|default:"Tags"}</button>
             </div>
             <div id="panel-tags" role="tabpanel" aria-labelledby="tab-tags" hidden>
-                <h2>{$lib_choose_tags|default:"Choose tags"}</h2>
-                <p class="vici-hint">{$lib_tags_hint|default:"The chosen tags stay ready for the next photos, also on other pages and in other folders."}</p>
+                <h2>{$lib_selection_tags|default:"Tags of the selected photos"} <span id="tagged-count"></span></h2>
+                <p class="vici-hint">{$lib_tags_hint|default:"Green tags are added, red ones removed. Green tags stay ready for the next photos, also on other pages and in other folders."}</p>
                 <form class="search-filters" id="tag-picker" data-remove-title="{$item_tag_remove|default:"Remove tag"|escape}">
                     {include file="include/filter_groups.tpl" groups=$tagging_groups}
                 </form>
-                <button type="button" class="vici-btn" id="tag-photos" disabled>{$lib_tag_photos|default:"Tag photos"} <span></span></button>
+                <button type="button" class="vici-btn" id="tag-photos" disabled>{$lib_tag_photos|default:"Update tags"} <span></span></button>
                 <p class="vici-error" role="alert"></p>
             </div>
             <div id="panel-place" role="tabpanel" aria-labelledby="tab-place">

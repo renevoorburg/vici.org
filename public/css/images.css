@@ -91,6 +91,9 @@
 .library-tabs button:hover { color: var(--ink); }
 .library-tabs button[aria-selected=true] { color: var(--ink); border-color: var(--ink); font-weight: bold; }
 #tag-picker { margin: .65rem 0; font-size: 1rem; }
+#tag-picker .search-chip--pending { background: #d6f5dc; outline: 0; }
+#tag-picker .selection-tag { font-size: .8em; padding: .1em .625em; }
+#tag-picker .tag-pill--marked span:first-child { text-decoration: line-through; }
 #tag-photos { width: 100%; }
 #place-search { margin: .65rem 0; }
 #place-map { height: clamp(210px,32vh,440px); background: var(--wash); }

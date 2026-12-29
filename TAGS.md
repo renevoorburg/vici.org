@@ -39,10 +39,12 @@ gebruiker, daarna de rest op alfabet.
 Alleen gebruikers met een bevestigd account kunnen tags koppelen.
 
 In de fotoverkenner (`/images`, vertrouwde gebruikers) kunnen in één keer
-bestaande tags aan alle geselecteerde foto's gekoppeld worden, hoogstens
-tien tags tegelijk. De gekozen tags blijven binnen het browsertabblad
-klaarstaan. "Ongedaan maken" verwijdert alleen de koppelingen die nieuw
-waren (`/api/bulk-image-tags`). De foto's zijn te filteren met `tag` en
+bestaande tags aan alle geselecteerde foto's toegevoegd (groen) en ervan
+verwijderd (rood) worden. Blauwe pillen tonen de tags van de selectie met
+het aantal foto's. Groene tags blijven binnen het browsertabblad
+klaarstaan, rode niet. "Ongedaan maken" draait alleen de laatste
+wijziging terug; verwijderde koppelingen houden hun gebruiker en datum
+(`/api/bulk-image-tags`). De foto's zijn te filteren met `tag` en
 `not`, met dezelfde logica en invoer als op `/search`, maar alleen op de
 tags van de foto zelf. Daarnaast is te kiezen tussen alle, getagde en
 ongetagde foto's (`tagged=yes` of `tagged=no`); bij ongetagd vervallen de
