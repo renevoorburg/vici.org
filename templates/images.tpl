@@ -47,10 +47,6 @@
     <div id="library-message" role="status" hidden></div>
     <div class="library-body">
         <aside class="library-tree">
-            <div class="library-sources">
-                <a href="/images" {if $collection == 'livius'}aria-current="true"{/if}>Livius</a>
-                <a href="/images?folder=uploads" {if $collection == 'uploads'}aria-current="true"{/if}>{$lib_uploads|default:"Uploads"}</a>
-            </div>
             <details open>
                 <summary>{$lib_folders|default:"Folders"} ({$folders|@count})</summary>
                 <div class="library-folders">
@@ -73,7 +69,7 @@
                 {foreach $filters as $key=>$filter}
                 <a href="{$filter.url|escape}" {if $status == $key}aria-current="page"{/if}>{$filter.label|escape} <b>{$totals[$key]}</b></a>
                 {/foreach}
-                {if $folders}
+                {if $folders && $folder ne ''}
                     <a class="library-scope" href="{$scope_url|escape}">{if $recursive}{$lib_direct|default:"Only this folder"}{else}{$lib_recursive|default:"Include subfolders"}{/if}</a>
                 {/if}
             </div>

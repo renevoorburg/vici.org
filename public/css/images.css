@@ -13,7 +13,7 @@
 .library button, .library summary, .library label { cursor: pointer; }
 .library button:disabled { opacity: .5; cursor: default; }
 .library input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; vertical-align: middle; }
-.library-bar, .library-search, .library-crumbs, .library-actions, .library-filters, .library-sources,
+.library-bar, .library-search, .library-crumbs, .library-actions, .library-filters,
 .preview-controls { display: flex; align-items: center; gap: .65rem; }
 .library-bar { padding: .8rem 1rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .library-crumbs { flex-wrap: wrap; color: var(--ink); gap: .35rem; overflow-wrap: anywhere; }
@@ -31,10 +31,9 @@
 }
 .library-tree, .library-photos, #place-panel { min-width: 0; overflow: auto; scrollbar-width: thin; }
 .library-tree { background: var(--wash); border-right: 1px solid var(--line); }
-.library-sources { padding: .75rem; }
-.library-sources a, .library-filters a { padding: .4rem .6rem; color: var(--ink); border-radius: .25rem; }
-.library-sources a[aria-current], .library-filters a[aria-current] { background: var(--ink); color: white; }
-.library-tree summary { padding: .4rem 1rem; font-weight: bold; }
+.library-filters a { padding: .4rem .6rem; color: var(--ink); border-radius: .25rem; }
+.library-filters a[aria-current] { background: var(--ink); color: white; }
+.library-tree summary { padding: .75rem 1rem .4rem; font-weight: bold; }
 .library-folders a { display: flex; justify-content: space-between; gap: .5rem; padding: .4rem 1rem; }
 .library-next-folder { color: var(--ink); font-weight: bold; border-bottom: 1px solid var(--line); }
 .library-folders span { overflow-wrap: anywhere; }
@@ -145,9 +144,8 @@
 @media (max-width: 1050px) {
     .library-body { grid-template-columns: minmax(0,1fr) 320px; height: auto; }
     .library-tree { grid-column: 1/-1; border-bottom: 1px solid var(--line); }
-    .library-sources { float: left; padding: .2rem .5rem; }
     .library-tree summary { padding: .6rem; }
-    .library-folders { clear: both; max-height: 28dvh; overflow: auto; }
+    .library-folders { max-height: 28dvh; overflow: auto; }
     .library-photos, #place-panel { max-height: 85dvh; }
 }
 @media (max-width: 740px) {

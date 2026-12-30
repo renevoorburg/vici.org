@@ -18,18 +18,19 @@ class ImageLibraryPage extends PageRenderer
         header('Cache-Control: private, no-store');
         parent::__construct('images.tpl', $session);
         $this->assignTranslatedTemplateVars('images.tpl');
-        $folder = is_string($_GET['folder'] ?? null) ? trim($_GET['folder'], '/') : 'livius';
-        $parts = explode('/', $folder);
-        if (!in_array($parts[0], ['livius','uploads'], true) || strlen($folder)>512
-            || array_intersect($parts, ['.', '..', ''])) {
-            $folder = 'livius';
-            $parts = [$folder];
+        // an empty folder is the root, with every collection
+        $folder = is_string($_GET['folder'] ?? null) ? trim($_GET['folder'], '/') : '';
+        $parts = $folder !== '' ? explode('/', $folder) : [];
+        if (strlen($folder)>512 || array_intersect($parts, ['.', '..', ''])) {
+            $folder = '';
+            $parts = [];
         }
         $status = in_array($_GET['status'] ?? '', ['unlinked','linked','all'], true)
-            ? $_GET['status'] : ($folder === 'uploads' ? 'all' : 'unlinked');
+            ? $_GET['status'] : (in_array($folder, ['', 'uploads'], true) ? 'all' : 'unlinked');
         $search = is_string($_GET['find'] ?? null) ? mb_substr(trim($_GET['find']),0,100) : '';
         $repo = new ImageLibraryRepository($session->getDBConnector());
-        $recursive = ($_GET['scope'] ?? '') !== 'direct';
+        // the root has no photos of its own
+        $recursive = $folder === '' || ($_GET['scope'] ?? '') !== 'direct';
         $tagRepo = new TagRepository($session->getDBConnector());
         $tagOptions = $tagRepo->getSearchOptions($session->getLanguageChain());
         [$tags, $unknown] = $this->resolveTags('tag', $tagRepo, $tagOptions);
@@ -44,19 +45,19 @@ class ImageLibraryPage extends PageRenderer
         $tagOptions = $this->withCounts($tagOptions, $result['tagCounts']);
         $slugs = static fn(array $ids) => implode(',', array_map(static fn($id) => $tagOptions[$id]['slug'], $ids)) ?: null;
         $url = static fn(array $change) => '/images?' . str_replace('%2C', ',', http_build_query($change + [
-            'folder'=>$folder, 'status'=>$status, 'find'=>$search ?: null, 'scope'=>$recursive ? null : 'direct',
+            'folder'=>$folder ?: null, 'status'=>$status, 'find'=>$search ?: null, 'scope'=>$recursive ? null : 'direct',
             'tagged'=>$tagged ?: null, 'tag'=>$slugs($tags), 'not'=>$slugs($notTags),
         ]));
         $chips = static fn(string $target, array $ids) => array_map(static fn($id) => [
             'slug'=>$tagOptions[$id]['slug'], 'label'=>$tagOptions[$id]['label'],
             'remove_url'=>$url([$target=>$slugs(array_diff($ids, [$id]))]),
         ], $ids);
-        $crumbs = [];
+        $crumbs = [['name'=>$session->translator->get('All folders'), 'url'=>$url(['folder'=>null, 'scope'=>null])]];
         foreach ($parts as $i=>$part) {
             $crumbs[] = ['name'=>$part,'url'=>$url(['folder'=>implode('/',array_slice($parts,0,$i+1)), 'scope'=>null])];
         }
         foreach ($result['folders'] as $name=>&$child) {
-            $child['url'] = $url(['folder'=>$folder.'/'.$name, 'scope'=>null]);
+            $child['url'] = $url(['folder'=>ltrim($folder.'/'.$name, '/'), 'scope'=>null]);
         }
         unset($child);
         $filters = [];
@@ -70,7 +71,7 @@ class ImageLibraryPage extends PageRenderer
         }
         $this->assign($result + [
             'title'=>$session->translator->get('Photo library'),
-            'folder'=>$folder, 'collection'=>$parts[0], 'crumbs'=>$crumbs, 'filters'=>$filters,
+            'folder'=>$folder, 'crumbs'=>$crumbs, 'filters'=>$filters,
             'status'=>$status, 'find'=>$search, 'clear'=>$url(['find'=>'']),
             'recursive'=>$recursive, 'scope_url'=>$url(['scope'=>$recursive ? 'direct' : null]),
             'next_folder_url'=>$result['nextFolder'] ? $url(['folder'=>$result['nextFolder']]) : null,

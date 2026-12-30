@@ -22,8 +22,9 @@ class ImageLibraryRepository
     public function browse(string $folder, string $status, string $search, int $page, bool $recursive,
         array $tags = [], array $notTags = [], string $tagged = ''): array
     {
-        $prefix = '/' . $folder . '/';
-        $parent = str_contains($folder, '/') ? '/' . dirname($folder) . '/' : $prefix;
+        // the empty folder is the root
+        $prefix = $folder !== '' ? '/' . $folder . '/' : '/';
+        $parent = str_contains($folder, '/') ? '/' . dirname($folder) . '/' : '/';
         $params = [$parent];
         $filter = '';
         if ($search !== '') {
