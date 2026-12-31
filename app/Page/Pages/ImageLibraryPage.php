@@ -61,7 +61,7 @@ class ImageLibraryPage extends PageRenderer
         }
         unset($child);
         $filters = [];
-        foreach (['unlinked'=>'Unlinked','linked'=>'Linked','all'=>'All photos'] as $key=>$text) {
+        foreach (['all'=>'All photos','linked'=>'Linked','unlinked'=>'Unlinked'] as $key=>$text) {
             $filters[$key] = ['url'=>$url(['status'=>$key]),'label'=>$session->translator->get($text)];
         }
         $taggedFilters = [];
