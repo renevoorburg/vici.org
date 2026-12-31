@@ -52,21 +52,23 @@ class TagRepository
      * most-used first. One row per tag — when a tag matches in several
      * languages the label in $lang wins, otherwise the alphabetically
      * first matching label. tl_lang is included so the UI can mark
-     * labels in a foreign language.
+     * labels in a foreign language. use_count is the number of images or
+     * places with the tag, whichever is being tagged.
      */
-    public function suggest(string $prefix, string $lang, int $limit = 10): array
+    public function suggest(string $prefix, string $lang, bool $forImages, int $limit = 10): array
     {
+        $links = $forImages ? 'img_tag_lnk l ON l.itl_tag' : 'pnt_tag_lnk l ON l.ptl_tag';
+        $linked = $forImages ? 'l.itl_img' : 'l.ptl_pnt';
         $stmt = $this->db->prepare(
             "SELECT tl_label, tl_lang, use_count FROM (
                  SELECT tl.tl_label, tl.tl_lang,
-                        COUNT(DISTINCT l.ptl_pnt) + COUNT(DISTINCT i.itl_img) AS use_count,
+                        COUNT($linked) AS use_count,
                         ROW_NUMBER() OVER (
                             PARTITION BY tl.tl_tag
                             ORDER BY (tl.tl_lang = :lang) DESC, tl.tl_label
                         ) AS pref
                  FROM tag_labels tl
-                 LEFT JOIN pnt_tag_lnk l ON l.ptl_tag = tl.tl_tag
-                 LEFT JOIN img_tag_lnk i ON i.itl_tag = tl.tl_tag
+                 LEFT JOIN $links = tl.tl_tag
                  WHERE tl.tl_label LIKE :prefix
                  GROUP BY tl.tl_tag, tl.tl_label, tl.tl_lang
              ) ranked
@@ -262,14 +264,11 @@ class TagRepository
      * Every tag for the tag editor, before anything is typed: the ones this
      * user last used first, then the others by label. Rows as in suggest().
      */
-    public function getEditorChoices(array $langChain, int $userId): array
+    public function getEditorChoices(array $langChain, int $userId, bool $forImages): array
     {
-        $counts = $this->db->query(
-            'SELECT tag, SUM(n) FROM (
-                 SELECT ptl_tag AS tag, COUNT(*) AS n FROM pnt_tag_lnk GROUP BY ptl_tag
-                 UNION ALL
-                 SELECT itl_tag, COUNT(*) FROM img_tag_lnk GROUP BY itl_tag
-             ) links GROUP BY tag'
+        $counts = $this->db->query($forImages
+            ? 'SELECT itl_tag, COUNT(*) FROM img_tag_lnk GROUP BY itl_tag'
+            : 'SELECT ptl_tag, COUNT(*) FROM pnt_tag_lnk GROUP BY ptl_tag'
         )->fetchAll(PDO::FETCH_KEY_PAIR);
         $options = $this->getSearchOptions($langChain);
         $recent = array_filter($this->getRecentTags($userId), fn($id) => isset($options[$id]));
@@ -288,7 +287,7 @@ class TagRepository
 
     /**
      * In how many of these places each tag occurs, by the rule of the tag
-     * filter: on the place, or on a visible image unless the tag is strict.
+     * filter: on the place or on a visible image.
      *
      * @param int[]|null $siteIds null for all published places
      * @return array<int, int> number of places by tag id
@@ -307,7 +306,6 @@ class TagRepository
                  SELECT itl_tag, pil_pnt FROM img_tag_lnk
                  JOIN images ON img_id = itl_img AND img_hide = 0 AND img_path <> ''
                  JOIN pnt_img_lnk ON pil_img = img_id
-                 JOIN tags t ON t.tag_id = itl_tag AND t.tag_img_strict = 0
                  WHERE pil_pnt IN ($sites)
              ) site_tags GROUP BY tag_id"
         )->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -590,8 +588,7 @@ class TagRepository
 
     /**
      * Pills for a list of sites, keyed by site id: tags on the site itself
-     * first, then those of its visible images. Strict tags only count when
-     * they are on the site, as in the tag filter.
+     * first, then those of its visible images.
      */
     public function getPillsForSites(array $siteIds, array $langChain): array
     {
@@ -608,7 +605,6 @@ class TagRepository
                  FROM pnt_img_lnk
                  JOIN images ON img_id = pil_img AND img_hide = 0 AND img_path <> ''
                  JOIN img_tag_lnk ON itl_img = img_id
-                 JOIN tags t ON t.tag_id = itl_tag AND t.tag_img_strict = 0
                  WHERE pil_pnt IN ($list)
              ) site_tags GROUP BY site_id, tag_id"
         )->fetchAll(PDO::FETCH_ASSOC);

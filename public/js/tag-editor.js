@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
         async function load(query) {
-            const response = await fetch('/api/tags?' + query, {headers: {'Accept': 'application/json'}});
+            const response = await fetch('/api/tags?' + query + ('images' in form.dataset ? '&images' : ''), {headers: {'Accept': 'application/json'}});
             if (!response.ok || response.redirected) {
                 throw new Error();
             }

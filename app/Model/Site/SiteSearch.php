@@ -37,8 +37,6 @@ final class SiteSearch
 
     /** An unknown type or required value matches nothing instead of being ignored. */
     private bool $impossible = false;
-    /** @var array<int, bool> tag_img_strict by tag id */
-    private array $strict = [];
     private ?string $fulltext = null;
 
     public function __construct(private DBConnector $db, array $params)
@@ -84,7 +82,7 @@ final class SiteSearch
         $ids = [];
         // slugs are never all digits (TAGS.md), so numbers are always ids
         $stmt = $this->db->prepare(
-            'SELECT tag_id, tag_img_strict FROM tags
+            'SELECT tag_id FROM tags
              WHERE tag_id = ? OR tag_id = (SELECT MIN(tl_tag) FROM tag_labels WHERE tl_slug = ?)'
         );
         foreach (self::values($list) as $value) {
@@ -94,7 +92,6 @@ final class SiteSearch
             $stmt->closeCursor();
             if ($row) {
                 $ids[] = (int)$row['tag_id'];
-                $this->strict[(int)$row['tag_id']] = (bool)$row['tag_img_strict'];
             } else {
                 $this->unknown[] = $value;
                 $this->impossible = $this->impossible || $required;
@@ -180,6 +177,7 @@ final class SiteSearch
         return 'SELECT pnt_id FROM points WHERE pnt_hide = 0' . $hits . $this->filterSql();
     }
 
+    /** Tags on linked images always count: strict mode is only for the tag pages. */
     private function filterSql(): string
     {
         $sql = $this->impossible ? ' AND 0' : '';
@@ -187,10 +185,10 @@ final class SiteSearch
             $sql .= " AND pnt_kind = $this->typeId";
         }
         foreach ($this->tags as $id) {
-            $sql .= ' AND pnt_id IN (' . TagSelection::siteIds($id, $this->strict[$id]) . ')';
+            $sql .= ' AND pnt_id IN (' . TagSelection::siteIds($id, false) . ')';
         }
         foreach ($this->notTags as $id) {
-            $sql .= ' AND pnt_id NOT IN (' . TagSelection::siteIds($id, $this->strict[$id]) . ')';
+            $sql .= ' AND pnt_id NOT IN (' . TagSelection::siteIds($id, false) . ')';
         }
         foreach (array_keys($this->identifiers) as $id) {
             $sql .= " AND pnt_id IN (SELECT pxl_pnt FROM pnt_extid_lnk WHERE pxl_type = $id)";
@@ -202,14 +200,14 @@ final class SiteSearch
     }
 
     /**
-     * Photos that fit the required tags, by the rules of the tag pages. One
+     * Photos that fit the required tags, as on a non-strict tag page. One
      * matching tag is enough: with several tags they can sit on different
      * photos of the same place.
      */
     public function imageFilterSql(): string
     {
         return $this->tags === [] ? '' : ' AND (' . implode(' OR ', array_map(
-            fn($id) => TagSelection::imageFilter($id, $this->strict[$id]), $this->tags)) . ')';
+            fn($id) => TagSelection::imageFilter($id, false), $this->tags)) . ')';
     }
 
     /** Photo for a place (pnt_id of the outer query): one with a required tag, else the default. */

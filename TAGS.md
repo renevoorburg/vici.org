@@ -32,7 +32,8 @@ In het bewerkscherm worden tags gekoppeld aan een plaats of afbeelding.
 Invoer van een bestaand label (in welke taal dan ook) koppelt die tag;
 een onbekend label maakt een nieuwe tag aan in de actieve taal. Bij
 invoer ziet de gebruiker na 2 of meer tekens welke tags al bestaan met
-die begintekens en hoe vaak ze gebruikt zijn (populairste boven). Zolang
+die begintekens en hoe vaak ze gebruikt zijn (populairste boven): bij een
+plaats het aantal plaatsen, bij een afbeelding het aantal afbeeldingen. Zolang
 er niets is getypt, staan alle tags er: eerst de laatst gebruikte van de
 gebruiker, daarna de rest op alfabet.
 
@@ -201,8 +202,8 @@ staan leesbaar in de URL, bijvoorbeeld
 
 Een zoekterm is niet verplicht, maar alleen uitsluiten is geen
 zoekopdracht. Tags van gekoppelde, zichtbare afbeeldingen tellen mee, voor
-zowel `tag` als `not`, behalve bij tags in strikte modus. Een vereiste tag,
-identifier of soort die niet bestaat, geeft geen resultaten.
+zowel `tag` als `not`. De strikte modus geldt alleen op de tag-pagina's.
+Een vereiste tag, identifier of soort die niet bestaat, geeft geen resultaten.
 
 Het tagveld doorzoekt de labels in alle talen, net als de tag-editor. Een
 suggestie toont het label in de taal van de bezoeker, met het gevonden label

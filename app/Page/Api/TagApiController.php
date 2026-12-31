@@ -128,14 +128,16 @@ class TagApiController
     /**
      * GET /api/tags?q=… — label suggestions starting at 2 characters,
      * most-used first, in the active language. GET /api/tags?all gives
-     * every tag, for the editor before anything is typed.
+     * every tag, for the editor before anything is typed. With &images the
+     * counts are those of images instead of places.
      */
     public function suggest(): void
     {
         header('Content-Type: application/json; charset=utf-8');
+        $forImages = isset($_GET['images']);
         if (isset($_GET['all'])) {
             $choices = (new TagRepository($this->session->getDBConnector()))
-                ->getEditorChoices($this->session->getLanguageChain(), $this->session->getUser()->getId());
+                ->getEditorChoices($this->session->getLanguageChain(), $this->session->getUser()->getId(), $forImages);
             echo json_encode($choices, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
             return;
         }
@@ -145,7 +147,7 @@ class TagApiController
             return;
         }
         $repo = new TagRepository($this->session->getDBConnector());
-        echo json_encode($repo->suggest($q, $this->session->getLanguage()),
+        echo json_encode($repo->suggest($q, $this->session->getLanguage(), $forImages),
             JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
