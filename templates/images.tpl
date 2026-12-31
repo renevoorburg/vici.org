@@ -82,7 +82,7 @@
                 <nav class="library-tagged" aria-label="{$tags_label|default:"Tags"}">
                     <span>{$tags_label|default:"Tags"}:</span>
                     {foreach $tagged_filters as $key=>$filter}
-                    <a href="{$filter.url|escape}"{if $tagged === $key} aria-current="true"{/if}>{$filter.label|escape}{if $key ne ''} <b>{$taggedTotals[$key]}</b>{/if}</a>
+                    <a href="{$filter.url|escape}"{if $tagged_current === $key} aria-current="true"{/if}>{$filter.label|escape}{if $key ne ''} <b>{$taggedTotals[$key]}</b>{/if}</a>
                     {/foreach}
                 </nav>
                 {if $find ne ''}

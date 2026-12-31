@@ -66,7 +66,11 @@ class ImageLibraryPage extends PageRenderer
         }
         $taggedFilters = [];
         foreach ([''=>'all', 'yes'=>'tagged', 'no'=>'untagged'] as $key=>$text) {
-            $change = ['tagged'=>$key ?: null] + ($key === 'no' ? ['tag'=>null, 'not'=>null] : []);
+            $change = ['tagged'=>$key ?: null] + match ($key) {
+                'no' => ['tag'=>null, 'not'=>null],
+                '' => ['tag'=>null],
+                default => [],
+            };
             $taggedFilters[$key] = ['url'=>$url($change), 'label'=>$session->translator->get($text)];
         }
         $this->assign($result + [
@@ -78,6 +82,8 @@ class ImageLibraryPage extends PageRenderer
             'previous'=>$url(['page'=>$result['page']-1]), 'next'=>$url(['page'=>$result['page']+1]),
             'suggestions'=>$repo->suggestions($folder),
             'tagged'=>$tagged, 'tagged_filters'=>$taggedFilters,
+            // a required tag implies tagged photos
+            'tagged_current'=>$tags || $unknown ? 'yes' : $tagged,
             'filter_groups'=>$tagged === 'no' ? [] : [
                 $this->filterGroup('tag', 'with tag', $chips('tag', $tags)),
                 $this->filterGroup('not', 'excluding tag', $chips('not', $notTags)),
