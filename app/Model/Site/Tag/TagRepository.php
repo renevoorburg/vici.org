@@ -684,22 +684,26 @@ class TagRepository
     }
 
     /**
-     * Theme pages whose tag labels match $q (substring, any language),
-     * for the top of the search results. Per tag, slug links to the most
+     * Theme pages of the tags in $tagIds (the tag filters) and those whose
+     * tag labels match $q (substring, any language; '' matches none), for
+     * the top of the search results. Per tag, slug links to the most
      * preferred language version along $langChain that actually has a
      * theme page, and display is that page's heading (tl_title or, when
      * unset, its own label) — so the result reads like the page it links
      * to. display_lang is the page's language, for marking. Tags without
      * any theme page are left out; img is the banner photo of the page.
-     * Scored: exact label match beats
+     * Scored: a chosen tag comes first, then exact label match beats
      * prefix match, which beats substring match.
+     *
+     * @param int[] $tagIds
      */
-    public function searchThemePages(string $q, array $langChain, int $limit = 5): array
+    public function searchThemePages(string $q, array $langChain, array $tagIds = [], int $limit = 5): array
     {
-        if ($langChain === []) {
+        if ($langChain === [] || ($q === '' && $tagIds === [])) {
             return [];
         }
-        $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $q) . '%';
+        $like = $q === '' ? '' : '%' . str_replace(['%', '_'], ['\\%', '\\_'], $q) . '%';
+        $chosen = implode(',', array_map('intval', $tagIds)) ?: '0';
         $placeholders = implode(',', array_fill(0, count($langChain), '?'));
         $stmt = $this->db->prepare(
             "SELECT tl.tl_tag, tl.tl_label, tl.tl_lang, tl.tl_slug, tl.tl_descr, tl.tl_title,
@@ -709,7 +713,7 @@ class TagRepository
              FROM tag_labels tl
              WHERE tl.tl_tag IN (
                  SELECT tl_tag FROM tag_labels WHERE tl_label LIKE ?
-             )
+             ) OR tl.tl_tag IN ($chosen)
              ORDER BY tl.tl_tag, FIELD(tl.tl_lang, $placeholders)"
         );
         $stmt->execute(array_merge([$like, $like], $langChain));
@@ -724,7 +728,8 @@ class TagRepository
                     'tag_id' => (int)$tagId,
                     'label' => $row['tl_label'], 'label_lang' => $row['tl_lang'],
                     'title' => null, 'page_lang' => null,
-                    'slug' => null, 'descr' => null, 'score' => 0,
+                    'slug' => null, 'descr' => null,
+                    'score' => in_array((int)$tagId, $tagIds, true) ? 4 : 0,
                 ];
             }
             $tag = &$byTag[$tagId];

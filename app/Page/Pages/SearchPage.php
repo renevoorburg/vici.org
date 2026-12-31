@@ -61,8 +61,8 @@ class SearchPage extends PageRenderer
         $this->assign('total', count($ids));
         $this->assign('sites', $sites);
         $this->assignSiteResults($sites, $search->imagePathSql(), $search->tags);
-        $this->assign('tag_pages', $search->query !== '' && $page === 1
-            ? $this->tagRepo->searchThemePages($search->query, $session->getLanguageChain()) : []);
+        $this->assign('tag_pages', $page === 1
+            ? $this->tagRepo->searchThemePages($search->query, $session->getLanguageChain(), $search->tags) : []);
         $this->assign('search_filter', $search->queryString([]));
         $this->assign('unknown_filters', implode(', ', $search->unknown));
 
