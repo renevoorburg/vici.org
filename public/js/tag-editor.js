@@ -16,7 +16,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const submitBtn = form.querySelector('.tag-add-submit');
         const removeTitle = form.dataset.removeTitle || 'Remove tag';
         const createLabel = form.dataset.createLabel || '';
-        const addLi = document.querySelector('.pill-tag-add');
+        // only this row: a page can have more tag fields (the photo library)
+        const addLi = toggle.closest('.pill-tag-add');
+        const row = addLi.parentNode;
         const marked = new Set();   // existing tag ids pending removal
         const added = new Map();    // lowercased label → typed label, pending addition
         let timer = null;
@@ -52,7 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
         function findLinkedPill(label) {
             const lower = label.toLowerCase();
             let found = null;
-            document.querySelectorAll('.pill-tag[data-tag-id]').forEach(function (li) {
+            row.querySelectorAll('.pill-tag[data-tag-id]').forEach(function (li) {
                 const a = li.querySelector('a');
                 if (a && a.textContent.trim().toLowerCase() === lower) {
                     found = li;
@@ -94,86 +96,99 @@ document.addEventListener('DOMContentLoaded', function () {
                 updateSubmitVisibility();
                 input.focus();
             }));
-            addLi.parentNode.insertBefore(li, addLi);
+            row.insertBefore(li, addLi);
             updateSubmitVisibility();
             input.focus();
         }
 
         function open() {
-            toggle.hidden = true;
             toggle.setAttribute('aria-expanded', 'true');
             form.hidden = false;
             updateSubmitVisibility();
             input.focus();
-            document.querySelectorAll('.pill-tag[data-tag-id]').forEach(function (li) {
+            row.querySelectorAll('.pill-tag[data-tag-id]').forEach(function (li) {
                 li.appendChild(makeX(function () { toggleMark(li); }));
             });
+            // the counterpart of the form's reset event
+            form.dispatchEvent(new Event('tageditstart'));
+            suggest();
         }
         function close() {
             clearTimeout(timer);
             form.hidden = true;
-            toggle.hidden = false;
             toggle.setAttribute('aria-expanded', 'false');
             box.innerHTML = '';
             input.value = '';
             marked.clear();
             added.clear();
-            document.querySelectorAll('.pill-tag .tag-pill-remove').forEach(function (x) { x.remove(); });
-            document.querySelectorAll('.pill-tag.tag-pill--marked').forEach(function (li) {
+            row.querySelectorAll('.pill-tag .tag-pill-remove').forEach(function (x) { x.remove(); });
+            row.querySelectorAll('.pill-tag.tag-pill--marked').forEach(function (li) {
                 li.classList.remove('tag-pill--marked');
             });
-            document.querySelectorAll('.pill-tag--new').forEach(function (li) { li.remove(); });
+            row.querySelectorAll('.pill-tag--new').forEach(function (li) { li.remove(); });
         }
-        function suggest() {
+        let choices = null; // every tag, fetched once per page
+        async function suggest() {
             const q = input.value.trim();
-            if (q.length < 2) {
+            if (q.length === 1) {
                 box.innerHTML = '';
                 return;
             }
-            fetch('/api/tags?q=' + encodeURIComponent(q), {
-                headers: { 'Accept': 'application/json' }
-            }).then(function (r) { return r.json(); }).then(function (items) {
-                if (input.value.trim() !== q) return;
-                box.innerHTML = '';
-                items.forEach(function (item) {
-                    const row = document.createElement('div');
-                    row.className = 'tag-suggestion';
-                    row.setAttribute('role', 'option');
-                    row.dataset.label = item.tl_label;
-                    row.textContent = item.tl_label + ' (' + item.use_count + '×)'
-                        + (item.tl_lang && item.tl_lang !== window.sessionLanguage ? ' · ' + item.tl_lang : '');
-                    row.addEventListener('mousedown', function (e) {
-                        // keep focus in the input so the blur handler does not
-                        // clear the suggestions before the selection is applied
-                        e.preventDefault();
-                        addPill(item.tl_label);
-                    });
-                    box.appendChild(row);
-                });
-                // offer creating the typed label as a new tag — also when
-                // other labels are suggested, unless one matches exactly
-                // (labels are globally unique; "creating" that label would
-                // just link the existing tag anyway). Picking it makes a
-                // normal green pending pill; the create happens server-side.
-                const exact = items.some(function (item) {
-                    return item.tl_label.toLowerCase() === q.toLowerCase();
-                });
-                if (!exact && q.length > 2 && createLabel !== '') {
-                    const row = document.createElement('div');
-                    row.className = 'tag-suggestion tag-suggestion--create';
-                    row.setAttribute('role', 'option');
-                    row.dataset.label = q;
-                    row.textContent = '＋ ' + createLabel + ' "' + q + '"';
-                    row.addEventListener('mousedown', function (e) {
-                        e.preventDefault();
-                        addPill(q);
-                    });
-                    box.appendChild(row);
+            try {
+                if (q === '') {
+                    choices ??= await load('all');
                 }
-            }).catch(function () {});
+                const items = q === '' ? choices.filter(isFree) : await load('q=' + encodeURIComponent(q));
+                if (input.value.trim() === q && !form.hidden && document.activeElement === input) {
+                    showSuggestions(items, q);
+                }
+            } catch (error) {
+                // no suggestions; typing tries again
+            }
+        }
+        async function load(query) {
+            const response = await fetch('/api/tags?' + query + ('images' in form.dataset ? '&images' : ''), {headers: {'Accept': 'application/json'}});
+            if (!response.ok || response.redirected) {
+                throw new Error();
+            }
+            return response.json();
+        }
+        // not on the item yet, or marked for removal
+        function isFree(item) {
+            const pill = row.querySelector('.pill-tag[data-tag-id="' + item.tag_id + '"]');
+            return (!pill || marked.has(pill.dataset.tagId)) && !added.has(item.tl_label.toLowerCase());
+        }
+        function addSuggestion(label, text, className = '') {
+            const option = document.createElement('div');
+            option.className = 'tag-suggestion ' + className;
+            option.setAttribute('role', 'option');
+            option.dataset.label = label;
+            option.textContent = text;
+            option.addEventListener('mousedown', () => addPill(label));
+            box.appendChild(option);
+        }
+        function showSuggestions(items, q) {
+            box.innerHTML = '';
+            items.forEach(function (item, i) {
+                addSuggestion(item.tl_label, item.tl_label + ' (' + item.use_count + '×)'
+                    + (item.tl_lang && item.tl_lang !== window.sessionLanguage ? ' · ' + item.tl_lang : ''),
+                    q === '' && i > 0 && items[i - 1].recent && !item.recent ? 'tag-suggestion--rest' : '');
+            });
+            // offer creating the typed label as a new tag — also when
+            // other labels are suggested, unless one matches exactly
+            // (labels are globally unique; "creating" that label would
+            // just link the existing tag anyway). Picking it makes a
+            // normal green pending pill; the create happens server-side.
+            const exact = items.some(item => item.tl_label.toLowerCase() === q.toLowerCase());
+            if (!exact && q.length > 2 && createLabel !== '') {
+                addSuggestion(q, '＋ ' + createLabel + ' "' + q + '"', 'tag-suggestion--create');
+            }
+            box.scrollTop = 0;
+            box.scrollIntoView({block: 'nearest'});
         }
 
-        toggle.addEventListener('click', open);
+        // the pencil stays in view and also cancels
+        toggle.addEventListener('click', () => form.hidden ? open() : form.reset());
         form.addEventListener('reset', close);
         form.addEventListener('formdata', function (event) {
             // Used by native form submissions and the library's in-place save.
@@ -184,16 +199,21 @@ document.addEventListener('DOMContentLoaded', function () {
             clearTimeout(timer);
             timer = setTimeout(suggest, 300);
         });
+        // the list closes after a choice; a click opens it for the next one
+        input.addEventListener('click', suggest);
+        // keep the focus in the input: blur closes the list
+        box.addEventListener('mousedown', event => event.preventDefault());
         input.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 e.preventDefault();
                 form.reset();
             } else if (e.key === 'Enter') {
                 // the field is a picker, not a value — Enter selects the
-                // first suggestion instead of submitting the form
+                // first suggestion for what was typed instead of
+                // submitting the form
                 e.preventDefault();
                 const first = box.querySelector('.tag-suggestion');
-                if (first) addPill(first.dataset.label);
+                if (first && input.value.trim() !== '') addPill(first.dataset.label);
             }
         });
         input.addEventListener('blur', function () {

@@ -52,12 +52,15 @@ class IdentifierPage extends PageRenderer
         $identifierRepo = new IdentifierRepository($session->getDBConnector());
         $lang = $session->getLanguage();
         $base = rtrim($session->getViciBase(), '/');
-        $canonicalUrl = $base . '/identifier/' . rawurlencode($type->key);
+        $ids = $siteRepo->findIdsByIdentifierType($type->id);
+        $pageUrl = fn(int $number) => '/identifier/' . rawurlencode($type->key) . ($number > 1 ? '?page=' . $number : '');
+        $page = $this->assignPager(count($ids), $pageUrl);
+        $offset = ($page - 1) * self::PAGE_SIZE;
+        $sites = $siteRepo->findByIds(array_slice($ids, $offset, self::PAGE_SIZE));
+        $canonicalUrl = $base . $pageUrl($page);
 
         $pageTitle = $type->key;
         $intro = $session->translator->get('The map below shows the places carrying this identifier.');
-        $sites = $siteRepo->findByIdentifierType($type->id);
-        $this->limitSiteList($sites);
         $metaDescription = mb_strimwidth($pageTitle . ' — ' . $intro, 0, 160, '');
         $imagePath = $identifierRepo->getRepresentativeImage($type->id);
         $ogImage = $imagePath !== null ? 'https://images.vici.org/crop/w1200xh630' . $imagePath : null;
@@ -83,14 +86,14 @@ class IdentifierPage extends PageRenderer
                     : $site->defaultTitle;
                 $itemList[] = [
                     '@type' => 'ListItem',
-                    'position' => $pos + 1,
+                    'position' => $offset + $pos + 1,
                     'url' => $base . '/vici/' . $site->id,
                     'name' => $siteTitle,
                 ];
             }
             $jsonLd['mainEntity'] = [
                 '@type' => 'ItemList',
-                'numberOfItems' => count($sites),
+                'numberOfItems' => count($ids),
                 'itemListElement' => $itemList,
             ];
         }
@@ -101,6 +104,7 @@ class IdentifierPage extends PageRenderer
         $this->assign('identifier_title', $pageTitle);
         $this->assign('identifier_descr', $intro);
         $this->assign('identifier_sites', $sites);
+        $this->assign('total', count($ids));
         $this->assignSiteResults($sites);
         $this->assign('identifier_sites_heading', $session->translator->get('Places with this identifier'));
         $this->assign('identifier_no_sites', $session->translator->get('No published places carry this identifier.'));

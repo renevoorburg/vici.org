@@ -85,19 +85,27 @@ $client = new Aws\S3\S3Client([
 $bucket = $_ENV['S3_BUCKET'];
 
 echo "Scanning {$sourceRoot}…\n";
-$paths = [];
+$paths = $dotfiles = [];
 foreach ($roots as $root) {
     $it = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)
     );
     foreach ($it as $file) {
-        if ($file->isFile() && !str_starts_with($file->getFilename(), '.')) {
+        if (!$file->isFile()) {
+            continue;
+        }
+        if (str_starts_with($file->getFilename(), '.')) {
+            $dotfiles[] = $file->getPathname();
+        } else {
             $paths[] = $file->getPathname();
         }
     }
 }
 $total = count($paths);
 echo "{$total} candidate files\n";
+if ($dotfiles) {
+    fwrite(STDERR, count($dotfiles) . " files starting with a dot are NOT synced:\n  " . implode("\n  ", $dotfiles) . "\n");
+}
 
 // prefetch existing keys: one paginated listing is much faster than a
 // HEAD request per file

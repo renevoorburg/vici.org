@@ -16,8 +16,99 @@
 
     const selected = () => cards.filter((card, i) => checks[i].checked);
     const pending = () => selected().filter(card => !card.dataset.links.split(',').includes(String(target.id)));
+
+    // Tags of the selection: blue ones are on it, red ones will be removed,
+    // green ones (the picker) added. Green ones stay chosen until removed.
+    const MAX_TAGS = 20;
+    const tagSelection = $('#tag-picker');
+    const tagPicker = tagSelection.pickers[0];
+    const tagButton = $('#tag-photos');
+    const tagError = $('#panel-tags .vici-error');
+    const tagRow = tagSelection.querySelector('.search-tags');
+    const tagLabels = new Map(tagPicker.options.map(tag => [tag.id, tag.label]));
+    const marked = new Set();
+    let allTags = false;
+    const tagsOf = card => card.dataset.tags.split(',').filter(Boolean);
+    const chosenTags = () => tagPicker.slugs().map(slug => tagPicker.options.find(tag => tag.slug === slug));
+    const toTag = () => {
+        const ids = chosenTags().map(tag => tag.id);
+        return selected().filter(card => {
+            const own = tagsOf(card);
+            return ids.some(id => !own.includes(id)) || own.some(id => marked.has(id));
+        });
+    };
+    function showSelectionTags() {
+        const counts = new Map();
+        selected().forEach(card => tagsOf(card).forEach(id => counts.set(id, (counts.get(id) || 0) + 1)));
+        const chosen = chosenTags().map(tag => tag.id);
+        // a mark counts only for what is in view: on the selection and not chosen
+        marked.forEach(id => { if (!counts.has(id) || chosen.includes(id)) marked.delete(id); });
+        const own = [...counts].filter(([id]) => tagLabels.has(id) && !chosen.includes(id))
+            .sort(([a, m], [b, n]) => n - m || tagLabels.get(a).localeCompare(tagLabels.get(b)));
+        const pills = own.slice(0, allTags ? own.length : MAX_TAGS).map(([id, count]) => {
+            const pill = document.createElement('li');
+            pill.className = 'pill-tag selection-tag' + (marked.has(id) ? ' tag-pill--marked' : '');
+            pill.dataset.tagId = id;
+            const name = document.createElement('span');
+            name.textContent = tagLabels.get(id);
+            const number = document.createElement('span');
+            number.className = 'image-tag-count';
+            number.textContent = count;
+            const x = document.createElement('button');
+            x.type = 'button';
+            x.className = 'tag-pill-remove';
+            x.textContent = '\u00d7';
+            x.title = marked.has(id) ? library.keepTag : library.removeFrom;
+            x.setAttribute('aria-label', `${x.title}: ${tagLabels.get(id)}`);
+            x.addEventListener('click', () => {
+                if (!marked.delete(id)) marked.add(id);
+                update();
+                tagRow.querySelector(`[data-tag-id="${id}"] button`).focus();
+            });
+            pill.append(name, number, x);
+            return pill;
+        });
+        if (own.length > pills.length) {
+            const more = document.createElement('li');
+            more.className = 'selection-tag';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'tag-pill-remove';
+            button.textContent = `+${own.length - pills.length}`;
+            button.title = library.allTags;
+            button.setAttribute('aria-label', library.allTags);
+            button.addEventListener('click', () => {
+                allTags = true;
+                update();
+                tagRow.querySelectorAll('.selection-tag button')[MAX_TAGS].focus();
+            });
+            more.append(button);
+            pills.push(more);
+        }
+        tagRow.querySelectorAll('.selection-tag').forEach(pill => pill.remove());
+        tagRow.prepend(...pills);
+    }
+    async function saveTags(params) {
+        const body = new URLSearchParams({csrf_token: library.csrf, ...params});
+        const response = await fetch('/api/bulk-image-tags', {method: 'POST', body});
+        if (!response.ok || response.redirected) {
+            throw new Error(response.status === 409 ? library.changed : library.failed);
+        }
+        return response.json();
+    }
+    function finish(message) {
+        sessionStorage.setItem('library-feedback', JSON.stringify(message));
+        location.reload();
+    }
+
     function update() {
         const count = selected().length;
+        showSelectionTags();
+        $('#tagged-count').textContent = count ? `(${count})` : '';
+        const tagging = toTag().length;
+        tagButton.disabled = !tagging;
+        tagButton.querySelector('span').textContent = tagging ? `(${tagging})`
+            : count && chosenTags().length ? library.sameTags : '';
         if (all) {
             all.checked = count === cards.length;
             all.indeterminate = count > 0 && !all.checked;
@@ -27,6 +118,51 @@
         review.disabled = !target || !added;
         review.querySelector('span').textContent = added ? `(${added})` : count ? library.same : '';
     }
+
+    for (const id of JSON.parse(sessionStorage.getItem('library-tags')) || []) {
+        const tag = tagPicker.options.find(option => option.id === id);
+        if (tag) tagPicker.add(tag, false);
+    }
+    tagSelection.addEventListener('pickerchange', () => {
+        sessionStorage.setItem('library-tags', JSON.stringify(chosenTags().map(tag => tag.id)));
+        update();
+    });
+    tagSelection.addEventListener('submit', e => e.preventDefault());
+    tagButton.addEventListener('click', async () => {
+        tagButton.disabled = true;
+        tagError.textContent = '';
+        const chosen = chosenTags();
+        const params = {action: 'change', images: toTag().map(card => card.dataset.id).join(',')};
+        if (chosen.length) params.add = chosen.map(tag => tag.id).join(',');
+        if (marked.size) params.remove = [...marked].join(',');
+        try {
+            const {images, undo} = await saveTags(params);
+            const names = [...chosen.map(tag => `+ ${tag.label}`), ...[...marked].map(id => `− ${tagLabels.get(id)}`)];
+            finish({text: `${library.tagged}: ${images} (${names.join(', ')})`, undo: images ? undo : null});
+        } catch (error) {
+            tagError.textContent = error.message === library.changed ? library.changed : library.failed;
+            update();
+        }
+    });
+
+    const tabs = [...document.querySelectorAll('.library-tabs [role=tab]')];
+    function openTab(tab) {
+        for (const other of tabs) {
+            other.setAttribute('aria-selected', String(other === tab));
+            other.tabIndex = other === tab ? 0 : -1;
+            $('#' + other.getAttribute('aria-controls')).hidden = other !== tab;
+        }
+        sessionStorage.setItem('library-tab', tab.id);
+    }
+    tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => openTab(tab));
+        tab.addEventListener('keydown', e => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            openTab(tabs[1 - i]);
+            tabs[1 - i].focus();
+        });
+    });
+    openTab(tabs.find(tab => tab.id === sessionStorage.getItem('library-tab')) || tabs[0]);
 
     all?.addEventListener('change', () => {
         checks.forEach(box => box.checked = all.checked);
@@ -98,7 +234,7 @@
         $('#preview .close-dialog').disabled = editing;
         tagStatus.textContent = '';
     }
-    $('#tag-add-toggle').addEventListener('click', () => editingTags(true));
+    tagForm.addEventListener('tageditstart', () => editingTags(true));
     tagForm.addEventListener('reset', () => editingTags(false));
     tagForm.addEventListener('submit', async e => {
         e.preventDefault();
@@ -111,6 +247,9 @@
             const items = await response.json();
             tagForm.reset();
             showTags(items);
+            items.forEach(item => tagLabels.set(String(item.ptl_tag), item.label));
+            cards[index].dataset.tags = items.map(item => item.ptl_tag).join(',');
+            update();
             tagStatus.textContent = '✓';
         } catch {
             tagStatus.textContent = library.failed;
@@ -257,7 +396,7 @@
     }
     function choose(site) {
         target = site;
-        $('#target-site').replaceChildren(site ? placeLink(site) : instruction);
+        $('#target-site').replaceChildren(site ? placeLink(site) : document.createTextNode(instruction));
         renderMarkers();
         update();
     }
@@ -354,29 +493,6 @@
         }
     }
 
-    const feedback = $('#library-message');
-    const saved = JSON.parse(sessionStorage.getItem('library-feedback'));
-    if (saved) {
-        feedback.textContent = saved.text;
-        feedback.hidden = false;
-        sessionStorage.removeItem('library-feedback');
-    }
-    if (saved?.ids) {
-        const undo = document.createElement('button');
-        undo.textContent = library.undo;
-        undo.onclick = async () => {
-            undo.disabled = true;
-            try {
-                const result = await unlink(saved.site, saved.ids);
-                sessionStorage.setItem('library-feedback', JSON.stringify({text: `${library.undone}: ${result.removed}`}));
-                location.reload();
-            } catch (e) {
-                undo.disabled = false;
-                window.alert(e.message === library.changed ? library.changed : library.failed);
-            }
-        };
-        feedback.append(' ', undo);
-    }
     review.onclick = () => {
         $('#confirm-summary').textContent = `${pending().length} → ${title(target)}`;
         $('#confirm-link .vici-error').textContent = '';
@@ -392,11 +508,10 @@
         for (const card of linking) body.set(`selected[${card.dataset.id}]`,card.dataset.links);
         try {
             const result = await request({}, {method:'POST', body});
-            sessionStorage.setItem('library-feedback', JSON.stringify({
+            finish({
                 text: `${library.done}: ${result.added} → ${title(target)}`,
                 site: target.id, ids: linking.map(card => card.dataset.id)
-            }));
-            location.reload();
+            });
         } catch (e) {
             $('#confirm-link .vici-error').textContent = e.message === library.changed ? library.changed : library.failed;
             save.disabled = false;
@@ -404,4 +519,34 @@
         }
     };
     update();
+
+    const feedback = $('#library-message');
+    const saved = JSON.parse(sessionStorage.getItem('library-feedback'));
+    if (saved) {
+        feedback.textContent = saved.text;
+        feedback.hidden = false;
+        sessionStorage.removeItem('library-feedback');
+    }
+    if (saved?.ids || saved?.undo) {
+        const undo = document.createElement('button');
+        undo.textContent = library.undo;
+        undo.onclick = async () => {
+            undo.disabled = true;
+            try {
+                if (saved.ids) {
+                    const result = await unlink(saved.site, saved.ids);
+                    finish({text: `${library.undone}: ${result.removed}`});
+                } else {
+                    await saveTags({action: 'undo', token: saved.undo});
+                    finish({text: library.tagsUndone});
+                }
+            } catch (e) {
+                undo.disabled = false;
+                window.alert(e.message === library.changed ? library.changed : library.failed);
+            }
+        };
+        // no strings in append() and the like: some browser extensions
+        // intercept those and expect an element
+        feedback.append(undo);
+    }
 })();

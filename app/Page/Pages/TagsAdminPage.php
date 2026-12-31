@@ -16,7 +16,7 @@ use Vici\I18n\Translator;
  * that have no links. Trusted users additionally manage the strict mode
  * toggle (tag_img_strict). Admins additionally manage slugs, theme
  * texts, the visibility toggle, predicate/object, homepage promotion,
- * bulk image tagging, merge and delete.
+ * bulk tagging of images and places, merge and delete.
  */
 class TagsAdminPage extends PageRenderer
 {
@@ -122,6 +122,12 @@ class TagsAdminPage extends PageRenderer
             $this->assign('use_count', $repo->getUseCount($tagId));
             if ($this->getTemplateVars('is_admin')) {
                 $this->assign('taggable_images', $repo->countSiteImagesWithoutTag($tagId));
+                $options = $repo->getSearchOptions($session->getLanguageChain());
+                $this->assign('tag_name', $options[$tagId]['label'] ?? '#' . $tagId);
+                unset($options[$tagId]);
+                $this->assign('merge_groups', [$this->filterGroup('merge_into', 'choose tag', [], [], true)]);
+                $this->assign('filter_options', ['search-tags' => $options]);
+                $this->assign('taggable_sites', $repo->countImageSitesWithoutTag($tagId));
             }
         } else {
             $this->assign('tag_id', 0);
@@ -255,11 +261,20 @@ class TagsAdminPage extends PageRenderer
                     $repo->linkAllSiteImages($tagId, $userId);
                     return null;
 
+                case 'tag_all_sites':
+                    if (!$isAdmin) {
+                        return $this->translator->get('Only admins can tag all places.');
+                    }
+                    $repo->linkAllImageSites($tagId, $userId);
+                    return null;
+
                 case 'merge':
                     if (!$isAdmin) {
                         return $this->translator->get('Only admins can merge tags.');
                     }
-                    $into = (int)($_POST['merge_into'] ?? 0);
+                    $value = ($_POST['merge_into'] ?? '') ?: ($_POST['add-merge_into'] ?? '');
+                    $into = is_string($value) ? (int)$repo->findTag(trim($value)) : 0;
+                    $_POST['merge_into'] = $into;
                     if ($into <= 0 || $into === $tagId || $repo->getTag($into) === null) {
                         return $this->translator->get('Unknown target tag for merge.');
                     }

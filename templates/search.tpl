@@ -27,33 +27,8 @@
                             </select>
                             <button type="submit">{$search_submit|default:"search"}</button>
                         </div>
-                        {foreach $filter_groups as $group}
-                        <ul class="identifier-list search-tags" data-target="{$group.target}" data-options="{$group.list}" data-label="{$group.label|escape}" data-pill="{$group.pill}{if $group.excludes} search-chip--not{/if}">
-                            {foreach $group.chips as $chip}
-                            <li class="{$group.pill}{if $group.excludes} search-chip--not{/if}" data-slug="{$chip.slug|escape}" title="{$group.label|escape}: {$chip.label|escape}">
-                                <span class="visually-hidden">{$group.label|escape}: </span>{$chip.label|escape}
-                                <a class="tag-pill-remove" href="{$chip.remove_url|escape}" title="{$search_remove_filter|default:"Remove filter"|escape}" aria-label="{$search_remove_filter|default:"Remove filter"|escape}: {$chip.label|escape}">&times;</a>
-                            </li>
-                            {/foreach}
-                            <li class="pill-tag-add">
-                                <details class="search-add">
-                                    <summary class="tag-add-toggle{if $group.excludes} search-toggle--not{/if}">{if $group.excludes}−{else}+{/if} {$group.label|escape}</summary>
-                                    <div class="tag-add-form">
-                                        <input type="text" name="add-{$group.target}" class="tag-add-input" list="{$group.list}" autocomplete="off" maxlength="63" placeholder="{$group.placeholder|escape}" aria-label="{$group.label|escape}">
-                                        <div class="tag-add-suggestions" id="suggest-{$group.target}" role="listbox"></div>
-                                    </div>
-                                </details>
-                                <input type="hidden" name="{$group.target}" value="{$group.value|escape}">
-                            </li>
-                        </ul>
-                        {/foreach}
-                        {foreach $filter_options as $id => $options}
-                        <datalist id="{$id}">
-                            {foreach $options as $option}
-                            <option value="{$option.label|escape}" data-slug="{$option.slug|escape}"></option>
-                            {/foreach}
-                        </datalist>
-                        {/foreach}
+                        {include file="include/filter_groups.tpl" groups=$filter_groups}
+                        {include file="include/filter_options.tpl"}
                     </form>
                     {if !empty($unknown_filters)}<p class="vici-error" role="status">{$search_unknown|default:"Unknown filter"}: {$unknown_filters|escape}</p>{/if}
                 </div>
@@ -61,13 +36,21 @@
             {if $total > 0}<div id="map"></div>{/if}
             <div class="tagpage-results" id="results">
                 {if !empty($tag_pages)}
-                <div class="sitelist search-themes">
+                <div class="search-themes">
                     <h2>{$search_tagpages_label|default:"Theme pages"}</h2>
-                    <ul>
+                    <ul class="site-results">
                         {foreach $tag_pages as $tp}
                         <li>
-                            <a href="/tag/{$tp.slug|escape:'url'}">{$tp.display|escape}</a>{if $tp.display_lang ne $sessionLanguage} <span class="tag-lang">({$tp.display_lang})</span>{/if}
-                            {if $tp.descr}<span class="toponym">{$tp.descr|escape}</span>{/if}
+                            <div class="site-result">
+                                <span class="marker-icon marker-icon--tag" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
+                                <div class="site-result-text">
+                                    <h3><a href="/tag/{$tp.slug|escape:'url'}">{$tp.display|escape}</a>{if $tp.display_lang ne $sessionLanguage} <span class="tag-lang">({$tp.display_lang})</span>{/if}</h3>
+                                    {if $tp.descr}<p>{$tp.descr|escape}</p>{/if}
+                                </div>
+                                {if $tp.img}
+                                <a href="/tag/{$tp.slug|escape:'url'}" class="site-result-photo" tabindex="-1" aria-hidden="true"><img src="https://images.vici.org/crop/w220xh124{$tp.img|escape}" width="220" height="124" loading="lazy" alt=""></a>
+                                {/if}
+                            </div>
                         </li>
                         {/foreach}
                     </ul>
@@ -77,16 +60,7 @@
                 <h2>{$search_results_label|default:"Found places"} ({$total})</h2>
                 {if $page_count > 1}<p class="vici-hint">{$range_label|escape}</p>{/if}
                 {include file="include/site_results.tpl" sites=$sites}
-                {if $page_count > 1}
-                <nav class="pager" aria-label="{$search_pages_label|default:"Result pages"}">
-                    {if $prev_url}<a href="{$prev_url|escape}" rel="prev">‹ {$search_prev|default:"Previous"}</a>{/if}
-                    {foreach $pages as $p}
-                    {if $p.gap}<span class="pager-gap">…</span>{/if}
-                    <a href="{$p.url|escape}"{if $p.number == $page} aria-current="page"{/if}>{$p.number}</a>
-                    {/foreach}
-                    {if $next_url}<a href="{$next_url|escape}" rel="next">{$search_next|default:"Next"} ›</a>{/if}
-                </nav>
-                {/if}
+                {include file="include/pager.tpl"}
                 {elseif $is_search}
                 <p class="vici-hint">{$search_none|default:"No places found"}</p>
                 {else}

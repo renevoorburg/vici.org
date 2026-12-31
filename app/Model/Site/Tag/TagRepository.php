@@ -52,21 +52,23 @@ class TagRepository
      * most-used first. One row per tag — when a tag matches in several
      * languages the label in $lang wins, otherwise the alphabetically
      * first matching label. tl_lang is included so the UI can mark
-     * labels in a foreign language.
+     * labels in a foreign language. use_count is the number of images or
+     * places with the tag, whichever is being tagged.
      */
-    public function suggest(string $prefix, string $lang, int $limit = 10): array
+    public function suggest(string $prefix, string $lang, bool $forImages, int $limit = 10): array
     {
+        $links = $forImages ? 'img_tag_lnk l ON l.itl_tag' : 'pnt_tag_lnk l ON l.ptl_tag';
+        $linked = $forImages ? 'l.itl_img' : 'l.ptl_pnt';
         $stmt = $this->db->prepare(
             "SELECT tl_label, tl_lang, use_count FROM (
                  SELECT tl.tl_label, tl.tl_lang,
-                        COUNT(DISTINCT l.ptl_pnt) + COUNT(DISTINCT i.itl_img) AS use_count,
+                        COUNT($linked) AS use_count,
                         ROW_NUMBER() OVER (
                             PARTITION BY tl.tl_tag
                             ORDER BY (tl.tl_lang = :lang) DESC, tl.tl_label
                         ) AS pref
                  FROM tag_labels tl
-                 LEFT JOIN pnt_tag_lnk l ON l.ptl_tag = tl.tl_tag
-                 LEFT JOIN img_tag_lnk i ON i.itl_tag = tl.tl_tag
+                 LEFT JOIN $links = tl.tl_tag
                  WHERE tl.tl_label LIKE :prefix
                  GROUP BY tl.tl_tag, tl.tl_label, tl.tl_lang
              ) ranked
@@ -102,6 +104,17 @@ class TagRepository
         $stmt->execute(['label' => $label]);
         $tagId = $stmt->fetchColumn();
         return $tagId ? (int)$tagId : null;
+    }
+
+    /** The tag meant by an id, a slug or a label in any language; an id need not exist. */
+    public function findTag(string $value): ?int
+    {
+        // slugs are never all digits (TAGS.md), so numbers are always ids
+        if (ctype_digit($value)) {
+            return (int)$value;
+        }
+        $row = $this->resolveSlug($value);
+        return $row !== null ? (int)$row['tl_tag'] : $this->findTagByLabel($value);
     }
 
     private function insertLabel(int $tagId, string $lang, string $label, ?string $descr = null): void
@@ -233,6 +246,71 @@ class TagRepository
         return $changed;
     }
 
+    /** @return int[] tags this user gave to places and images, the last used first */
+    public function getRecentTags(int $userId, int $limit = 10): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tag FROM (
+                 SELECT itl_tag AS tag, MAX(itl_added) AS used FROM img_tag_lnk WHERE itl_user = ? GROUP BY itl_tag
+                 UNION ALL
+                 SELECT ptl_tag, MAX(ptl_added) FROM pnt_tag_lnk WHERE ptl_user = ? GROUP BY ptl_tag
+             ) recent GROUP BY tag ORDER BY MAX(used) DESC, tag LIMIT $limit"
+        );
+        $stmt->execute([$userId, $userId]);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /**
+     * Every tag for the tag editor, before anything is typed: the ones this
+     * user last used first, then the others by label. Rows as in suggest().
+     */
+    public function getEditorChoices(array $langChain, int $userId, bool $forImages): array
+    {
+        $counts = $this->db->query($forImages
+            ? 'SELECT itl_tag, COUNT(*) FROM img_tag_lnk GROUP BY itl_tag'
+            : 'SELECT ptl_tag, COUNT(*) FROM pnt_tag_lnk GROUP BY ptl_tag'
+        )->fetchAll(PDO::FETCH_KEY_PAIR);
+        $options = $this->getSearchOptions($langChain);
+        $recent = array_filter($this->getRecentTags($userId), fn($id) => isset($options[$id]));
+        $choices = [];
+        foreach ([...$recent, ...array_diff(array_keys($options), $recent)] as $id) {
+            $choices[] = [
+                'tag_id' => $id,
+                'tl_label' => $options[$id]['label'],
+                'tl_lang' => $options[$id]['lang'],
+                'use_count' => (int)($counts[$id] ?? 0),
+                'recent' => in_array($id, $recent, true),
+            ];
+        }
+        return $choices;
+    }
+
+    /**
+     * In how many of these places each tag occurs, by the rule of the tag
+     * filter: on the place or on a visible image.
+     *
+     * @param int[]|null $siteIds null for all published places
+     * @return array<int, int> number of places by tag id
+     */
+    public function countForSites(?array $siteIds): array
+    {
+        if ($siteIds === []) {
+            return [];
+        }
+        $sites = $siteIds === null ? 'SELECT pnt_id FROM points WHERE pnt_hide = 0'
+            : implode(',', array_map('intval', $siteIds));
+        return $this->db->query(
+            "SELECT tag_id, COUNT(*) FROM (
+                 SELECT ptl_tag AS tag_id, ptl_pnt AS site_id FROM pnt_tag_lnk WHERE ptl_pnt IN ($sites)
+                 UNION
+                 SELECT itl_tag, pil_pnt FROM img_tag_lnk
+                 JOIN images ON img_id = itl_img AND img_hide = 0 AND img_path <> ''
+                 JOIN pnt_img_lnk ON pil_img = img_id
+                 WHERE pil_pnt IN ($sites)
+             ) site_tags GROUP BY tag_id"
+        )->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+
     public function linkToImage(int $tagId, int $imgId, int $userId): void
     {
         $this->db->prepare(
@@ -245,6 +323,78 @@ class TagRepository
         $this->db->prepare(
             "DELETE FROM img_tag_lnk WHERE itl_tag = :tag AND itl_img = :img"
         )->execute(['tag' => $tagId, 'img' => $imgId]);
+    }
+
+    /**
+     * Give all these images some tags and take others away. Throws a
+     * DomainException when an image or added tag is no longer available.
+     *
+     * @return array{added: array<int, int[]>, removed: list<array>} what
+     *   really changed: new links as image ids by tag id, and removed rows
+     */
+    public function changeImageTags(array $add, array $remove, array $imageIds, int $userId): array
+    {
+        $images = implode(',', array_map('intval', $imageIds));
+        $tags = implode(',', array_map('intval', $add));
+        $this->db->beginTransaction();
+        try {
+            $available = fn(string $sql, array $ids) =>
+                count($this->db->query($sql)->fetchAll(PDO::FETCH_COLUMN)) === count($ids);
+            if (!$available("SELECT img_id FROM images WHERE img_id IN ($images) AND img_hide = 0 FOR UPDATE", $imageIds)
+                || ($add && !$available("SELECT tag_id FROM tags WHERE tag_id IN ($tags) FOR UPDATE", $add))) {
+                throw new \DomainException('Image or tag unavailable');
+            }
+            $removed = [];
+            if ($remove) {
+                $links = 'FROM img_tag_lnk WHERE itl_img IN (' . $images . ') AND itl_tag IN ('
+                    . implode(',', array_map('intval', $remove)) . ')';
+                $removed = $this->db->query("SELECT itl_tag, itl_img, itl_user, itl_added $links FOR UPDATE")
+                    ->fetchAll(PDO::FETCH_ASSOC);
+                $this->db->query("DELETE $links");
+            }
+            $insert = $this->db->prepare('INSERT IGNORE INTO img_tag_lnk (itl_tag, itl_img, itl_user) VALUES (?, ?, ?)');
+            $added = [];
+            foreach ($add as $tagId) {
+                foreach ($imageIds as $imageId) {
+                    $insert->execute([$tagId, $imageId, $userId]);
+                    if ($insert->rowCount() === 1) {
+                        $added[$tagId][] = $imageId;
+                    }
+                }
+            }
+            $this->db->commit();
+            return ['added' => $added, 'removed' => $removed];
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Undo changeImageTags(), given its result: new links go as far as this
+     * user made them, removed ones return with their original user and date.
+     */
+    public function undoImageTags(array $change, int $userId): void
+    {
+        $this->db->beginTransaction();
+        try {
+            foreach ($change['added'] as $tagId => $imageIds) {
+                $this->db->prepare('DELETE FROM img_tag_lnk WHERE itl_tag = ? AND itl_user = ?
+                    AND itl_img IN (' . implode(',', array_map('intval', $imageIds)) . ')')->execute([$tagId, $userId]);
+            }
+            // a tag or image may have been deleted in the meantime
+            $restore = $this->db->prepare(
+                'INSERT IGNORE INTO img_tag_lnk (itl_tag, itl_img, itl_user, itl_added)
+                 SELECT tag_id, img_id, ?, ? FROM tags JOIN images WHERE tag_id = ? AND img_id = ?'
+            );
+            foreach ($change['removed'] as $row) {
+                $restore->execute([$row['itl_user'], $row['itl_added'], $row['itl_tag'], $row['itl_img']]);
+            }
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
     }
 
     /**
@@ -281,6 +431,37 @@ class TagRepository
         return $stmt->rowCount();
     }
 
+    /** Published places without the tag that have a visible image with it. */
+    private const IMAGE_SITES_WITHOUT_TAG = "
+        FROM img_tag_lnk it
+        JOIN images i ON i.img_id = it.itl_img AND i.img_hide = 0 AND i.img_path <> ''
+        JOIN pnt_img_lnk l ON l.pil_img = it.itl_img
+        JOIN points p ON p.pnt_id = l.pil_pnt AND p.pnt_hide = 0
+        LEFT JOIN pnt_tag_lnk pt ON pt.ptl_pnt = p.pnt_id AND pt.ptl_tag = it.itl_tag
+        WHERE it.itl_tag = :tag AND pt.ptl_pnt IS NULL";
+
+    /** The candidates for linkAllImageSites(). */
+    public function countImageSitesWithoutTag(int $tagId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(DISTINCT p.pnt_id)' . self::IMAGE_SITES_WITHOUT_TAG);
+        $stmt->execute(['tag' => $tagId]);
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * Admin bulk action, the reverse of linkAllSiteImages(): gives the tag
+     * to the places of its images. Returns the number of links added.
+     */
+    public function linkAllImageSites(int $tagId, int $userId): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT IGNORE INTO pnt_tag_lnk (ptl_tag, ptl_pnt, ptl_user)
+             SELECT DISTINCT it.itl_tag, p.pnt_id, :user' . self::IMAGE_SITES_WITHOUT_TAG
+        );
+        $stmt->execute(['tag' => $tagId, 'user' => $userId]);
+        return $stmt->rowCount();
+    }
+
     /**
      * Tags linked to a site, for the pills on the detail page.
      */
@@ -295,6 +476,28 @@ class TagRepository
     public function getForImage(int $imgId, array $langChain): array
     {
         return $this->getForLinkTable('img_tag_lnk', 'itl_tag', 'itl_img', $imgId, $langChain);
+    }
+
+    /**
+     * Tags of a set of images, most used first. Each pill has the ids of
+     * the images that carry it in 'images'.
+     */
+    public function getForImages(array $imageIds, array $langChain): array
+    {
+        if ($imageIds === []) {
+            return [];
+        }
+        $list = implode(',', array_map('intval', $imageIds));
+        $images = [];
+        foreach ($this->db->query("SELECT DISTINCT itl_tag, itl_img FROM img_tag_lnk WHERE itl_img IN ($list)")->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $images[(int)$row['itl_tag']][] = (int)$row['itl_img'];
+        }
+        $pills = [];
+        foreach ($this->getPillsForTags(array_keys($images), $langChain) as $tagId => $pill) {
+            $pills[] = $pill + ['images' => $images[$tagId]];
+        }
+        usort($pills, fn($a, $b) => count($b['images']) <=> count($a['images']) ?: strcasecmp($a['label'], $b['label']));
+        return $pills;
     }
 
     /**
@@ -385,8 +588,7 @@ class TagRepository
 
     /**
      * Pills for a list of sites, keyed by site id: tags on the site itself
-     * first, then those of its visible images. Strict tags only count when
-     * they are on the site, as in the tag filter.
+     * first, then those of its visible images.
      */
     public function getPillsForSites(array $siteIds, array $langChain): array
     {
@@ -403,7 +605,6 @@ class TagRepository
                  FROM pnt_img_lnk
                  JOIN images ON img_id = pil_img AND img_hide = 0 AND img_path <> ''
                  JOIN img_tag_lnk ON itl_img = img_id
-                 JOIN tags t ON t.tag_id = itl_tag AND t.tag_img_strict = 0
                  WHERE pil_pnt IN ($list)
              ) site_tags GROUP BY site_id, tag_id"
         )->fetchAll(PDO::FETCH_ASSOC);
@@ -422,7 +623,8 @@ class TagRepository
 
     /**
      * Every tag with its preferred label and slug, by tag id and sorted by
-     * label: the choices of the search filters.
+     * label: the choices of the search filters. aliases has the labels in
+     * the other languages, so a tag can be found in any of them.
      */
     public function getSearchOptions(array $langChain): array
     {
@@ -436,8 +638,12 @@ class TagRepository
         $options = [];
         foreach ($byTag as $tagId => $labels) {
             $withSlug = array_filter($labels, fn($l) => (string)$l['tl_slug'] !== '');
+            $preferred = $this->preferredRow($labels, $langChain);
+            $label = $preferred['tl_label'];
             $options[$tagId] = [
-                'label' => $this->preferredRow($labels, $langChain)['tl_label'],
+                'label' => $label,
+                'lang' => $preferred['tl_lang'],
+                'aliases' => array_values(array_diff(array_unique(array_column($labels, 'tl_label')), [$label])),
                 'slug' => $this->preferredRow($withSlug, $langChain)['tl_slug'] ?? (string)$tagId,
             ];
         }
@@ -484,7 +690,8 @@ class TagRepository
      * theme page, and display is that page's heading (tl_title or, when
      * unset, its own label) — so the result reads like the page it links
      * to. display_lang is the page's language, for marking. Tags without
-     * any theme page are left out. Scored: exact label match beats
+     * any theme page are left out; img is the banner photo of the page.
+     * Scored: exact label match beats
      * prefix match, which beats substring match.
      */
     public function searchThemePages(string $q, array $langChain, int $limit = 5): array
@@ -514,6 +721,7 @@ class TagRepository
             $tagId = $row['tl_tag'];
             if (!isset($byTag[$tagId])) {
                 $byTag[$tagId] = [
+                    'tag_id' => (int)$tagId,
                     'label' => $row['tl_label'], 'label_lang' => $row['tl_lang'],
                     'title' => null, 'page_lang' => null,
                     'slug' => null, 'descr' => null, 'score' => 0,
@@ -543,7 +751,8 @@ class TagRepository
         }, array_filter($byTag, fn($t) => $t['slug'] !== null));
         usort($pages, fn($a, $b) =>
             $b['score'] <=> $a['score'] ?: strcasecmp($a['display'], $b['display']));
-        return array_slice(array_values($pages), 0, $limit);
+        return array_map(fn($t) => $t + ['img' => $this->getRepresentativeImage($t['tag_id'])],
+            array_slice($pages, 0, $limit));
     }
 
     /**

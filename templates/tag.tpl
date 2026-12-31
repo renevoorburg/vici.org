@@ -56,13 +56,14 @@
             <p class="tag-hint"><strong>{$tag_hint_lead|escape}</strong> <span class="tag-hint-pencil" aria-hidden="true">✎</span> {$tag_hint_pre|escape} <span class="tag-hint-pill">{$tag_pill_label|escape}</span></p>
             {/if}
             {if $tag_is_auto}
-            <div class="tagpage-results">
-                {if $tag_sites->count() > 0}
+            <div class="tagpage-results" id="results">
+                {if $total > 0}
                 <div class="site-list">
-                    <h2>{$tag_sites_heading|default:"Places with this tag"} ({$tag_sites->count()}{if !empty($site_list_notice)}+{/if})</h2>
+                    <h2>{$tag_sites_heading|default:"Places with this tag"} ({$total})</h2>
                     {if !empty($tag_sites_note)}<p class="vici-hint">{$tag_sites_note|escape}</p>{/if}
-                    {if !empty($site_list_notice)}<p class="vici-hint">{$site_list_notice|escape}</p>{/if}
+                    {if $page_count > 1}<p class="vici-hint">{$range_label|escape}</p>{/if}
                     {include file="include/site_results.tpl" sites=$tag_sites}
+                    {include file="include/pager.tpl"}
                 </div>
                 {else}
                 <p class="vici-hint">{$tag_no_sites|default:"No published places carry this tag."}</p>

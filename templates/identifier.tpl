@@ -45,12 +45,13 @@
                 </div>
             </div>
             <div id="map"></div>
-            <div class="tagpage-results">
-                {if $identifier_sites->count() > 0}
+            <div class="tagpage-results" id="results">
+                {if $total > 0}
                 <div class="site-list">
-                    <h2>{$identifier_sites_heading|default:"Places with this identifier"} ({$identifier_sites->count()}{if !empty($site_list_notice)}+{/if})</h2>
-                    {if !empty($site_list_notice)}<p class="vici-hint">{$site_list_notice|escape}</p>{/if}
+                    <h2>{$identifier_sites_heading|default:"Places with this identifier"} ({$total})</h2>
+                    {if $page_count > 1}<p class="vici-hint">{$range_label|escape}</p>{/if}
                     {include file="include/site_results.tpl" sites=$identifier_sites}
+                    {include file="include/pager.tpl"}
                 </div>
                 {else}
                 <p class="vici-hint">{$identifier_no_sites|default:"No published places carry this identifier."}</p>

@@ -13,7 +13,7 @@
 .library button, .library summary, .library label { cursor: pointer; }
 .library button:disabled { opacity: .5; cursor: default; }
 .library input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; vertical-align: middle; }
-.library-bar, .library-search, .library-crumbs, .library-actions, .library-filters, .library-sources,
+.library-bar, .library-search, .library-crumbs, .library-actions, .library-filters,
 .preview-controls { display: flex; align-items: center; gap: .65rem; }
 .library-bar { padding: .8rem 1rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .library-crumbs { flex-wrap: wrap; color: var(--ink); gap: .35rem; overflow-wrap: anywhere; }
@@ -31,10 +31,9 @@
 }
 .library-tree, .library-photos, #place-panel { min-width: 0; overflow: auto; scrollbar-width: thin; }
 .library-tree { background: var(--wash); border-right: 1px solid var(--line); }
-.library-sources { padding: .75rem; }
-.library-sources a, .library-filters a { padding: .4rem .6rem; color: var(--ink); border-radius: .25rem; }
-.library-sources a[aria-current], .library-filters a[aria-current] { background: var(--ink); color: white; }
-.library-tree summary { padding: .4rem 1rem; font-weight: bold; }
+.library-filters a { padding: .4rem .6rem; color: var(--ink); border-radius: .25rem; }
+.library-filters a[aria-current] { background: var(--ink); color: white; }
+.library-tree summary { padding: .75rem 1rem .4rem; font-weight: bold; }
 .library-folders a { display: flex; justify-content: space-between; gap: .5rem; padding: .4rem 1rem; }
 .library-next-folder { color: var(--ink); font-weight: bold; border-bottom: 1px solid var(--line); }
 .library-folders span { overflow-wrap: anywhere; }
@@ -48,6 +47,18 @@
 .library-filters { flex-wrap: wrap; gap: .25rem; padding-top: .75rem; }
 .library-filters b { font-size: .8rem; margin-left: .2rem; }
 .library-scope { font-size: .8rem; text-decoration: underline; margin-left: auto; }
+.library-photos .search-filters { gap: .4rem .6rem; margin: .5rem 0 0; }
+.library-tagged { display: inline-flex; align-items: center; gap: .15rem; font-size: .8rem; white-space: nowrap; }
+.library-tagged span { margin-right: .2rem; color: #475569; }
+.library-tagged a { padding: .1rem .5rem; color: var(--ink); border-radius: .25rem; }
+.library-tagged a:hover { background: #dfeafa; }
+.library-tagged a[aria-current] { background: var(--ink); color: white; }
+.library-tagged b { font-size: .75rem; margin-left: .1rem; }
+/* the term that was searched for, sized like the tag filters beside it */
+.library-find li { font-size: .8em; padding: .1em .625em; white-space: normal; overflow-wrap: anywhere; }
+/* a removed filter applies at once, so only new ones need the button */
+.library-photos .search-filters:not(:has(.search-chip--pending)) > .vici-btn { display: none; }
+.library-photos .search-filters > .vici-btn { padding: .2rem .6rem; }
 .library-actions {
     position: sticky; top: 0; z-index: 2; background: white; flex-wrap: wrap;
     padding: .75rem 0; font-size: .85rem; color: #475569;
@@ -55,6 +66,9 @@
 .library-actions nav { margin-left: auto; white-space: nowrap; }
 .library-actions a { padding: .25rem; color: var(--ink); font-weight: bold; }
 .library-jump { display: none; }
+.library-pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem 1rem; white-space: nowrap; padding: 1rem 0 0; color: #475569; }
+.library-pages a { padding: .5rem .9rem; color: var(--ink); font-weight: bold; border: 1px solid #bdcce0; border-radius: .25rem; }
+.library-pages a:hover { background: var(--wash); }
 .library-empty { padding: 2rem 0; }
 .library-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(150px,100%),1fr)); gap: .7rem; }
 .library-grid article { position: relative; min-width: 0; background: var(--wash); border-radius: .3rem; }
@@ -68,6 +82,18 @@
 .library-expand:hover { background: var(--ink); }
 .library-linked { bottom: 2.35rem; pointer-events: none; padding: 0 .3rem; }
 #place-panel { border-left: 1px solid var(--line); padding: 1rem; }
+.library-tabs { display: flex; gap: .25rem; margin-bottom: .9rem; border-bottom: 1px solid var(--line); }
+.library-tabs button {
+    padding: .4rem .8rem; margin-bottom: -1px; color: #53647d; background: none; font: inherit;
+    border: 0; border-bottom: 3px solid transparent;
+}
+.library-tabs button:hover { color: var(--ink); }
+.library-tabs button[aria-selected=true] { color: var(--ink); border-color: var(--ink); font-weight: bold; }
+#tag-picker { margin: .65rem 0; font-size: 1rem; }
+#tag-picker .search-chip--pending { background: #d6f5dc; outline: 0; }
+#tag-picker .selection-tag { font-size: .8em; padding: .1em .625em; }
+#tag-picker .tag-pill--marked span:first-child { text-decoration: line-through; }
+#tag-photos { width: 100%; }
 #place-search { margin: .65rem 0; }
 #place-map { height: clamp(210px,32vh,440px); background: var(--wash); }
 #map-note { text-align: center; }
@@ -95,14 +121,16 @@
 }
 .library-photo-place button:hover { color: #a12622; border-color: currentColor; }
 #library-message button { margin-left: .5rem; }
-#preview-tags { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .4rem 1rem; font-size: 1rem; }
+/* baseline: the heading lines up with the first row of pills */
+#preview-tags { display: flex; align-items: baseline; gap: .6rem; padding: .4rem 1rem; }
+#preview-tags h3 { margin: 0; }
 #preview-tags [hidden] { display: none; }
-#preview-tags .tag-add-toggle { padding: .2rem .7rem; font-size: 1rem; }
+#preview-tags .pill-tag-add { gap: .4rem; align-items: flex-start; }
 #preview-tags .tag-add-form { flex-wrap: wrap; gap: .25rem; max-width: 100%; }
 #preview-tags .tag-add-input { width: 10em; }
 #preview-tags .tag-cancel { background: none; border: 0; color: var(--ink); }
 #preview-tags .tag-add-suggestions {
-    top: auto; bottom: calc(100% + 3px); max-height: 30dvh; overflow-y: auto;
+    max-height: 30dvh;
     width: min(18rem, 80vw); white-space: normal; overflow-wrap: anywhere;
 }
 #preview-tags .tag-suggestion { padding: .4rem; }
@@ -116,9 +144,8 @@
 @media (max-width: 1050px) {
     .library-body { grid-template-columns: minmax(0,1fr) 320px; height: auto; }
     .library-tree { grid-column: 1/-1; border-bottom: 1px solid var(--line); }
-    .library-sources { float: left; padding: .2rem .5rem; }
     .library-tree summary { padding: .6rem; }
-    .library-folders { clear: both; max-height: 28dvh; overflow: auto; }
+    .library-folders { max-height: 28dvh; overflow: auto; }
     .library-photos, #place-panel { max-height: 85dvh; }
 }
 @media (max-width: 740px) {

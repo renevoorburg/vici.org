@@ -2350,6 +2350,10 @@ main.tagsadmin .stats-table td:last-child {
 .identifier-list li.pill-tag a {
     font-family: inherit;
 }
+/* a tag the place carries only through a linked image */
+.identifier-list li.pill-tag.pill-tag--indirect {
+    background: #eef4fb;
+}
 
 /* inline tag editing on the item page: a dashed toggle pill that expands
    into edit mode — existing pills gain an ×, new tags go through a
@@ -2384,6 +2388,12 @@ main.tagsadmin .stats-table td:last-child {
 /* a freshly picked tag is pending addition — green until saved */
 .identifier-list li.pill-tag--new {
     background: #d6f5dc;
+    /* its label is plain text: as small as the links in the other pills */
+    font-size: 0.8em;
+    padding: 0.125em 0.625em;
+}
+.pill-tag--new .tag-pill-remove {
+    font-size: 1.25em;
 }
 .tag-add-toggle {
     display: inline-flex;
@@ -2457,6 +2467,16 @@ main.tagsadmin .stats-table td:last-child {
     border-radius: 0.25rem;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
+.tag-add-suggestions {
+    max-height: min(20rem, 50vh);
+    overflow-y: auto;
+}
+/* the first tag after the last used ones */
+.tag-suggestion--rest {
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid #e2e8f0;
+}
 .tag-add-suggestions:empty {
     display: none;
 }
@@ -2521,6 +2541,71 @@ main.tagsadmin .stats-table td:last-child {
     main.item .image-column {
         margin-left: 0;
     }
+}
+/* tags of the photos, above the gallery: they filter the photos below */
+.image-tags {
+    /* the line starts level with the top of the map and ties the pills,
+       however few, to the photos below */
+    border-top: 1px solid #e2e8f0;
+    padding-top: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+.image-tags .identifier-list {
+    gap: 0.35em;
+}
+.image-tags [hidden],
+#my-gallery > .img-brick[hidden],
+#my-gallery > .img-brick.off-page,
+#photo-pager[hidden] {
+    display: none;
+}
+#photo-pager {
+    margin-top: 0.5rem;
+}
+.image-tags button {
+    border: none;
+    background: transparent;
+    color: #333;
+    font: inherit;
+    font-size: 0.8em;
+    cursor: pointer;
+}
+.image-tags li button {
+    /* the button fills the pill, so all of it can be clicked */
+    padding: 0.125em 0.625em;
+    border-radius: 0.625em;
+}
+.image-tags li:has(button) {
+    padding: 0;
+}
+.image-tags li button:hover {
+    background: #c5daee;
+}
+.image-tags li button[aria-pressed="true"] {
+    background: #1e3a8a;
+    color: #fff;
+}
+/* not a tag, so no tag colour */
+.identifier-list li.image-tags-none {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px #ccc;
+}
+.image-tag-count {
+    margin-left: 0.15em;
+    font-size: 0.85em;
+    opacity: 0.7;
+}
+.image-tags-status {
+    margin: 0.4rem 0 0;
+    font-size: 0.85rem;
+    color: #555;
+}
+.image-tags-status a,
+.image-tags-status button {
+    padding: 0;
+    font-size: inherit;
+    color: #1e3a8a;
+    text-decoration: underline;
 }
 /* vertical masonry: images flow down the columns; each anchor is one
    indivisible brick. Column count is width-dependent (see media queries) */
@@ -2812,8 +2897,15 @@ main > .meta-identifiers {
     border-color: #9b2c2c;
     background: #f5dcdc;
 }
+.search-tags[data-single]:has(li[data-slug]) .pill-tag-add {
+    display: none;
+}
 .search-tags .tag-suggestion {
     font-size: 0.85rem;
+}
+.search-tags .tag-suggestion small {
+    margin-left: 0.5em;
+    color: #64748b;
 }
 .search-tags .tag-suggestion[aria-selected="true"] {
     background: #dce9f5;
@@ -2828,6 +2920,9 @@ main > .meta-identifiers {
 }
 .search-themes {
     margin-bottom: 1.5rem;
+}
+.search-themes .site-results {
+    border-bottom: 1px solid #e2e8f0;
 }
 
 /* standard list of places: marker, text with tags, small photo

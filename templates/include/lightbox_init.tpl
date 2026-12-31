@@ -6,7 +6,7 @@ import PhotoSwipeDynamicCaption from '/js/photoswipe-dynamic-caption-plugin/dist
 
 const lightbox = new PhotoSwipeLightbox({
   gallery: '#my-gallery',
-  children: 'a[data-pswp-width]',
+  children: ':not([hidden]) > a[data-pswp-width]',
   bgOpacity: 1.0,
   pswpModule: () => import('/js/photoswipe/dist/photoswipe.esm.js'),
 });
@@ -36,6 +36,10 @@ function checkSlideSize({ slide }) {
 }
 lightbox.on('afterSetContent', checkSlideSize);
 lightbox.on('loadComplete', checkSlideSize);
+
+// tells the page which photo was last in view, before the closing animation
+lightbox.on('close', () => lightbox.pswp.currSlide?.data.element
+    ?.dispatchEvent(new CustomEvent('lightboxclose', { bubbles: true })));
 
 const captionPlugin = new PhotoSwipeDynamicCaption(lightbox, {
     type: 'auto',

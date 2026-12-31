@@ -71,6 +71,15 @@ switch ($session->getRequestedAction()) {
                 $accessControl->setRequiresAuthenticatedUser(true);
                 $action = fn() => (new ApiPage\TagApiController($session))->imageTags();
                 break;
+            case 'bulk-image-tags':
+                $accessControl->setRequiresAuthenticatedUser(true);
+                if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                    $action = fn() => (new ApiPage\TagApiController($session))->bulkImageTags();
+                } else {
+                    http_response_code(405);
+                    $action = fn() => null;
+                }
+                break;
             case 'image-places':
                 $accessControl->setRequiresAuthenticatedUser(true);
                 $action = fn() => (new ApiPage\ImagePlacesController($session))->handle();

@@ -17,7 +17,7 @@
                 {if !empty($result.tags)}
                 <ul class="identifier-list">
                     {foreach $result.tags as $tag}
-                    <li class="pill-tag"><a class="tag-pill" href="{$tag.page_url|escape}">{$tag.label|escape}</a></li>
+                    <li class="pill-tag{if !$tag.direct} pill-tag--indirect{/if}"><a class="tag-pill" href="{$tag.page_url|escape}"{if !$tag.direct} title="{$tag_indirect_hint|escape}"{/if}>{$tag.label|escape}</a></li>
                     {/foreach}
                     {if $result.more_tags > 0}<li class="site-result-more" title="{$result.more_tags_title|escape}">+{$result.more_tags}</li>{/if}
                 </ul>

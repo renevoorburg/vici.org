@@ -176,48 +176,30 @@ class SiteRepository
         return new SiteCollection($sites);
     }
 
-    /** Published sites carrying a tag, for the automatic /tag/{id} list. */
-    public function findByTag(int $tagId): SiteCollection
+    /** Ids of the published sites carrying a tag, in the order of the automatic /tag/{id} list. */
+    public function findIdsByTag(int $tagId): array
     {
-        $siteIds = TagSelection::siteIds($tagId, $this->isTagImgStrict($tagId));
-        $stmt = $this->db->prepare(
-            self::getBaseSelect() . "
-            WHERE p.pnt_hide = 0 AND p.pnt_id IN ($siteIds)
-            ORDER BY p.pnt_name, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
-        );
-        $stmt->execute();
-        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $sites = [];
-        foreach ($result as $row) {
-            $sites[] = $this->mapRowToSite($row, $row['pnt_id']);
-        }
-        return new SiteCollection($sites);
+        return $this->publishedIds(TagSelection::siteIds($tagId, $this->isTagImgStrict($tagId)));
     }
 
     /**
-     * Published sites carrying an identifier of the given type, for the
-     * /identifier/{key} collection page. A site can hold several values
-     * under one type, hence the IN-subquery rather than a join (which
-     * would emit the site once per value).
+     * Ids of the published sites carrying an identifier of the given type,
+     * for the /identifier/{key} collection page. A site can hold several
+     * values under one type, but is listed once.
      */
-    public function findByIdentifierType(int $typeId): SiteCollection
+    public function findIdsByIdentifierType(int $typeId): array
     {
-        $stmt = $this->db->prepare(
-            self::getBaseSelect() . "
-            WHERE p.pnt_hide = 0
-              AND p.pnt_id IN (SELECT pxl_pnt FROM pnt_extid_lnk WHERE pxl_type = :type)
-            ORDER BY p.pnt_name, p.pnt_id LIMIT " . SiteCollection::LIST_FETCH
-        );
-        $stmt->execute(['type' => $typeId]);
-        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $sites = [];
-        foreach ($result as $row) {
-            $sites[] = $this->mapRowToSite($row, $row['pnt_id']);
-        }
-        return new SiteCollection($sites);
+        return $this->publishedIds("SELECT pxl_pnt FROM pnt_extid_lnk WHERE pxl_type = $typeId");
     }
 
-    /** Sites by id, in the given order; for one page of search results. */
+    private function publishedIds(string $siteIdsSql): array
+    {
+        return array_map('intval', $this->db->query(
+            "SELECT pnt_id FROM points WHERE pnt_hide = 0 AND pnt_id IN ($siteIdsSql) ORDER BY pnt_name, pnt_id"
+        )->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /** Sites by id, in the given order; for one page of a list. */
     public function findByIds(array $ids): SiteCollection
     {
         if ($ids === []) {

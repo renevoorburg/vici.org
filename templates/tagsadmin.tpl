@@ -39,6 +39,12 @@
                     <input type="hidden" name="action" value="tag_all_images">
                     <button type="submit" class="edit-menu-btn" title="{$tagsadmin_tag_all_images_hint|default:"Adds this tag to every image attached to a tagged place — as if you tagged each image on its own page. There is no bulk undo."|escape:'html'}"{if !$taggable_images} disabled{/if}>{$tagsadmin_tag_all_images|default:"Copy to images"} ({$taggable_images|default:0})</button>
                 </form>
+                <form method="post" action="/tags?id={$tag_id|escape}" onsubmit="return confirm('{$tagsadmin_tag_all_sites_confirm|default:"Give this tag to the places of all images with this tag?"|escape:'javascript'|escape:'html'}');">
+                    <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
+                    <input type="hidden" name="tag_id" value="{$tag_id|escape}">
+                    <input type="hidden" name="action" value="tag_all_sites">
+                    <button type="submit" class="edit-menu-btn" title="{$tagsadmin_tag_all_sites_hint|default:"Adds this tag to every place linked to an image with this tag. There is no bulk undo."|escape:'html'}"{if !$taggable_sites} disabled{/if}>{$tagsadmin_tag_all_sites|default:"Copy to places"} ({$taggable_sites|default:0})</button>
+                </form>
                 <form method="post" action="/tags?id={$tag_id|escape}" class="edit-menu-form" onsubmit="return confirm('{$tagsadmin_delete_confirm|default:"Delete this tag and all its links?"|escape:'javascript'|escape:'html'}');">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
@@ -140,13 +146,14 @@
 
             <section class="tagsadmin-section">
                 <h3>{$tagsadmin_merge|default:"Merge into another tag"}</h3>
-                <form method="post" action="/tags?id={$tag_id|escape}" onsubmit="return confirm('{$tagsadmin_merge_confirm|default:"Merge this tag into the target and delete it?"|escape:'javascript'|escape:'html'}');">
+                <form method="post" class="search-filters" id="merge-form" data-remove-title="{$item_tag_remove|default:"Remove tag"|escape}" data-confirm="{$tagsadmin_merge_confirm|default:"Merge this tag into the target and delete it?"|escape}" data-tag="{$tag_name|escape} (#{$tag_id})">
                     <input type="hidden" name="csrf_token" value="{$csrf_token|escape}">
                     <input type="hidden" name="tag_id" value="{$tag_id|escape}">
                     <input type="hidden" name="action" value="merge">
-                    <input class="vici-input vici-input--compact" type="number" name="merge_into" min="1" placeholder="tag id">
+                    {include file="include/filter_groups.tpl" groups=$merge_groups}
                     <input type="submit" class="vici-btn" value="{$tagsadmin_merge_btn|default:"Merge"}">
                 </form>
+                {include file="include/filter_options.tpl"}
             </section>
             {/if}
             {if !$is_admin && $use_count == 0}
@@ -226,6 +233,20 @@
 
 {block name=footerscripts}
     {if $tag_id > 0 && $is_admin}
+    <script src="/js/search.js?v={assetv file='/js/search.js'}"></script>
+    <script>
+        // there is no undo, so name both tags before merging
+        document.getElementById('merge-form').addEventListener('submit', function (event) {
+            const picker = this.pickers[0];
+            const chosen = picker.options.find(tag => tag.slug === picker.slugs()[0]);
+            if (!chosen) {
+                event.preventDefault();
+                this.querySelector('details').open = true;
+            } else if (!confirm(this.dataset.confirm + '\n\n' + this.dataset.tag + ' → ' + chosen.label + ' (#' + chosen.id + ')')) {
+                event.preventDefault();
+            }
+        });
+    </script>
     <script src="/vendor/ckeditor/ckeditor/ckeditor.js"></script>
     <script>
         document.querySelectorAll('textarea.tag-editor').forEach(function (el) {

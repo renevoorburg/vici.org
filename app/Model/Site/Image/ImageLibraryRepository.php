@@ -12,11 +12,19 @@ class ImageLibraryRepository
 
     public function __construct(private DBConnector $db) {}
 
-    /** Only fetch metadata for the current page. Paths are case-sensitive S3 keys. */
-    public function browse(string $folder, string $status, string $search, int $page, bool $recursive): array
+    /**
+     * Only fetch metadata for the current page. Paths are case-sensitive S3 keys.
+     *
+     * @param int[] $tags tags a photo must all have itself
+     * @param int[] $notTags tags of which it may have none
+     * @param string $tagged 'yes' or 'no' for photos with or without any tag, otherwise both
+     */
+    public function browse(string $folder, string $status, string $search, int $page, bool $recursive,
+        array $tags = [], array $notTags = [], string $tagged = ''): array
     {
-        $prefix = '/' . $folder . '/';
-        $parent = str_contains($folder, '/') ? '/' . dirname($folder) . '/' : $prefix;
+        // the empty folder is the root
+        $prefix = $folder !== '' ? '/' . $folder . '/' : '/';
+        $parent = str_contains($folder, '/') ? '/' . dirname($folder) . '/' : '/';
         $params = [$parent];
         $filter = '';
         if ($search !== '') {
@@ -37,10 +45,29 @@ class ImageLibraryRepository
              ORDER BY i.img_id"
         );
         $stmt->execute($params);
-        $folders = $paths = $siblings = [];
+        // looking these up here is much faster than joining them
+        $tagLists = $this->db->query('SELECT itl_img, GROUP_CONCAT(itl_tag) FROM img_tag_lnk GROUP BY itl_img')
+            ->fetchAll(PDO::FETCH_KEY_PAIR);
+        $folders = $paths = $siblings = $tagCounts = [];
+        $taggedTotals = ['yes'=>0, 'no'=>0];
         $totals = ['unlinked'=>0, 'linked'=>0, 'all'=>0];
         while ([$id, $path, $linked] = $stmt->fetch(PDO::FETCH_NUM)) {
-            if (!str_starts_with($path, $prefix)) {
+            $state = $linked ? 'linked' : 'unlinked';
+            $inFolder = str_starts_with($path, $prefix);
+            $relative = substr($path, strlen($prefix));
+            $slash = $inFolder ? strpos($relative, '/') : false;
+            $selected = $inFolder && ($recursive || $slash === false) && ($status === 'all' || $status === $state);
+            $own = isset($tagLists[$id]) ? explode(',', $tagLists[$id]) : [];
+            $matches = (!$tags || !array_diff($tags, $own)) && (!$notTags || !array_intersect($notTags, $own));
+            // untagged photos are counted regardless of the tag filters,
+            // which do not combine with them
+            if ($selected && (!$own || $matches)) {
+                $taggedTotals[$own ? 'yes' : 'no']++;
+            }
+            if (!$matches || $tagged === ($own ? 'no' : 'yes')) {
+                continue;
+            }
+            if (!$inFolder) {
                 // Only sibling directories, never files directly in the parent.
                 $end = strpos($path, '/', strlen($parent));
                 if ($end !== false) {
@@ -48,9 +75,6 @@ class ImageLibraryRepository
                 }
                 continue;
             }
-            $state = $linked ? 'linked' : 'unlinked';
-            $relative = substr($path, strlen($prefix));
-            $slash = strpos($relative, '/');
             if ($slash !== false) {
                 $child = substr($relative, 0, $slash);
                 $folders[$child] ??= ['unlinked'=>0, 'linked'=>0, 'all'=>0];
@@ -60,8 +84,11 @@ class ImageLibraryRepository
             }
             $totals[$state]++;
             $totals['all']++;
-            if ($status === 'all' || $status === $state) {
+            if ($selected) {
                 $paths[$id] = $relative;
+                foreach ($own as $tagId) {
+                    $tagCounts[$tagId] = ($tagCounts[$tagId] ?? 0) + 1;
+                }
             }
         }
         $compare = static fn($a, $b) => strnatcasecmp($a, $b) ?: strcmp($a, $b);
@@ -77,7 +104,7 @@ class ImageLibraryRepository
         $page = min($pages, max(1, $page));
         $ids = array_keys(array_slice($paths, ($page-1)*self::PAGE_SIZE, self::PAGE_SIZE, true));
         $images = $this->details($ids);
-        return compact('folders','totals','images','pages','page','nextFolder');
+        return compact('folders','totals','taggedTotals','tagCounts','images','pages','page','nextFolder');
     }
 
     private function details(array $ids): array
@@ -94,6 +121,7 @@ class ImageLibraryRepository
             $row['url'] = implode('/', array_map('rawurlencode', explode('/', $row['img_path'])));
             $row['file'] = basename($row['img_path']);
             $row['places'] = [];
+            $row['tags'] = [];
             $images[$row['img_id']] = $row;
         }
         foreach ($this->db->query(
@@ -102,6 +130,11 @@ class ImageLibraryRepository
         ) as $r) {
             if (isset($images[$r['pil_img']])) {
                 $images[$r['pil_img']]['places'][$r['pnt_id']] = $r['pnt_name'];
+            }
+        }
+        foreach ($this->db->query("SELECT itl_img,itl_tag FROM img_tag_lnk WHERE itl_img IN ($in)") as $r) {
+            if (isset($images[$r['itl_img']])) {
+                $images[$r['itl_img']]['tags'][] = $r['itl_tag'];
             }
         }
         foreach ($images as &$image) {

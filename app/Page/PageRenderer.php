@@ -12,6 +12,7 @@ use Vici\Session\Session;
 class PageRenderer extends Smarty
 {
 
+    protected const PAGE_SIZE = 25;
     private const MAX_RESULT_PILLS = 5;
 
     private Session $session;
@@ -83,7 +84,7 @@ class PageRenderer extends Smarty
             
     }
 
-    protected function limitSiteList(SiteCollection|array &$sites): void
+    protected function limitSiteList(array &$sites): void
     {
         if (count($sites) > SiteCollection::LIST_LIMIT) {
             unset($sites[SiteCollection::LIST_LIMIT]);
@@ -95,15 +96,84 @@ class PageRenderer extends Smarty
     }
 
     /**
+     * One picker of include/filter_groups.tpl.
+     *
+     * @param string $target URL parameter; not… excludes, …identifier picks identifier types
+     * @param array<array{slug: string, label: string, remove_url: string}> $chips applied values
+     * @param int[]|null $firstTags null on a filter; a field that picks from all tags lists these first
+     * @param bool $single at most one value
+     */
+    protected function filterGroup(string $target, string $label, array $chips, ?array $firstTags = null, bool $single = false): array
+    {
+        $isIdentifier = str_ends_with($target, 'identifier');
+        return [
+            'target' => $target,
+            'label' => $this->session->translator->get($label),
+            'excludes' => str_starts_with($target, 'not'),
+            'list' => $isIdentifier ? 'search-identifiers' : 'search-tags',
+            'pill' => $isIdentifier ? 'pill-identifier' : 'pill-tag',
+            'placeholder' => $this->session->translator->get($isIdentifier ? 'Identifier type' : 'Search tag'),
+            'chips' => $chips,
+            'value' => implode(',', array_column($chips, 'slug')),
+            'first' => $firstTags,
+            'single' => $single,
+        ];
+    }
+
+    /** Options for include/filter_options.tpl with the number of results per option. */
+    protected function withCounts(array $options, array $counts): array
+    {
+        foreach ($options as $id => &$option) {
+            $option['count'] = (int)($counts[$id] ?? 0);
+        }
+        return $options;
+    }
+
+    /**
+     * What include/pager.tpl and the range above the list show: the first
+     * and last page and those around the current one; gap marks a jump.
+     *
+     * @param callable(int): string $url URL of a page by number
+     * @return int the current page, from ?page= and within range
+     */
+    protected function assignPager(int $total, callable $url): int
+    {
+        $pageCount = max(1, (int)ceil($total / self::PAGE_SIZE));
+        $page = is_string($_GET['page'] ?? null) ? (int)$_GET['page'] : 1;
+        $page = max(1, min($pageCount, $page));
+        $offset = ($page - 1) * self::PAGE_SIZE;
+
+        $pages = [];
+        $previous = 0;
+        for ($number = 1; $number <= $pageCount; $number++) {
+            if ($number === 1 || $number === $pageCount || abs($number - $page) <= 2) {
+                $pages[] = [
+                    'number' => $number,
+                    'url' => $url($number) . '#results',
+                    'gap' => $number > $previous + 1,
+                ];
+                $previous = $number;
+            }
+        }
+        $this->assign('page', $page);
+        $this->assign('page_count', $pageCount);
+        $this->assign('pages', $pages);
+        $this->assign('prev_url', $page > 1 ? $url($page - 1) . '#results' : null);
+        $this->assign('next_url', $page < $pageCount ? $url($page + 1) . '#results' : null);
+        $this->assign('range_label', sprintf($this->session->translator->get('%d–%d of %d'),
+            $offset + 1, min($offset + self::PAGE_SIZE, $total), $total));
+        return $page;
+    }
+
+    /**
      * What include/site_results.tpl shows per site besides the site itself,
      * by site id. Several lists on one page can be passed together.
      *
      * @param iterable<\Vici\Model\Site\Site> $sites
      * @param string|null $imageSql photo choice, the default photo when null
      * @param int[] $firstTags tags to show first, so they are never cut off
-     * @param int|null $hiddenTag tag every site on the page has anyway
      */
-    protected function assignSiteResults(iterable $sites, ?string $imageSql = null, array $firstTags = [], ?int $hiddenTag = null): void
+    protected function assignSiteResults(iterable $sites, ?string $imageSql = null, array $firstTags = []): void
     {
         $byId = [];
         foreach ($sites as $site) {
@@ -121,7 +191,7 @@ class PageRenderer extends Smarty
             $title = trim((string)$locale?->title) ?: (string)$site->defaultTitle;
             $summary = trim((string)$locale?->summary) ?: trim((string)$site->defaultSummary);
 
-            $tags = array_filter($pills[$id] ?? [], fn($tag) => $tag['ptl_tag'] !== $hiddenTag);
+            $tags = $pills[$id] ?? [];
             usort($tags, fn($a, $b) =>
                 in_array($b['ptl_tag'], $firstTags, true) <=> in_array($a['ptl_tag'], $firstTags, true));
             $cut = array_slice($tags, self::MAX_RESULT_PILLS);
@@ -138,6 +208,7 @@ class PageRenderer extends Smarty
                 'more_tags_title' => implode(', ', array_column($cut, 'label')),
             ];
         }
+        $this->assign('tag_indirect_hint', $translator->get('Tag on a linked image'));
         $this->assign('site_results', $results);
     }
 
@@ -187,7 +258,12 @@ class PageRenderer extends Smarty
 
         $baseVars = [];
         $templateFile = $this->getTemplateDir()[0] . '/' . $template;
-        if (!file_exists($cacheFile) || filemtime($cacheFile) < filemtime($templateFile)) {
+        // the cache also holds the variables of included templates, so a change
+        // in any template makes it stale
+        $templateDir = $this->getTemplateDir()[0];
+        $changed = max(array_map('filemtime', array_merge(
+            glob($templateDir . '/*.tpl'), glob($templateDir . '/include/*.tpl'))));
+        if (!file_exists($cacheFile) || filemtime($cacheFile) <= $changed) {
             $baseVars = $this->createDefaultTemplateVarsCache($templateFile, $cacheFile);
         } else {
             $baseVars = include($cacheFile);

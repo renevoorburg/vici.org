@@ -32,9 +32,25 @@ In het bewerkscherm worden tags gekoppeld aan een plaats of afbeelding.
 Invoer van een bestaand label (in welke taal dan ook) koppelt die tag;
 een onbekend label maakt een nieuwe tag aan in de actieve taal. Bij
 invoer ziet de gebruiker na 2 of meer tekens welke tags al bestaan met
-die begintekens en hoe vaak ze gebruikt zijn (populairste boven).
+die begintekens en hoe vaak ze gebruikt zijn (populairste boven): bij een
+plaats het aantal plaatsen, bij een afbeelding het aantal afbeeldingen. Zolang
+er niets is getypt, staan alle tags er: eerst de laatst gebruikte van de
+gebruiker, daarna de rest op alfabet.
 
 Alleen gebruikers met een bevestigd account kunnen tags koppelen.
+
+In de fotoverkenner (`/images`, vertrouwde gebruikers) kunnen in één keer
+bestaande tags aan alle geselecteerde foto's toegevoegd (groen) en ervan
+verwijderd (rood) worden. Blauwe pillen tonen de tags van de selectie met
+het aantal foto's. Groene tags blijven binnen het browsertabblad
+klaarstaan, rode niet. "Ongedaan maken" draait alleen de laatste
+wijziging terug; verwijderde koppelingen houden hun gebruiker en datum
+(`/api/bulk-image-tags`). De foto's zijn te filteren met `tag` en
+`not`, met dezelfde logica en invoer als op `/search`, maar alleen op de
+tags van de foto zelf. Daarnaast is te kiezen tussen alle, getagde en
+ongetagde foto's (`tagged=yes` of `tagged=no`); bij ongetagd vervallen de
+tagfilters. Een geopend filterveld toont eerst de tags van de gevonden
+foto's met hun aantal.
 
 ## Beheer
 
@@ -61,7 +77,9 @@ Beheerders (admins) kunnen daarnaast:
 - een tag voor promotie op de homepage aanmerken (`tag_promo`);
 - in één keer alle afbeeldingen van getagde plaatsen de tag geven
   (bulk-actie onder "Afbeeldingen", rode knop met het aantal
-  kandidaten; er is geen bulk-ongedaan-maken).
+  kandidaten; er is geen bulk-ongedaan-maken);
+- omgekeerd de tag geven aan alle plaatsen van zichtbare afbeeldingen met
+  de tag, ook zonder bulk-ongedaan-maken.
 
 De slug-default is het label. De slug is globaal uniek (de URL
 `/tag/{slug}` bevat geen taal); bij een conflict krijgt een automatisch
@@ -84,6 +102,20 @@ klikbaar:
   taalversie `/tag/{slug}`;
 - anders linkt de pill naar de automatische tag-pagina `/tag/{id}`.
 
+Boven de fotokolom staan de tags van de zichtbare foto's, de meest
+gebruikte eerst, met het aantal foto's (`include/image_tags.tpl`). Een klik
+toont alleen de foto's met die tag, ook in de lightbox; er is één tag
+tegelijk actief. Bij meer dan twintig tags staat de rest achter "+N".
+De laatste pil, "ongetagd", toont de foto's die nog geen tag hebben;
+alleen bevestigde gebruikers zien die, want zij kunnen taggen. Bij een actieve tag staat een
+link naar zijn themapagina of, zonder eigen tekst, naar de automatische
+tag-pagina. Heeft de plaats maar één foto, dan linken de pillen naar de tag-pagina.
+
+Bij meer dan dertig foto's staan er dertig per pagina. Alle foto's zitten in
+de HTML; het bladeren gebeurt in `footer-item.js`. De lightbox gaat door alle
+foto's die het tagfilter overlaat, ook die op andere pagina's. Vanaf de tweede
+pagina staat de plek in de URL (`#fotos-2`), behalve bij een actieve tag.
+
 ## Themapagina's
 
 - Een curated themapagina gebruikt `/tag/{slug}` — geen taalparameter;
@@ -104,9 +136,10 @@ klikbaar:
 - Standaard toont de kaart alle gepubliceerde punten met de tag op het punt zelf
   of op een gekoppelde, zichtbare afbeelding met een bestandspad.
   Een punt telt eenmaal, ongeacht het aantal treffers of het zoomniveau.
-  De lijst en de JSON-LD `ItemList` tonen voorlopig maximaal
-  200 plaatsen, net als bij identifiers. Bij meer resultaten verschijnt
-  een melding.
+  De lijst op `/tag/{id}` toont 25 plaatsen per pagina (`?page=N`), net als
+  bij identifiers en `/search` (`PageRenderer::assignPager()`); de JSON-LD
+  `ItemList` volgt de pagina. Op een themapagina zijn dat maximaal 200
+  plaatsen zonder paginering.
 - De homepage, tag- en identifierkaarten gebruiken `light: true`.
   `geojson.php?light` geeft `points` als `[id, kind, lng, lat, flags]` en
   `kinds` met zoomgrenzen, tekenvolgorde en `contemporary` per type.
@@ -166,7 +199,7 @@ staan leesbaar in de URL, bijvoorbeeld
 - `type` — naam van het soort plaats (`pkinds.pkind_name`), hoogstens één;
 - `tag` — vereiste tags, gecombineerd met AND;
 - `not` — uitgesloten tags, gecombineerd met OR: één ervan is genoeg om
-  een plaats weg te laten. De oude naam `skiptag` blijft werken;
+  een plaats weg te laten;
 - tags staan er als slug; een tag-ID mag ook;
 - `identifier` en `not-identifier` — vereiste (AND) en uitgesloten (OR)
   identifiertypes, als `ext_key` (IDENTIFIERS.md), bijvoorbeeld
@@ -174,8 +207,14 @@ staan leesbaar in de URL, bijvoorbeeld
 
 Een zoekterm is niet verplicht, maar alleen uitsluiten is geen
 zoekopdracht. Tags van gekoppelde, zichtbare afbeeldingen tellen mee, voor
-zowel `tag` als `not`, behalve bij tags in strikte modus. Een vereiste tag,
-identifier of soort die niet bestaat, geeft geen resultaten.
+zowel `tag` als `not`. De strikte modus geldt alleen op de tag-pagina's.
+Een vereiste tag, identifier of soort die niet bestaat, geeft geen resultaten.
+
+Het tagveld doorzoekt de labels in alle talen, net als de tag-editor. Een
+suggestie toont het label in de taal van de bezoeker, met het gevonden label
+erachter als dat anders is: "mozaïek (mosaic)". Zolang er niets is getypt,
+staan er de tags van de gevonden plaatsen, met het aantal plaatsen en de
+meest voorkomende eerst; zonder resultaten die van alle plaatsen.
 
 De kaart, highlights en Look-around krijgen dezelfde zoekopdracht mee als
 `&search={querystring}`; `SiteSearch` verwerkt beide. De lijst toont per
@@ -187,8 +226,8 @@ standaardfoto.
 Dezelfde lijstweergave (`include/site_results.tpl`) staat op `/tag/{id}`,
 `/identifier/{key}`, `/vici/{id}`, `/image/{id}`, `/additions` en
 `/changes`. Op een tag-pagina
-ontbreekt de tag van de pagina zelf in de lijst, omdat elke plaats die
-heeft.
+staat de tag van de pagina zelf vooraan. Tags die een plaats alleen via een
+gekoppelde afbeelding heeft, krijgen een lichtere pil met tooltip.
 
 ## RDF-export
 
