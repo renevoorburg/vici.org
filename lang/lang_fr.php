@@ -599,6 +599,7 @@ return [
     'Type of place' => 'Type de lieu',
     'Remove filter' => 'Supprimer le filtre',
     'Unknown filter' => 'Filtre inconnu',
+    'Photo pages' => 'Pages de photos',
     'Result pages' => 'Pages de résultats',
     'Enter a search term, or choose a type, tag or identifier.' => 'Saisissez un terme de recherche, ou choisissez un type, un tag ou un identifiant.',
     '%d–%d of %d' => '%d–%d sur %d',

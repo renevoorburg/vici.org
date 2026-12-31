@@ -187,14 +187,20 @@
                 {if !empty($image_tags)}
                 {include file="include/image_tags.tpl" image_count=$mainSite->images->count()}
                 {/if}
-                <div id="my-gallery">
+                {* all photos are in the page, for the lightbox and the tag filter; footer-item.js pages through them *}
+                {$photos_per_page = 30}
+                <div id="my-gallery" data-per-page="{$photos_per_page}">
                     {foreach from=$mainSite->images item=image}
-                        <div class="img-brick"{if isset($tags_by_image[$image->id])} data-tags="{' '|implode:$tags_by_image[$image->id]}"{/if}>
+                        <div class="img-brick{if $image@index >= $photos_per_page} off-page{/if}"{if isset($tags_by_image[$image->id])} data-tags="{' '|implode:$tags_by_image[$image->id]}"{/if}>
                             {include file="include/lightbox_image.tpl" image=$image imageSizeUrlPrefix="size/w800"}
                             <a class="img-info" href="/image/{$image->id|escape}" title="{if $image->license}{$image->license->shortName|escape:'html'}{else}{$image_info_label|default:"Image info"}{/if}" aria-label="{if $image->license}{$image->license->shortName|escape:'html'}{else}{$image_info_label|default:"Image info"}{/if}"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="8.5" fill="rgba(0,0,0,0.45)"/><path d="M9 8.5v4M9 5.5v.01" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></a>
                         </div>
                     {/foreach}
                 </div>
+                {if $mainSite->images->count() > $photos_per_page}
+                <noscript><style>#my-gallery > .img-brick.off-page { display: inline-block; }</style></noscript>
+                <nav class="pager" id="photo-pager" aria-label="{$photo_pages_label|default:"Photo pages"}" data-previous="{$search_prev|default:"Previous"}" data-next="{$search_next|default:"Next"}" hidden></nav>
+                {/if}
                 {/if}
                 {if $can_hide && isset($hidden_images) && $hidden_images|@count > 0}
                 <div class="edit-menu hidden-images-box">

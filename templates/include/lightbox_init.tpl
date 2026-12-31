@@ -37,6 +37,10 @@ function checkSlideSize({ slide }) {
 lightbox.on('afterSetContent', checkSlideSize);
 lightbox.on('loadComplete', checkSlideSize);
 
+// tells the page which photo was last in view, before the closing animation
+lightbox.on('close', () => lightbox.pswp.currSlide?.data.element
+    ?.dispatchEvent(new CustomEvent('lightboxclose', { bubbles: true })));
+
 const captionPlugin = new PhotoSwipeDynamicCaption(lightbox, {
     type: 'auto',
     captionContent: (slide) => {

@@ -111,6 +111,11 @@ alleen bevestigde gebruikers zien die, want zij kunnen taggen. Bij een actieve t
 link naar zijn themapagina of, zonder eigen tekst, naar de automatische
 tag-pagina. Heeft de plaats maar één foto, dan linken de pillen naar de tag-pagina.
 
+Bij meer dan dertig foto's staan er dertig per pagina. Alle foto's zitten in
+de HTML; het bladeren gebeurt in `footer-item.js`. De lightbox gaat door alle
+foto's die het tagfilter overlaat, ook die op andere pagina's. Vanaf de tweede
+pagina staat de plek in de URL (`#fotos-2`), behalve bij een actieve tag.
+
 ## Themapagina's
 
 - Een curated themapagina gebruikt `/tag/{slug}` — geen taalparameter;

@@ -624,6 +624,7 @@ return [
     'Type of place' => 'Soort plaats',
     'Remove filter' => 'Filter verwijderen',
     'Unknown filter' => 'Onbekend filter',
+    'Photo pages' => 'Fotopagina’s',
     'Result pages' => 'Resultaatpagina’s',
     'Enter a search term, or choose a type, tag or identifier.' => 'Vul een zoekterm in, of kies een soort plaats, tag of identifier.',
     '%d–%d of %d' => '%d–%d van %d',

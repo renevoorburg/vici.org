@@ -2554,8 +2554,13 @@ main.tagsadmin .stats-table td:last-child {
     gap: 0.35em;
 }
 .image-tags [hidden],
-#my-gallery > .img-brick[hidden] {
+#my-gallery > .img-brick[hidden],
+#my-gallery > .img-brick.off-page,
+#photo-pager[hidden] {
     display: none;
+}
+#photo-pager {
+    margin-top: 0.5rem;
 }
 .image-tags button {
     border: none;
