@@ -283,6 +283,7 @@ final class SiteSearch
             UNION ALL
             SELECT l.pil_pnt, MATCH(d.imgd_title, d.imgd_description) $against
             FROM img_data d
+            JOIN images i ON i.img_id = d.imgd_imgid AND i.img_hide = 0 AND i.img_path <> ''
             JOIN pnt_img_lnk l ON l.pil_img = d.imgd_imgid
             WHERE MATCH(d.imgd_title, d.imgd_description) $against
             UNION ALL
