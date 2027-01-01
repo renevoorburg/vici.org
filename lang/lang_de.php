@@ -45,6 +45,7 @@ return [
     'Place' => 'Ort',
     'Place or tags' => 'Ort oder Tags',
     'Update tags' => 'Tags aktualisieren',
+    'The description was changed in the meantime. Copy your text and reload the page.' => 'Die Beschreibung wurde inzwischen geändert. Kopieren Sie Ihren Text und laden Sie die Seite neu.',
     'Tags updated' => 'Tags aktualisiert',
     'Tag changes undone' => 'Tag-Änderung rückgängig gemacht',
     'Remove from the selected photos' => 'Von den ausgewählten Fotos entfernen',

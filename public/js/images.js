@@ -228,10 +228,17 @@
         }
     }
 
-    function editingTags(editing) {
+    let taggingPhoto = false;
+    let describing = false;
+    function lockPreview() {
+        const editing = taggingPhoto || describing;
         $('#preview-prev').disabled = editing || index === 0;
         $('#preview-next').disabled = editing || index === cards.length - 1;
         $('#preview .close-dialog').disabled = editing;
+    }
+    function editingTags(editing) {
+        taggingPhoto = editing;
+        lockPreview();
         tagStatus.textContent = '';
     }
     tagForm.addEventListener('tageditstart', () => editingTags(true));
@@ -261,12 +268,80 @@
         if (!tagForm.hidden) {
             e.preventDefault();
             if (!tags.inert) tagForm.reset();
+        } else if (describing) {
+            e.preventDefault();
+            leaveDescription();
         }
     });
 
     function showDetail(card) {
         $('#preview-detail').replaceChildren(...[...card.querySelector('.library-detail').children].map(el => el.cloneNode(true)));
     }
+
+    // The description is edited in place; the form moves into the detail.
+    const describeForm = $('#describe-form');
+    const describeText = describeForm.querySelector('textarea');
+    const describeError = describeForm.querySelector('.vici-error');
+    const storedText = () => cards[index].querySelector('.library-description').textContent;
+    let describeFrom = '';
+    function editDescription(editing) {
+        describing = editing;
+        describeForm.hidden = !editing;
+        describeError.textContent = '';
+        $('#preview-detail .library-description').hidden = editing;
+        $('#preview-detail .library-describe').hidden = editing;
+        lockPreview();
+        if (editing) {
+            describeText.value = storedText();
+            describeFrom = describeText.value;
+            $('#preview-detail .library-describe').after(describeForm);
+            describeForm.scrollIntoView({block: 'nearest'});
+            describeText.focus();
+        } else {
+            $('#preview-detail .library-describe').focus();
+        }
+    }
+    // Escape never throws away typed text
+    function leaveDescription() {
+        if (!describeForm.inert && describeText.value === describeFrom) editDescription(false);
+    }
+    $('#preview-detail').addEventListener('click', e => {
+        if (e.target.closest('.library-describe')) editDescription(true);
+    });
+    describeForm.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || e.isComposing) return;
+        e.preventDefault();
+        leaveDescription();
+    });
+    describeForm.addEventListener('reset', e => {
+        e.preventDefault();
+        editDescription(false);
+    });
+    describeForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (describeForm.inert) return;
+        describeForm.inert = true;
+        describeError.textContent = '';
+        try {
+            const body = new URLSearchParams({
+                csrf_token: library.csrf, image: cards[index].dataset.id,
+                description: describeText.value, original: storedText()
+            });
+            const response = await fetch('/api/image-description', {method: 'POST', body});
+            if (!response.ok || response.redirected) {
+                throw new Error(response.status === 409 ? library.descriptionChanged : library.failed);
+            }
+            const {description} = await response.json();
+            cards[index].querySelector('.library-description').textContent = description;
+            $('#preview-detail .library-description').textContent = description;
+            editDescription(false);
+        } catch (error) {
+            describeError.textContent = error.message === library.descriptionChanged ? library.descriptionChanged : library.failed;
+        } finally {
+            describeForm.inert = false;
+        }
+    });
+
     function unlink(site, ids) {
         const body = new URLSearchParams({csrf_token: library.csrf, action: 'unlink', site});
         for (const id of ids) body.set(`selected[${id}]`, '');
@@ -287,7 +362,7 @@
             const badge = card.querySelector('.library-linked');
             if (links.length) badge.textContent = `✓ ${links.length}`;
             else badge.remove();
-            if (cards[index] === card) showDetail(card);
+            button.parentNode.remove();
             update();
         } catch (error) {
             button.disabled = false;
@@ -296,7 +371,7 @@
     });
 
     function showPhoto(i) {
-        if (!cards[i] || !tagForm.hidden) return;
+        if (!cards[i] || !tagForm.hidden || describing) return;
         index = i;
         const card = cards[i];
         const img = $('.preview-frame img');
@@ -316,7 +391,7 @@
     $('#preview-prev').onclick = () => showPhoto(index - 1);
     $('#preview-next').onclick = () => showPhoto(index + 1);
     preview.addEventListener('keydown', e => {
-        if (!tagForm.hidden) return;
+        if (!tagForm.hidden || describing) return;
         if (e.key === 'ArrowLeft') showPhoto(index - 1);
         if (e.key === 'ArrowRight') showPhoto(index + 1);
     });

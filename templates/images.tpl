@@ -20,6 +20,7 @@
       data-unlink="{$lib_unlink_confirm|default:"Remove this link?"}"
       data-undo="{$lib_undo|default:"Undo"}"
       data-undone="{$lib_undone|default:"Links removed"}"
+      data-description-changed="{$lib_description_changed|default:"The description was changed in the meantime. Copy your text and reload the page."}"
       data-tagged="{$lib_tagged|default:"Tags updated"}"
       data-same-tags="{$lib_same_tags|default:"Already tagged"}"
       data-tags-undone="{$lib_tags_undone|default:"Tag changes undone"}"
@@ -120,7 +121,8 @@
                     <div class="library-detail" hidden>
                         <a class="vici-link" href="/image/{$id}" target="_blank" rel="noopener">#{$id} &middot; {$img.imgd_title|escape} &#8599;</a>
                         <p>{$img.imgd_creator|escape}</p>
-                        <p>{$img.imgd_description|escape}</p>
+                        <p class="library-description">{$img.imgd_description|escape}</p>
+                        <button type="button" class="library-describe">&#9998; {$edit_description_label|default:"Edit description"}</button>
                         <small>{$img.img_path|escape}</small>
                         {foreach $img.places as $placeId=>$name}
                         <div class="library-photo-place"><a class="vici-link" href="/vici/{$placeId}" target="_blank" rel="noopener">{$name|escape} &#8599;</a> <button type="button" data-site="{$placeId}" data-name="{$name|escape}">{$lib_unlink|default:"Unlink"}</button></div>
@@ -191,6 +193,12 @@
             <span role="status"></span>
         </div>
         <div id="preview-detail"></div>
+        <form id="describe-form" hidden>
+            <textarea class="vici-textarea" name="description" rows="5" maxlength="10000" aria-label="{$description_label|default:"Description"}"></textarea>
+            <button class="vici-btn">{$item_tag_save|default:"Save"}</button>
+            <button type="reset">{$lib_cancel|default:"Cancel"}</button>
+            <span class="vici-error" role="alert"></span>
+        </form>
     </dialog>
     <dialog id="confirm-link" aria-labelledby="confirm-title">
         <h2 id="confirm-title">{$lib_confirm|default:"Confirm links"}</h2>

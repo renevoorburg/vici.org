@@ -9,6 +9,7 @@ use Vici\Model\Site\SiteRepository;
 class ImageLibraryRepository
 {
     public const PAGE_SIZE = 72;
+    public const MAX_DESCRIPTION = 10000;
 
     public function __construct(private DBConnector $db) {}
 
@@ -187,6 +188,33 @@ class ImageLibraryRepository
         );
         $stmt->execute([$south,$north,$west,$east]);
         return $stmt->fetchAll();
+    }
+
+    /** Change only the description, unless it is no longer what the editor saw. */
+    public function describe(int $image, string $text, string $original): string
+    {
+        $clean = static fn(?string $value) => trim(str_replace(["\r\n", "\r"], "\n", (string)$value));
+        $text = $clean($text);
+        $this->db->beginTransaction();
+        try {
+            $current = $this->db->prepare(
+                'SELECT imgd_description FROM img_data JOIN images ON img_id=imgd_imgid
+                 WHERE imgd_imgid=? AND img_hide=0 FOR UPDATE'
+            );
+            $current->execute([$image]);
+            $row = $current->fetch(PDO::FETCH_ASSOC);
+            if (!$row || $clean($row['imgd_description']) !== $clean($original)) {
+                throw new \DomainException('Description changed');
+            }
+            // imgd_date is the upload date, but updates itself unless set
+            $this->db->prepare('UPDATE img_data SET imgd_description=?, imgd_date=imgd_date WHERE imgd_imgid=?')
+                ->execute([$text, $image]);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        return $text;
     }
 
     /** Recheck the visible links the editor saw, under lock, before changing anything. */

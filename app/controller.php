@@ -80,6 +80,10 @@ switch ($session->getRequestedAction()) {
                     $action = fn() => null;
                 }
                 break;
+            case 'image-description':
+                $accessControl->setRequiresAuthenticatedUser(true);
+                $action = fn() => (new ApiPage\ImagePlacesController($session))->describe();
+                break;
             case 'image-places':
                 $accessControl->setRequiresAuthenticatedUser(true);
                 $action = fn() => (new ApiPage\ImagePlacesController($session))->handle();

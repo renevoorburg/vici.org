@@ -45,6 +45,7 @@ return [
     'Place' => 'Plaats',
     'Place or tags' => 'Plaats of tags',
     'Update tags' => 'Tags bijwerken',
+    'The description was changed in the meantime. Copy your text and reload the page.' => 'De beschrijving is intussen gewijzigd. Kopieer je tekst en herlaad de pagina.',
     'Tags updated' => 'Tags bijgewerkt',
     'Tag changes undone' => 'Tagwijziging ongedaan gemaakt',
     'Remove from the selected photos' => 'Verwijderen van de geselecteerde foto’s',

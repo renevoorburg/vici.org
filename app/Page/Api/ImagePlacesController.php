@@ -64,4 +64,35 @@ class ImagePlacesController
             echo '{"error":"changed"}';
         }
     }
+
+    /**
+     * POST /api/image-description — the photo library changes only the
+     * description. original is the text the editor started from.
+     */
+    public function describe(): void
+    {
+        header('Cache-Control: private, no-store');
+        header('Content-Type: application/json; charset=utf-8');
+        $csrf = $_POST['csrf_token'] ?? null;
+        if (!$this->session->hasUser() || !$this->session->getUser()->isTrusted()
+            || !is_string($csrf) || !$this->session->isCsrfTokenValid($csrf)) {
+            AccessControl::denyAccess();
+        }
+        $id = filter_var($_POST['image'] ?? null, FILTER_VALIDATE_INT);
+        $text = $_POST['description'] ?? null;
+        $original = $_POST['original'] ?? null;
+        if (!$id || !is_string($text) || !is_string($original) || !mb_check_encoding($text, 'UTF-8')
+            || mb_strlen($text) > ImageLibraryRepository::MAX_DESCRIPTION) {
+            http_response_code(400);
+            echo '{"error":"invalid"}';
+            return;
+        }
+        try {
+            $repo = new ImageLibraryRepository($this->session->getDBConnector());
+            echo json_encode(['description'=>$repo->describe($id, $text, $original)], JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (\DomainException $e) {
+            http_response_code(409);
+            echo '{"error":"changed"}';
+        }
+    }
 }
