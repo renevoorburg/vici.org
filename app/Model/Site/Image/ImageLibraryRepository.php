@@ -121,6 +121,7 @@ class ImageLibraryRepository
         foreach ($stmt as $row) {
             $row['url'] = implode('/', array_map('rawurlencode', explode('/', $row['img_path'])));
             $row['file'] = basename($row['img_path']);
+            $row['imgd_description'] = trim((string)$row['imgd_description']);
             $row['places'] = [];
             $row['tags'] = [];
             $images[$row['img_id']] = $row;

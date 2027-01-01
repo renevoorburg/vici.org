@@ -122,7 +122,7 @@
                         <a class="vici-link" href="/image/{$id}" target="_blank" rel="noopener">#{$id} &middot; {$img.imgd_title|escape} &#8599;</a>
                         <p>{$img.imgd_creator|escape}</p>
                         <p class="library-description">{$img.imgd_description|escape}</p>
-                        <button type="button" class="library-describe">&#9998; {$edit_description_label|default:"Edit description"}</button>
+                        <button type="button" class="tag-add-toggle library-describe" aria-label="{$edit_description_label|default:"Edit description"}" title="{$edit_description_label|default:"Edit description"}">&#9998;</button>
                         <small>{$img.img_path|escape}</small>
                         {foreach $img.places as $placeId=>$name}
                         <div class="library-photo-place"><a class="vici-link" href="/vici/{$placeId}" target="_blank" rel="noopener">{$name|escape} &#8599;</a> <button type="button" data-site="{$placeId}" data-name="{$name|escape}">{$lib_unlink|default:"Unlink"}</button></div>

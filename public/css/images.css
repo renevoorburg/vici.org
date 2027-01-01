@@ -115,14 +115,18 @@
 .preview-controls button:last-child { margin-left: auto; }
 #preview-detail { padding: .35rem 1rem 1rem; overflow-wrap: anywhere; white-space: pre-line; }
 #preview-detail a { display: block; }
+.library-describe[hidden] { display: none; }
+/* the pencil follows the last line of the description */
+#preview-detail .library-description:not([hidden]) { display: inline; margin-right: .5rem; }
+#preview-detail > small { display: block; margin-top: .5rem; color: #53647d; }
 .library-photo-place { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .7rem; margin-top: .4rem; white-space: normal; }
-#preview-detail .library-description:empty { display: none; }
+#preview-detail .library-description:empty:not([hidden]) { display: none; }
 #describe-form { margin: .3rem 0 .6rem; white-space: normal; }
 #describe-form textarea { display: block; margin-bottom: .4rem; resize: vertical; }
-.library-photo-place button, .library-describe, #describe-form [type=reset], #library-message button {
+.library-photo-place button, #describe-form [type=reset], #library-message button {
     color: var(--ink); background: white; border: 1px solid #bdcce0; border-radius: .25rem; padding: .25rem .6rem;
 }
-.library-describe:hover, #describe-form [type=reset]:hover { background: var(--wash); }
+#describe-form [type=reset]:hover { background: var(--wash); }
 .library-photo-place button:hover { color: #a12622; border-color: currentColor; }
 #library-message button { margin-left: .5rem; }
 /* baseline: the heading lines up with the first row of pills */
